@@ -171,9 +171,8 @@ func _build_overlay() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(center)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 20)
-	center.add_child(box)
+	var box := _framed_box(center, 20)
+	box.custom_minimum_size = Vector2(460, 0)
 	overlay_label = Label.new()
 	overlay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	overlay_label.add_theme_font_size_override("font_size", 40)
@@ -187,6 +186,26 @@ func _build_overlay() -> void:
 	b.custom_minimum_size = Vector2(300, 50)
 	b.pressed.connect(_on_overlay_menu)
 	box.add_child(b)
+
+
+## Cadre opaque bordé d'or (comme la fenêtre de sauvegarde) : le texte reste lisible
+## par-dessus la carte. Renvoie la colonne où placer le contenu.
+static func _framed_box(parent: Control, separation: int) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.11, 0.11, 0.14)
+	sb.border_color = Color("#ffd75e")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(24)
+	sb.shadow_color = Color(0, 0, 0, 0.6)
+	sb.shadow_size = 10
+	panel.add_theme_stylebox_override("panel", sb)
+	parent.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", separation)
+	panel.add_child(box)
+	return box
 
 
 func _on_overlay_menu() -> void:
@@ -567,10 +586,8 @@ func _open_pause() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	p.add_child(center)
-	var box := VBoxContainer.new()
+	var box := _framed_box(center, 12)
 	box.custom_minimum_size = Vector2(380, 0)
-	box.add_theme_constant_override("separation", 12)
-	center.add_child(box)
 	var title := Label.new()
 	title.text = "Pause"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
