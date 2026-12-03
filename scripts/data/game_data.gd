@@ -150,6 +150,68 @@ const CLASSES := {
 		},
 		"desc": "Guérisseur du groupe, solide au contact et soutenu par sa divinité.",
 	},
+	"barbare": {
+		"name": "Barbare", "hit_die": 12, "color": "#e08a2e",
+		"priority": ["str", "con", "dex", "wis", "cha", "int"],
+		"start_gear": ["epee_deux_mains", "arc_court"],
+		"armor_prof": ["legere", "intermediaire", "bouclier"],
+		"weapon_prof": ["simple", "guerre"],
+		"unarmored": 10, "unarmored_con": true,
+		"saves": ["str", "con"],
+		"spell_ability": "", "spells": [],
+		"features": {
+			1: "Rage : en action bonus et jusqu'à la fin du combat, +2 aux dégâts au contact (+3 au niveau 9, +4 au niveau 16), dégâts des attaques subies divisés par deux, avantage aux JS de Force (2 rages par repos, 3 au niveau 3, 4 au 6, 5 au 12, 6 au 17, illimitées au 20). Défense sans armure : CA 10 + DEX + CON.",
+			2: "Attaque téméraire : avantage à ses attaques au contact pendant son tour, mais les attaques contre lui ont l'avantage jusqu'à son tour suivant. Sens du danger : avantage aux JS de Dextérité.",
+			5: "Attaque supplémentaire : deux attaques par action. Déplacement rapide : +2 cases de déplacement.",
+			7: "Instinct sauvage : avantage à l'initiative.",
+			9: "Critique brutal : un dé de dégâts de plus sur un coup critique au contact (deux au niveau 13, trois au niveau 17).",
+			11: "Rage implacable : en rage, s'il tombe à 0 PV, un JS de Constitution (DD 10, +5 à chaque fois) le laisse debout à 1 PV.",
+			20: "Champion primitif : +4 en Force et en Constitution (maximum 24).",
+		},
+		"desc": "Combattant sauvage sans armure : sa rage le rend redoutable et presque insensible aux coups.",
+	},
+	"paladin": {
+		"name": "Paladin", "hit_die": 10, "color": "#c39bff",
+		"priority": ["str", "cha", "con", "wis", "dex", "int"],
+		"start_gear": ["cotte_mailles", "bouclier", "epee_longue", "arbalete"],
+		"armor_prof": ["legere", "intermediaire", "lourde", "bouclier"],
+		"weapon_prof": ["simple", "guerre"],
+		"unarmored": 10,
+		"saves": ["wis", "cha"],
+		"spell_ability": "cha", "caster": "half",
+		"spells": ["soins", "restauration_partielle", "retour_a_la_vie"],
+		"learn": {"soins": 2, "restauration_partielle": 5, "retour_a_la_vie": 9},
+		"features": {
+			1: "Imposition des mains : en action, rend des PV à un allié au contact (ou à lui-même), puisés dans une réserve de 5 × niveau PV rechargée à chaque repos.",
+			2: "Sorts basés sur le Charisme (demi-lanceur). Châtiment divin : une fois armé, son prochain coup au contact dépense 1 emplacement pour +2d8 dégâts radiants (+1d8 contre les morts-vivants). Style Défense : +1 CA en armure.",
+			5: "Attaque supplémentaire : deux attaques par action.",
+			6: "Aura de protection : les alliés à 2 cases ou moins (lui compris) ajoutent son modificateur de Charisme (+1 au moins) à leurs jets de sauvegarde (6 cases au niveau 18).",
+			10: "Aura de courage : ces mêmes alliés ne peuvent pas être effrayés.",
+			11: "Châtiment divin amélioré : +1d8 dégâts radiants à chaque coup au contact.",
+		},
+		"desc": "Chevalier sacré en armure lourde : il protège ses alliés, les soigne et frappe avec la puissance divine.",
+	},
+	"rodeur": {
+		"name": "Rôdeur", "hit_die": 10, "color": "#2fbfa5", "vision": 1,
+		"priority": ["dex", "wis", "con", "str", "int", "cha"],
+		"start_gear": ["armure_cuir", "epee_courte", "arc_long"],
+		"armor_prof": ["legere", "intermediaire", "bouclier"],
+		"weapon_prof": ["simple", "guerre"],
+		"unarmored": 10,
+		"saves": ["str", "dex"],
+		"spell_ability": "wis", "caster": "half",
+		"spells": ["marque_du_chasseur", "soins", "restauration_partielle", "tir_de_barrage", "volee_de_fleches"],
+		"learn": {"marque_du_chasseur": 2, "soins": 2, "restauration_partielle": 5, "tir_de_barrage": 9, "volee_de_fleches": 17},
+		"features": {
+			1: "Explorateur-né : voit 1 case plus loin dans l'obscurité.",
+			2: "Sorts basés sur la Sagesse (demi-lanceur). Style Archerie : +2 aux jets d'attaque à distance.",
+			3: "Tueur de colosses : une fois par tour, +1d8 dégâts avec une arme contre une créature déjà blessée.",
+			5: "Attaque supplémentaire : deux attaques par action.",
+			15: "Esquive instinctive : divise par deux les dégâts de la première attaque qui le touche chaque round.",
+			20: "Tueur d'ennemis : ajoute son modificateur de Sagesse aux dégâts du Tueur de colosses.",
+		},
+		"desc": "Chasseur et archer d'élite : il marque sa proie et l'abat de loin.",
+	},
 }
 
 ## Emplacements d'équipement d'un héros.
@@ -298,7 +360,7 @@ const SPELLS := {
 	},
 	"soins": {
 		"name": "Soins", "kind": "heal", "cost": 1, "learn": 1, "range": 1, "dice": "1d8",
-		"desc": "Au contact : soigne 1d8 + modificateur de Sagesse.",
+		"desc": "Au contact : soigne 1d8 + modificateur de la caractéristique de sorts (Sagesse, ou Charisme pour le paladin).",
 	},
 	"mot_de_guerison": {
 		"name": "Mot de guérison", "kind": "heal", "cost": 1, "learn": 1, "range": 12, "bonus": true, "dice": "1d4",
@@ -316,6 +378,18 @@ const SPELLS := {
 		"name": "Restauration partielle", "kind": "cure", "cost": 2, "learn": 3, "range": 1,
 		"cures": ["empoisonne", "paralyse", "aveugle"],
 		"desc": "Au contact : met fin à l'empoisonnement, à la paralysie et à la cécité d'un allié.",
+	},
+	"marque_du_chasseur": {
+		"name": "Marque du chasseur", "kind": "mark", "cost": 1, "learn": 2, "range": 18, "bonus": true,
+		"desc": "Action bonus : marque un ennemi jusqu'à la fin du combat ; chaque coup d'arme du rôdeur contre lui inflige 1d6 dégâts de plus.",
+	},
+	"tir_de_barrage": {
+		"name": "Tir de barrage", "kind": "blast", "cost": 3, "learn": 9, "range": 12, "radius": 1, "save": "dex", "dice": "3d8",
+		"desc": "Une pluie de projectiles autour de la cible : ennemis à 1 case, JS de Dextérité, 3d8 dégâts (moitié si réussi).",
+	},
+	"volee_de_fleches": {
+		"name": "Volée de flèches", "kind": "blast", "cost": 5, "learn": 17, "range": 30, "radius": 2, "save": "dex", "dice": "8d8",
+		"desc": "Des centaines de flèches s'abattent autour de la cible : ennemis à 2 cases, JS de Dextérité, 8d8 dégâts (moitié si réussi).",
 	},
 	"retour_a_la_vie": {
 		"name": "Retour à la vie", "kind": "revive", "cost": 3, "learn": 5, "range": 99,
@@ -579,7 +653,32 @@ static func group_multiplier(count: int) -> float:
 static func slots_for(cls: String, level: int) -> int:
 	if not CLASSES.has(cls) or CLASSES[cls]["spell_ability"] == "":
 		return 0
+	# Demi-lanceurs (paladin, rôdeur) : sorts au niveau 2, réserve d'un lanceur de moitié leur niveau.
+	if CLASSES[cls].get("caster", "full") == "half":
+		if level < 2:
+			return 0
+		return SPELL_SLOTS[ceili(clampi(level, 1, MAX_LEVEL) / 2.0) - 1]
 	return SPELL_SLOTS[clampi(level, 1, MAX_LEVEL) - 1]
+
+
+## Niveau du personnage auquel cette classe apprend ce sort (les demi-lanceurs ont leur propre table).
+static func learn_level(cls: String, spell_id: String) -> int:
+	var own: Dictionary = CLASSES[cls].get("learn", {})
+	if own.has(spell_id):
+		return int(own[spell_id])
+	return int(SPELLS[spell_id].get("learn", 1))
+
+
+## Nombre de rages par repos du barbare (99 = illimitées au niveau 20).
+static func rage_uses(level: int) -> int:
+	if level >= 20:
+		return 99
+	return 2 + int(level >= 3) + int(level >= 6) + int(level >= 12) + int(level >= 17)
+
+
+## Bonus aux dégâts au contact du barbare en rage.
+static func rage_damage(level: int) -> int:
+	return 2 + int(level >= 9) + int(level >= 16)
 
 
 static func sneak_dice(level: int) -> int:

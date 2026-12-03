@@ -19,11 +19,15 @@ STYLE = ("Hand-painted 28mm fantasy tabletop miniature figurine, photographed in
          "vivid acrylic paint job with strong readable colors. ")
 
 SUBJECTS = {
-    # héros : couleurs reprises de l'interface (rouge, vert, bleu, or)
+    # héros : couleurs reprises de l'interface (rouge, vert, bleu, or, orange, violet, sarcelle) ;
+    # barbare, paladin et rodeur : graine 1
     "guerrier": "A sturdy fighter in steel chainmail and a bright red tabard, holding a longsword and a round red shield.",
     "roublard": "A nimble rogue in dark leather armor with a bright green hooded cloak, holding a rapier, a short bow on the back.",
     "magicien": "A wizard in long bright blue robes with a pointed blue hat, holding a wooden staff with a glowing orb.",
     "clerc": "A cleric in silver scale armor with a golden yellow surcoat bearing a sun symbol, holding a mace and a shield.",
+    "barbare": "A muscular barbarian warrior with bare arms and chest, wild long hair, wearing fur and bright orange leather straps, holding a huge two-handed greatsword.",
+    "paladin": "A holy knight paladin in shining full plate armor with a bright violet tabard and violet cape, holding a longsword and a kite shield with a radiant emblem.",
+    "rodeur": "A ranger archer in leather armor with a bright teal hooded cloak, drawing a longbow, a quiver of arrows on the back, a short sword at the hip.",
     # monstres
     "rat": "A giant rat the size of a dog, brown fur, long naked tail, red eyes, crouching and snarling.",
     "kobold": "A kobold, a small reptilian humanoid with orange-brown scales and a dog-like snout, holding a dagger and a sling.",

@@ -23,6 +23,8 @@ B : action bonus (second souffle, ruse)
 C : Fougue (guerrier)
 T : Renvoi des morts-vivants (clerc)
 G / V : foncer / esquiver
+C : fougue (guerrier), attaque téméraire (barbare), châtiment divin (paladin)
+T : renvoi des morts-vivants (clerc), imposition des mains (paladin)
 E : se désengager (s'éloigner sans attaque d'opportunité)
 P : potion
 Tab : cible suivante (combat), changer de chef (exploration)
@@ -307,9 +309,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif k.physical_keycode == KEY_0:
 			n = 9
 		elif k.physical_keycode == KEY_C:
-			Session.submit({"type": "surge"})
+			_class_key_c()
 		elif k.physical_keycode == KEY_T:
-			Session.submit({"type": "turn_undead"})
+			_class_key_t()
 		if n >= 0:
 			_cast(n)
 	get_viewport().set_input_as_handled()
@@ -479,6 +481,38 @@ func _bonus() -> void:
 		Session.submit({"type": "second_wind", "actor": c.id})
 	elif c.cls == "roublard":
 		Session.submit({"type": "dash", "bonus": true})
+	elif c.cls == "barbare":
+		Session.submit({"type": "rage"})
+
+
+## Touche C : fougue (guerrier), attaque téméraire (barbare), châtiment divin (paladin).
+func _class_key_c() -> void:
+	var c := Session.state.current_actor()
+	if c == null or not c.is_hero:
+		return
+	match c.cls:
+		"barbare":
+			Session.submit({"type": "reckless"})
+		"paladin":
+			Session.submit({"type": "smite"})
+		_:
+			Session.submit({"type": "surge"})
+
+
+## Touche T : renvoi des morts-vivants (clerc), imposition des mains (paladin).
+func _class_key_t() -> void:
+	var s: GameState = Session.state
+	var c := s.current_actor() if s.mode == GameState.COMBAT else null
+	if c != null and c.is_hero and c.cls == "paladin":
+		_lay_on_hands(c)
+	else:
+		Session.submit({"type": "turn_undead"})
+
+
+## Imposition des mains : l'allié sélectionné s'il est blessé, sinon le plus mal en point à portée.
+func _lay_on_hands(c: Creature) -> void:
+	var combat := Session.state.mode == GameState.COMBAT
+	Session.submit({"type": "lay_on_hands", "target": _heal_target(c, 1 if combat else 99), "actor": c.id})
 
 
 ## Se désengager : le roublard y consacre son action bonus (Ruse) tant qu'elle est libre.
@@ -769,6 +803,12 @@ func _refresh_party(s: GameState) -> void:
 			extras.append("Renvoi " + ("prêt" if h.uses_left("channel") > 0 else "utilisé"))
 		if h.uses.has("luck"):
 			extras.append("Coup de chance " + ("prêt" if h.uses_left("luck") > 0 else "utilisé"))
+		if h.uses.has("rage"):
+			extras.append("EN RAGE" if h.raging else ("Rage illimitée" if h.level >= 20 else "Rage %d" % h.uses_left("rage")))
+		if h.uses.has("lay"):
+			extras.append("Imposition %d PV" % h.uses_left("lay"))
+		if h.smite_armed:
+			extras.append("Châtiment armé")
 		var w = h.equipment.get("arme")
 		if w != null and int(w.get("bonus", 0)) > 0:
 			extras.append(GameData.item_name(w))
@@ -824,6 +864,19 @@ func _refresh_turn(s: GameState) -> void:
 			var fear := s.fear_source(c)
 			if fear != null:
 				t += " (ne peut pas s'approcher de %s)" % fear.name
+		var stances: Array = []
+		if c.raging:
+			stances.append("en rage")
+		if c.reckless:
+			stances.append("téméraire")
+		if c.smite_armed:
+			stances.append("châtiment armé")
+		var marked := s.get_creature(c.marked_id) if c.marked_id >= 0 else null
+		if marked != null:
+			stances.append("marque sur %s" % marked.name)
+		if not stances.is_empty():
+			t += "
+[color=#ffd75e]%s : %s[/color]" % [c.name, ", ".join(stances)]
 		var threats := s.threatening(c, c.pos)
 		if not threats.is_empty():
 			t += "\n[color=#ff9a50]Au contact de %s : s'en éloigner provoque une attaque d'opportunité (sauf en se désengageant [E]).[/color]" % \
@@ -937,6 +990,24 @@ func _fill_actions(s: GameState) -> void:
 			_btn("Ruse : foncer [B]", _bonus, not c.bonus_used,
 				"Action bonus : %s gagne %d cases de déplacement ce tour-ci et garde son action pour attaquer." % [c.name, c.speed],
 				bonus_why)
+		elif c.cls == "barbare":
+			var rage_why := "%s est déjà en rage." % c.name if c.raging else ("plus de rage avant le prochain repos." if c.uses_left("rage") <= 0 else bonus_why)
+			_btn("Rage (%s) [B]" % ("∞" if c.level >= 20 else str(c.uses_left("rage"))), _bonus,
+				not c.raging and not c.bonus_used and c.uses_left("rage") > 0,
+				"Action bonus : jusqu'à la fin du combat, +%d aux dégâts au contact, dégâts des attaques subies divisés par deux, avantage aux JS de Force." % GameData.rage_damage(c.level),
+				rage_why)
+			if c.level >= 2:
+				_btn("Attaque téméraire [C]", _class_key_c, not c.reckless,
+					"Sans coût : avantage à ses attaques au contact pendant ce tour, mais les ennemis l'attaquent avec l'avantage jusqu'à son prochain tour.",
+					"%s attaque déjà avec témérité ce tour-ci." % c.name)
+		elif c.cls == "paladin":
+			_btn("Imposition des mains (%d) [T]" % c.uses_left("lay"), _lay_on_hands.bind(c), not c.action_used and c.uses_left("lay") > 0,
+				"Action : rend jusqu'à %d PV (réserve restante) à l'allié sélectionné s'il est au contact, sinon au héros le plus blessé au contact (%s compris)." % [c.uses_left("lay"), c.name],
+				"réserve épuisée : reposez-vous." if c.uses_left("lay") <= 0 else action_why)
+			if c.level >= 2:
+				_btn("Châtiment divin [C]", _class_key_c, not c.smite_armed and c.slots >= 1,
+					"Sans coût immédiat : le prochain coup au contact dépense 1 emplacement de sort pour +2d8 dégâts radiants (+1d8 contre un mort-vivant, doublés sur un critique).",
+					"le châtiment est déjà armé." if c.smite_armed else "plus d'emplacement de sort : reposez-vous.")
 		elif c.cls == "clerc" and c.uses.has("channel"):
 			var destroy := GameData.destroy_undead_xp(c.level) > 0
 			_btn("Renvoi des morts-vivants [T]", func(): Session.submit({"type": "turn_undead"}),
@@ -984,6 +1055,9 @@ func _fill_actions(s: GameState) -> void:
 			_btn("Sorts de %s (%d) ▾" % [h.name, n_ready], _open_spell_menu.bind(h, useful), n_ready > 0,
 				"Sorts utiles maintenant (%s). %s a %d emplacement(s) de sort." % [", ".join(names), h.name, h.slots],
 				"plus assez d'emplacements de sort : reposez-vous.")
+		if h.cls == "paladin" and h.uses_left("lay") > 0 and s.living_heroes().any(func(x): return x.hp < x.max_hp):
+			_btn("%s : Imposition des mains" % h.name, _lay_on_hands.bind(h), true,
+				"Rend des PV à l'allié sélectionné, sinon au héros le plus blessé (réserve : %d PV, rechargée au repos)." % h.uses_left("lay"))
 		if h.cls == "guerrier" and h.second_wind_ready and h.hp < h.max_hp:
 			_btn("%s : Second souffle" % h.name, func(): Session.submit({"type": "second_wind", "actor": h.id}), true,
 				"%s récupère 1d10 + %d PV (PV actuels %d / %d). Une fois par repos." % [h.name, h.level, h.hp, h.max_hp])

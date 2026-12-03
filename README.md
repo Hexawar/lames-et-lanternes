@@ -21,7 +21,7 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
 
 ## Principe
 
-1. **La guilde** (menu « Héros et équipement ») : vos héros sont permanents. Recrutez-en jusqu'à 12 : race (humain, elfe, nain, halfelin), classe (guerrier, roublard, magicien, clerc), caractéristiques au **4d6 en gardant les 3 meilleurs** ou au tableau standard. Chaque recrue arrive avec l'équipement de base de sa classe. La fiche de chaque héros montre sa figurine, ses statistiques et son équipement (arme, arme à distance, armure, bouclier, amulette), que l'on change depuis le **coffre commun**. Le **marchand** vend armes, armures et potions aux prix du SRD et rachète à moitié prix. Les maîtrises de classe sont respectées (un magicien ne porte ni armure ni bouclier, une arme à deux mains exclut le bouclier).
+1. **La guilde** (menu « Héros et équipement ») : vos héros sont permanents. Recrutez-en jusqu'à 12 : race (humain, elfe, nain, halfelin), classe (guerrier, roublard, magicien, clerc, barbare, paladin, rôdeur), caractéristiques au **4d6 en gardant les 3 meilleurs** ou au tableau standard. Chaque recrue arrive avec l'équipement de base de sa classe. La fiche de chaque héros montre sa figurine, ses statistiques et son équipement (arme, arme à distance, armure, bouclier, amulette), que l'on change depuis le **coffre commun**. Le **marchand** vend armes, armures et potions aux prix du SRD et rachète à moitié prix. Les maîtrises de classe sont respectées (un magicien ne porte ni armure ni bouclier, une arme à deux mains exclut le bouclier).
 2. **Nouvelle expédition** : choisissez 1 à 4 héros vivants. Les potions de la guilde partent avec eux. Le donjon s'adapte au niveau du groupe : sa **profondeur** (1 à 20) vaut le plus grand de l'étage et du niveau de référence du groupe, et fixe les monstres rencontrés, le seigneur du donjon, l'or et la qualité du butin (+1, +2 dès la profondeur 4, +3 dès 11). On choisit la **difficulté** au départ :
 
    | | Facile | Normal | Difficile |
@@ -70,6 +70,11 @@ Simplifications : grille où les diagonales coûtent 1 case, on peut traverser l
 | Roublard | Attaque sournoise 1d6 à 10d6 · Ruse (2) · **Esquive instinctive** : moitié des dégâts d'une attaque par round (5) · Insaisissable : jamais d'avantage contre lui (18) · Coup de chance (20) | — |
 | Magicien | Sculpteur de sorts (2) · Évocation renforcée : + INT aux dégâts (10) · Arcanes supérieurs (11) · Maîtrise des sorts : Projectile magique et Rayon ardent gratuits (18) | Trait de feu, Projectile magique, Rayon empoisonné, Mains brûlantes (1) · Rayon ardent, Toile d'araignée, Immobilisation de personne (3) · Boule de feu (5) · Flétrissement (7) · Cône de froid, Immobilisation de monstre (9) · Désintégration (11) · Doigt de mort (13) · Explosion solaire (15) · Nuée de météores (17) |
 | Clerc | Disciple de la vie : soins renforcés (1) · **Renvoi des morts-vivants** (2) puis destruction (5) · Frappe divine 1d8 (8), 2d8 (14) · Miracles (11) · Guérison suprême : soins au maximum (17) | Flamme sacrée, Soins, Mot de guérison (1) · Prière de guérison (3, hors combat), Immobilisation de personne, **Restauration partielle** (3) · Esprits gardiens, **Retour à la vie**, Mot de guérison de groupe (5) · Soins de groupe, Colonne de flamme (9) · Guérison, Mise à mal (11) · Tempête de feu (13) · Explosion solaire (15) · Guérison de groupe (17) |
+| Barbare | **Rage** en action bonus (2 à 6 par repos, illimitées au 20) : +2 à +4 aux dégâts au contact, dégâts subis divisés par deux, avantage aux JS de Force · Défense sans armure : CA 10 + DEX + CON (1) · **Attaque téméraire**, Sens du danger (2) · 2 attaques, +2 cases de déplacement (5) · Instinct sauvage : avantage à l'initiative (7) · Critique brutal : +1 dé (9), +2 (13), +3 (17) · Rage implacable (11) · Champion primitif : FOR et CON +4 (20) | — |
+| Paladin | **Imposition des mains** : réserve de 5 × niveau PV (1) · **Châtiment divin** : +2d8 radiants pour 1 emplacement, Défense : +1 CA en armure (2) · 2 attaques (5) · **Aura de protection** : + CHA aux JS des alliés à 2 cases (6 ; 6 cases au 18) · Aura de courage : alliés insensibles à la peur (10) · Châtiment amélioré : +1d8 radiant à chaque coup (11) | Demi-lanceur (Charisme, sorts dès le niveau 2) : Soins (2) · Restauration partielle (5) · Retour à la vie (9) |
+| Rôdeur | Explorateur-né : vision +1 case (1) · Archerie : +2 au toucher à distance (2) · **Tueur de colosses** : +1d8 une fois par tour contre une cible blessée (3) · 2 attaques (5) · Esquive instinctive (15) · Tueur d'ennemis : + SAG au Tueur de colosses (20) | Demi-lanceur (Sagesse, sorts dès le niveau 2) : **Marque du chasseur** (action bonus, +1d6 à chaque coup d'arme), Soins (2) · Restauration partielle (5) · Tir de barrage (9) · Volée de flèches (17) |
+
+Les demi-lanceurs (paladin, rôdeur) ont la réserve d'emplacements d'un lanceur de moitié leur niveau (2 au niveau 2, 20 au niveau 20), et des sorts de niveau 5 au plus.
 
 Les tours de magie gagnent un dé aux niveaux 5, 11 et 17. **Retour à la vie** ramène un héros mort pendant l'expédition (avec 1 PV). La fiche d'un héros, dans la guilde, liste ses capacités et le prochain palier à débloquer.
 
@@ -101,9 +106,9 @@ Quitter le contact d'un ennemi (s'éloigner d'une case adjacente à lui vers une
 | Molette | Zoom sur la carte |
 | F | Attaquer la cible |
 | 1 à 9, 0 | Sorts du héros actif, dans l'ordre du menu **Sorts ▾** (le bouton ouvre la liste avec coûts et descriptions) |
-| B | Action bonus (second souffle / ruse) |
-| C | Fougue (guerrier, après avoir utilisé son action) |
-| T | Renvoi des morts-vivants (clerc) |
+| B | Action bonus (second souffle / ruse / rage) |
+| C | Fougue (guerrier, après avoir utilisé son action), attaque téméraire (barbare), châtiment divin (paladin) |
+| T | Renvoi des morts-vivants (clerc), imposition des mains (paladin) |
 | G / V | Foncer / Esquiver |
 | E | Se désengager (le roublard : en action bonus) |
 | P | Potion |
@@ -152,7 +157,7 @@ Les fondations sont prêtes :
 
 ## Figurines
 
-Les 30 figurines de `assets/minis/`, le décor de `assets/decor/` et les icônes de `assets/items/` ont été générés sur le serveur ComfyUI local (Flux schnell), puis détourées avec rembg. Pour en ajouter ou en refaire une, lancez ComfyUI et exécutez :
+Les 33 figurines de `assets/minis/`, le décor de `assets/decor/` et les icônes de `assets/items/` ont été générés sur le serveur ComfyUI local (Flux schnell), puis détourées avec rembg. Pour en ajouter ou en refaire une, lancez ComfyUI et exécutez :
 
 ```
 <dossier ComfyUI>\venv\Scripts\python.exe tools\gen_minis.py <dossier_sortie> <clé1,clé2|all|decor|objets> [graines]
@@ -173,7 +178,7 @@ Pour refaire un son (ComfyUI lancé avec `--fp32-vae --disable-dynamic-vram`, n�
 ## Tests
 
 ```
-Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, états, attaques d'opportunité, sauvegarde, 3 × 40 parties simulées (une série par difficulté) + 24 à haut niveau
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, états, attaques d'opportunité, barbare / paladin / rôdeur, sauvegarde, 4 × 40 parties simulées (une série par difficulté, plus une avec les nouvelles classes) + 2 × 24 à haut niveau
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/diag.gd -- 3 4 # journal d'une partie (graine, nb de héros)
 ```
