@@ -2,7 +2,7 @@
 
 <img src="assets/icon.png" width="128" alt="Logo L&L">
 
-Jeu de rôle en donjon, au tour par tour, inspiré de **Donjons et Dragons 5e** (règles du SRD 5.1, simplifiées).
+Jeu de rôle en donjon, au tour par tour, inspiré des règles du **SRD 5.1** (simplifiées), qu'il fait évoluer à sa façon.
 Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et **figurines** façon jeu de plateau (socle bleu = héros, rouge = monstres). Version actuelle : `2026.12.03.0`.
 
 ![Capture](docs/capture_jeu.png)
@@ -37,7 +37,7 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
 4. **Combat** dès qu'un monstre vous repère : initiative (d20 + DEX), puis à chaque tour **déplacement** (vitesse en cases), une **action** (attaque, sort, foncer, esquiver, potion) et une **action bonus** selon la classe.
 5. Au **5e étage**, le seigneur du donjon : un ogre au début, puis minotaure, troll, géants, hydre, golems, dragons rouges et enfin un balor à la profondeur 20. **Victoire** : les héros rentrent à la guilde avec leurs PX, niveaux et équipement ; l'or, le butin trouvé dans les coffres et les potions restantes vont au coffre commun. **Défaite** : tout le groupe meurt (il reste dans la liste des héros, marqué mort) et son équipement est perdu.
 
-### Règles 5e reprises
+### Règles reprises du SRD
 
 Jets d'attaque d20 + bonus contre la CA, coups critiques sur 20 (dés doublés) et échecs critiques sur 1, avantage/désavantage, jets de sauvegarde contre le DD des sorts, tours de magie illimités et emplacements de sorts, **jets contre la mort** (à terre à 0 PV, 3 réussites = stabilisé, 3 échecs = mort), tactique de meute (rats, kobolds, loups), attaques multiples et régénération (troll) des monstres, morts-vivants, PX et montée **jusqu'au niveau 20** (table du SRD), bonus de maîtrise de +2 à +6, améliorations de caractéristique (+2 aux niveaux 4, 8, 12, 16, 19, plus 6 et 14 pour le guerrier, 10 pour le roublard).
 
@@ -154,6 +154,8 @@ Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/diag.gd -- 3 
 ## Licence des règles
 
 Ce jeu reprend du contenu du System Reference Document 5.1 (« SRD 5.1 ») de Wizards of the Coast LLC, disponible sur https://dnd.wizards.com/resources/systems-reference-document. Le SRD 5.1 est sous licence Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/legalcode).
+
+Le jeu s'écarte de ces règles au fil de son développement ; seule la part reprise du SRD 5.1 relève de cette licence, le reste du jeu étant sous GPL v3 (voir ci-dessous).
 
 ## Licence et crédits
 

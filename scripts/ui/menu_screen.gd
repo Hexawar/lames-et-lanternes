@@ -34,7 +34,7 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", Color("#ffd75e"))
 	box.add_child(title)
 	var sub := Label.new()
-	sub.text = "Un jeu de rôle en donjon inspiré de D&D 5e"
+	sub.text = "Un jeu de rôle en donjon, au tour par tour"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
 	box.add_child(sub)
