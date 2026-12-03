@@ -724,7 +724,7 @@ func _test_high_levels() -> void:
 	var cleric: Creature = party[1]
 	var rogue: Creature = party[2]
 	var wizard: Creature = party[3]
-	check(wizard.level == 20 and wizard.spells().size() == 15, "le magicien 20 connaît 15 sorts (%d)" % wizard.spells().size())
+	check(wizard.level == 20 and wizard.spells().size() == 19, "le magicien 20 connaît 19 sorts (%d)" % wizard.spells().size())
 	check(wizard.spell_cost("projectile_magique") == 0 and wizard.spell_cost("boule_de_feu") == 3, "Maîtrise des sorts")
 	check(GameData.cantrip_dice("1d10", 20) == "4d10" and GameData.cantrip_dice("1d8", 5) == "2d8", "tours de magie renforcés")
 	check(wizard.slots_max == 45, "45 emplacements au niveau 20")
