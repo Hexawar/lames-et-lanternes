@@ -13,7 +13,7 @@ Chaque amélioration passe par quatre statuts :
 | 🧪 À tester | Disponible dans une version à lancer : en attente du test en jeu. |
 | ✅ Validé | Testée en jeu et approuvée. |
 
-Priorité : **1** = à faire en premier (meilleur rapport impact / effort), **2** = ensuite, **3** = plus tard.
+Priorité : **1** = à faire en premier (meilleur rapport impact / effort), **2** = ensuite, **3** = plus tard, **4** = idée à étudier avant de décider.
 
 Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dans **Notes** la version concernée (par exemple `2026.12.04.0`) ou le lien de la pull request.
 
@@ -32,6 +32,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 | C9 | **Salles spéciales et événements à choix** (autel, fontaine, prisonnier à libérer…) | 2 | ⬜ À faire | |
 | C10 | **Nouveaux objets** : parchemins, baguettes, anneaux, capes | 2 | ⬜ À faire | |
 | C11 | **Objets uniques** avec un effet propre (pas seulement +1/+2/+3) | 3 | ⬜ À faire | |
+| C12 | **Longueur de donjon variable** : de 2 à 10 étages au lieu de 5 | 4 | ⬜ À faire | À voir : choix libre à chaque expédition, ou seulement dans les quêtes et campagnes (P2) |
 
 ## 2. Progression à long terme
 
@@ -74,7 +75,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 
 | Amélioration | Statut | Notes |
 |---|---|---|
-| Trois difficultés (facile, normal, difficile) avec récompenses ajustées | 🧪 À tester | `2026.12.03.0` : tableau validé, pas encore testé en jeu |
+| Trois difficultés (facile, normal, difficile) avec récompenses ajustées | ✅ Validé | `2026.12.03.0` : testé en jeu |
 | Bruitages et musiques générés par IA, réglages du son (menu et pause) | ✅ Validé | `2026.12.03.0` |
 | Écran Réglages dans le menu principal | ✅ Validé | `2026.12.03.0` |
 | Nouveau nom, logo et icône « Lames & Lanternes » | ✅ Validé | `2026.12.03.0` |
