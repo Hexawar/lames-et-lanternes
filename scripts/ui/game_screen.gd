@@ -400,6 +400,20 @@ func _heal_target(c: Creature, max_range: int) -> int:
 	return best.id if best != null else c.id
 
 
+## Allié à délivrer de ses états : l'allié sélectionné s'il en souffre, sinon le premier à portée.
+func _cure_target(c: Creature, sp: Dictionary) -> int:
+	var s: GameState = Session.state
+	var cures: Array = sp["cures"]
+	var suffers := func(h: Creature) -> bool: return cures.any(func(cid): return h.has_cond(cid))
+	var a := s.get_creature(ally_id)
+	if a != null and a.is_hero and not a.dead and suffers.call(a):
+		return a.id
+	for h in s.living_heroes():
+		if suffers.call(h) and GameData.dist(c.pos, h.pos) <= int(sp["range"]):
+			return h.id
+	return a.id if a != null and a.is_hero else c.id
+
+
 ## Sorts proposés au héros dans la situation actuelle (en combat : sans les sorts trop longs).
 func _usable_spells(c: Creature) -> Array:
 	var out: Array = []
@@ -429,6 +443,8 @@ func _cast_id(sp_id: String, c: Creature) -> void:
 			tid = _heal_target(c, int(sp["range"]))
 		"area", "heal_all":
 			tid = -1
+		"cure":
+			tid = _cure_target(c, sp)
 		"revive":
 			var a := s.get_creature(ally_id)
 			if a == null or not a.dead:
@@ -611,7 +627,10 @@ func _describe(tile: Vector2i) -> void:
 		return
 	var c := s.creature_at(tile)
 	if c != null and (c.is_hero or s.visible_tiles.has(tile)):
-		_note("%s — %s, PV %d/%d, CA %d. Attaques : %s" % [c.name, c.class_label(), c.hp, c.max_hp, c.ac(), c.attack_summary()])
+		var desc := "%s — %s, PV %d/%d, CA %d. Attaques : %s" % [c.name, c.class_label(), c.hp, c.max_hp, c.ac(), c.attack_summary()]
+		if not c.conditions.is_empty():
+			desc += "\n" + GameData.cond_help(c.conditions)
+		_note(desc)
 		return
 	match s.dungeon.get_tile(tile):
 		Dungeon.WALL:
@@ -707,7 +726,7 @@ func _refresh_party(s: GameState) -> void:
 			hp_text.text = "MORT"
 			hp_text.add_theme_color_override("font_color", Color("#ff6b6b"))
 		elif h.hp <= 0:
-			hp_text.text = "À TERRE (%d✓ %d✗)" % [h.death_successes, h.death_failures]
+			hp_text.text = "INCONSCIENT (%d✓ %d✗)" % [h.death_successes, h.death_failures]
 			hp_text.add_theme_color_override("font_color", Color("#ff9a50"))
 		else:
 			hp_text.text = "PV %d / %d · CA %d" % [h.hp, h.max_hp, h.ac()]
@@ -742,6 +761,16 @@ func _refresh_party(s: GameState) -> void:
 		var w = h.equipment.get("arme")
 		if w != null and int(w.get("bonus", 0)) > 0:
 			extras.append(GameData.item_name(w))
+		if not h.conditions.is_empty() and not h.dead:
+			var st := RichTextLabel.new()
+			st.bbcode_enabled = true
+			st.fit_content = true
+			st.scroll_active = false
+			st.mouse_filter = Control.MOUSE_FILTER_PASS
+			st.add_theme_font_size_override("normal_font_size", 13)
+			st.text = "   États : " + GameData.cond_bbcode(h.conditions)
+			st.tooltip_text = _wrap(GameData.cond_help(h.conditions))
+			box.add_child(st)
 		if not extras.is_empty():
 			var ex := Label.new()
 			ex.clip_text = true
@@ -779,6 +808,11 @@ func _refresh_turn(s: GameState) -> void:
 		if c.attacks_left > 0:
 			act = "[color=#8ef08e]encore %d attaque(s)[/color]" % c.attacks_left
 		t += "Tour de [b]%s[/b] : déplacement %d/%d · action %s · action bonus %s" % [c.name, c.moves_left, c.speed, act, _yes(not c.bonus_used)]
+		if not c.conditions.is_empty():
+			t += "\n%s : %s" % [c.name, GameData.cond_bbcode(c.conditions)]
+			var fear := s.fear_source(c)
+			if fear != null:
+				t += " (ne peut pas s'approcher de %s)" % fear.name
 	elif c != null:
 		t += "[color=#ff9a50]%s agit...[/color]" % c.name
 	turn_label.text = t
@@ -792,13 +826,16 @@ func _refresh_target(s: GameState) -> void:
 		c = s.leader()   # pendant le tour d'un monstre, distance mesurée depuis le groupe
 	if t != null and c != null:
 		lines.append("[b]Cible[/b] : [color=%s]%s[/color] — PV %d/%d, CA %d, à %d case(s)" % [t.color, t.name, t.hp, t.max_hp, t.ac(), GameData.dist(c.pos, t.pos)])
+		if not t.conditions.is_empty():
+			lines.append("   " + GameData.cond_bbcode(t.conditions))
 	var a := s.get_creature(ally_id)
 	if a != null:
 		lines.append("[b]Allié sélectionné[/b] : %s (soins, potion)" % a.name)
 	if s.dungeon.in_bounds(hover_tile) and s.visible_tiles.has(hover_tile):
 		var h := s.creature_at(hover_tile)
 		if h != null and h.id != target_id:
-			lines.append("[color=#9a9aa8]Survol : %s — PV %d/%d, CA %d[/color]" % [h.name, h.hp, h.max_hp, h.ac()])
+			var hc := "" if h.conditions.is_empty() else " — " + GameData.cond_bbcode(h.conditions)
+			lines.append("[color=#9a9aa8]Survol : %s — PV %d/%d, CA %d[/color]%s" % [h.name, h.hp, h.max_hp, h.ac(), hc])
 	target_label.text = "\n".join(lines)
 
 
@@ -895,7 +932,7 @@ func _fill_actions(s: GameState) -> void:
 		_btn("Esquiver [V]", func(): Session.submit({"type": "dodge"}), not c.action_used,
 			"Action : jusqu'au prochain tour de %s, les attaques contre lui ont le désavantage (deux d20, on garde le plus faible)." % c.name, action_why)
 		_btn("Potion (%d) [P]" % s.potions, _potion, s.potions > 0 and not c.action_used,
-			"Action : fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné s'il est au contact, sinon au héros le plus blessé à portée de main (%s compris). Permet de relever un allié à terre." % c.name,
+			"Action : fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné s'il est au contact, sinon au héros le plus blessé à portée de main (%s compris). Permet de relever un allié inconscient." % c.name,
 			"le groupe n'a plus de potion." if s.potions <= 0 else action_why)
 		_btn("Fin du tour [Espace]", func(): Session.submit({"type": "end_turn"}), true,
 			"Termine le tour de %s (déplacement restant : %d case(s)). La créature suivante dans l'ordre d'initiative joue." % [c.name, c.moves_left])
@@ -942,6 +979,8 @@ func _explore_spells(s: GameState, h: Creature) -> Array:
 		if (kind == "heal" or kind == "heal_all") and hurt:
 			out.append(sp_id)
 		elif kind == "revive" and dead:
+			out.append(sp_id)
+		elif kind == "cure" and s.living_heroes().any(func(x): return not x.conditions.is_empty()):
 			out.append(sp_id)
 	return out
 

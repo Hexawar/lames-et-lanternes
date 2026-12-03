@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_test_high_levels()
 	_test_sounds()
 	_test_difficulty()
+	_test_conditions()
 	for diff in GameData.DIFFICULTY_ORDER:
 		_simulate_many(diff)
 	_simulate_high_levels()
@@ -190,6 +191,115 @@ func _test_difficulty() -> void:
 	check(GameState.from_dict(old).difficulty == "normal", "une ancienne sauvegarde se charge en normal")
 
 
+func _test_conditions() -> void:
+	print("- États")
+	var party := _leveled_party(5)
+	var fighter: Creature = party[0]   # nain
+	var cleric: Creature = party[1]
+	var rogue: Creature = party[2]     # halfelin
+	var wizard: Creature = party[3]    # elfe
+	var s := GameState.new()
+	s.setup_new_game(party, 11)
+	# Seulement des monstres de test, placés autour du groupe.
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	var cells: Array = s._cells_near(cleric.pos, 40)
+	check(cells[34] != cells[0], "assez de place pour le test des états")
+	cleric.pos = cells[0]
+	fighter.pos = cells[1]
+	rogue.pos = cells[2]
+	wizard.pos = cells[3]
+	var orc := s._spawn("orc", cells[30])
+	var ghoul := s._spawn("goule", cells[31])
+	var skel := s._spawn("squelette", cells[32])
+	var golem := s._spawn("golem_pierre", cells[33])
+	var ogre := s._spawn("ogre", cells[34])
+	for m in [orc, ghoul, skel, golem, ogre]:
+		m.awake = true
+	# Sauvegardes, capacités des monstres, immunités
+	check(fighter.save_mod("str") == fighter.mod("str") + fighter.prof() and fighter.save_mod("dex") == fighter.mod("dex"),
+		"sauvegardes maîtrisées du guerrier : FOR et CON seulement")
+	check(Creature.make_monster("loup", s.dice).attacks()[0]["cond"]["id"] == "a_terre", "la morsure du loup renverse")
+	var claw: Dictionary = ghoul.attacks()[0]["cond"]
+	check(not s.inflict(wizard, claw, 99, "con", ghoul) and wizard.conditions.is_empty(), "les elfes sont insensibles à la paralysie de la goule")
+	check(s.inflict(fighter, claw, 99, "con", ghoul) and fighter.has_cond("paralyse"), "le guerrier nain est paralysé par la goule")
+	check(not s.saving_throw(fighter, "dex", 1)["ok"], "paralysé : JS de Dextérité raté d'office")
+	check(not s.inflict(skel, {"id": "empoisonne", "save": "con"}, 99, "con", wizard), "mort-vivant insensible au poison")
+	check(not s.inflict(golem, {"id": "paralyse", "save": "wis"}, 99, "wis", wizard), "golem insensible à la paralysie")
+	var hold: Dictionary = GameData.SPELLS["immobilisation_de_personne"]
+	check(s.spell_target_reason(hold, orc) == "" and s.spell_target_reason(hold, ogre) != "", "Immobilisation de personne : humanoïdes seulement")
+	check(s.spell_target_reason(GameData.SPELLS["immobilisation_de_monstre"], skel) != "", "Immobilisation de monstre : pas les morts-vivants")
+	# Avantage et désavantage
+	var cm: Dictionary = s._cond_modifiers(rogue, fighter, 1)
+	check(cm["adv"] and not cm["dis"], "attaque contre un paralysé : avantage")
+	ogre.conditions["a_terre"] = {"rounds": 0}
+	check(s._cond_modifiers(wizard, ogre, 5)["dis"] and s._cond_modifiers(rogue, ogre, 1)["adv"], "à terre : désavantage à distance, avantage au contact")
+	orc.conditions["empoisonne"] = {"rounds": 1}
+	check(s._cond_modifiers(orc, cleric, 1)["dis"], "empoisonné : désavantage à ses attaques")
+	ogre.boss = true
+	check(str(s.saving_throw(ogre, "wis", 10, "paralyse")["text"]).contains("avantage"), "seigneur du donjon : avantage contre les états")
+	ogre.boss = false
+	# Tour du paralysé passé, JS raté à la fin de son tour
+	s.mode = GameState.COMBAT
+	s.order = [orc.id, fighter.id, rogue.id, cleric.id]
+	s.turn_index = 0
+	fighter.conditions["paralyse"]["dc"] = 99
+	s._next_turn()
+	check(s.current_actor() == rogue, "le guerrier paralysé passe son tour (%s joue)" % s.current_actor().name)
+	check(int(fighter.conditions.get("paralyse", {}).get("rounds", 0)) == 9, "JS raté à la fin de son tour : encore 9 rounds au plus")
+	check(not orc.has_cond("empoisonne"), "l'empoisonnement d'un round prend fin")
+	# Entravé : ne peut pas se déplacer
+	var step := Vector2i.ZERO
+	for d in GameState.DIRS:
+		if s.can_step(rogue.pos, d) and s.creature_at(rogue.pos + d) == null:
+			step = d
+			break
+	rogue.conditions["entrave"] = {"rounds": 3, "save": "str", "dc": 99, "repeat": true}
+	var before := rogue.pos
+	check(step != Vector2i.ZERO and not s.apply_action({"type": "move", "dir": step}) and rogue.pos == before, "entravé : déplacement refusé")
+	rogue.conditions.erase("entrave")
+	check(s.apply_action({"type": "move", "dir": step}) and rogue.pos == before + step, "libéré, il se déplace")
+	# À terre : se relève pour la moitié de son déplacement
+	rogue.conditions["a_terre"] = {"rounds": 0}
+	s._reset_turn(rogue)
+	s._start_of_turn(rogue)
+	check(not rogue.has_cond("a_terre") and rogue.moves_left == rogue.speed - ceili(rogue.speed / 2.0), "se relever coûte la moitié du déplacement")
+	# Effrayé : ne peut pas s'approcher ; la peur cesse quand l'orc meurt
+	cleric.conditions["effraye"] = {"rounds": 10, "save": "wis", "dc": 99, "repeat": true, "src": orc.id}
+	var toward := Vector2i(signi(orc.pos.x - cleric.pos.x), signi(orc.pos.y - cleric.pos.y))
+	check(GameData.dist(cleric.pos, orc.pos) >= 2 and s._fear_blocks(cleric, cleric.pos + toward) and not s._fear_blocks(cleric, cleric.pos - toward),
+		"effrayé : ne peut pas s'approcher de l'orc")
+	s._kill_monster(orc)
+	check(not cleric.has_cond("effraye"), "la peur cesse quand l'orc meurt")
+	# Restauration partielle (clerc au contact du guerrier)
+	s.order = [cleric.id, fighter.id, ghoul.id]
+	s.turn_index = 0
+	s._reset_turn(cleric)
+	check(s.apply_action({"type": "spell", "spell": "restauration_partielle", "target": fighter.id, "actor": cleric.id}), "Restauration partielle lancée")
+	check(not fighter.has_cond("paralyse"), "Restauration partielle met fin à la paralysie")
+	# Toile d'araignée (magicien)
+	s.order = [wizard.id, ghoul.id]
+	s.turn_index = 0
+	s._reset_turn(wizard)
+	s.update_visibility()
+	var slots := wizard.slots
+	check(s.apply_action({"type": "spell", "spell": "toile_d_araignee", "target": ghoul.id, "actor": wizard.id}) and wizard.slots == slots - 2,
+		"Toile d'araignée lancée (2 emplacements)")
+	# Sauvegarde, puis fin du combat
+	ghoul.conditions["entrave"] = {"rounds": 4, "save": "str", "dc": 13, "repeat": true, "src": wizard.id}
+	var restored := GameState.from_dict(str_to_var(var_to_str(s.to_dict())))
+	var rg := restored.get_creature(ghoul.id)
+	check(rg != null and rg.has_cond("entrave") and int(rg.conditions["entrave"]["dc"]) == 13, "les états sont sauvegardés")
+	# Présence terrifiante du dragon rouge adulte : une seule fois, la peur vient de lui
+	var dragon := s._spawn("dragon_rouge_adulte", cells[20])
+	s._frightful_presence(dragon)
+	check(dragon.uses.has("fright"), "Présence terrifiante utilisée")
+	check(s.living_heroes().all(func(h): return not h.has_cond("effraye") or int(h.conditions["effraye"]["src"]) == dragon.id),
+		"les héros effrayés le sont par le dragon")
+	fighter.conditions["aveugle"] = {"rounds": 5}
+	s._end_combat()
+	check(s.creatures.all(func(c): return c.conditions.is_empty()), "les états prennent fin avec le combat")
+
+
 func _test_sounds() -> void:
 	print("- Bruitages déclenchés par la partie")
 	var s := GameState.new()
@@ -244,7 +354,7 @@ func _test_high_levels() -> void:
 	var cleric: Creature = party[1]
 	var rogue: Creature = party[2]
 	var wizard: Creature = party[3]
-	check(wizard.level == 20 and wizard.spells().size() == 11, "le magicien 20 connaît 11 sorts (%d)" % wizard.spells().size())
+	check(wizard.level == 20 and wizard.spells().size() == 15, "le magicien 20 connaît 15 sorts (%d)" % wizard.spells().size())
 	check(wizard.spell_cost("projectile_magique") == 0 and wizard.spell_cost("boule_de_feu") == 3, "Maîtrise des sorts")
 	check(GameData.cantrip_dice("1d10", 20) == "4d10" and GameData.cantrip_dice("1d8", 5) == "2d8", "tours de magie renforcés")
 	check(wizard.slots_max == 45, "45 emplacements au niveau 20")

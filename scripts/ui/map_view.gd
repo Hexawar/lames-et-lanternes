@@ -230,6 +230,19 @@ func _draw_creature(c: Creature, font: Font, is_current: bool) -> void:
 		draw_circle(bc, br + 1.5, Color(0, 0, 0, 0.7))
 		draw_circle(bc, br, badge_col)
 		_text(font, Rect2(bc - Vector2(br, br), Vector2(br, br) * 2), c.letter, int(br * 1.4), Color(0.05, 0.05, 0.05))
+	# pastilles des états : en colonne le long du bord gauche, sous la zone des pastilles d'initiale
+	# (lettre sur la couleur de l'état)
+	var i := 0
+	for cid in c.conditions:
+		var cd: Dictionary = GameData.CONDITIONS.get(cid, {})
+		if cd.is_empty():
+			continue
+		var pr := maxf(6.0, tile * 0.14)
+		var pc := r.position + Vector2(pr + 1.0, tile * 0.34 + pr + i * (pr * 2.0 + 1.0))
+		draw_circle(pc, pr + 1.5, Color(0, 0, 0, 0.75))
+		draw_circle(pc, pr, Color(cd["color"]))
+		_text(font, Rect2(pc - Vector2(pr, pr), Vector2(pr, pr) * 2), cd["icon"], int(pr * 1.4), Color(0.05, 0.05, 0.05))
+		i += 1
 	if down:
 		_text(font, r, "x", int(tile * 0.7), Color("#ff6b6b"))
 	# barre de vie sous le socle

@@ -76,6 +76,7 @@ const CLASSES := {
 		"armor_prof": ["legere", "intermediaire", "lourde", "bouclier"],
 		"weapon_prof": ["simple", "guerre"],
 		"unarmored": 10,
+		"saves": ["str", "con"],
 		"spell_ability": "", "spells": [],
 		"features": {
 			1: "Second souffle : en action bonus, récupère 1d10 + niveau PV (une fois par repos).",
@@ -96,6 +97,7 @@ const CLASSES := {
 		"armor_prof": ["legere"],
 		"weapon_prof": ["simple", "rapiere", "epee_courte", "epee_longue"],
 		"unarmored": 10,
+		"saves": ["dex", "int"],
 		"spell_ability": "", "spells": [],
 		"features": {
 			1: "Attaque sournoise : +1d6 par tranche de 2 niveaux, une fois par tour, avec une arme de finesse ou à distance si un allié est au contact de la cible (ou avec l'avantage).",
@@ -113,8 +115,10 @@ const CLASSES := {
 		"armor_prof": [],
 		"weapon_prof": ["dague", "baton", "arbalete"],
 		"unarmored": 13,
-		"spell_ability": "int", "spells": ["trait_de_feu", "projectile_magique", "mains_brulantes", "rayon_ardent", "boule_de_feu",
-			"fletrissement", "cone_de_froid", "desintegration", "doigt_de_mort", "explosion_solaire", "nuee_de_meteores"],
+		"saves": ["int", "wis"],
+		"spell_ability": "int", "spells": ["trait_de_feu", "projectile_magique", "rayon_empoisonne", "mains_brulantes", "rayon_ardent",
+			"toile_d_araignee", "immobilisation_de_personne", "boule_de_feu", "fletrissement", "cone_de_froid",
+			"immobilisation_de_monstre", "desintegration", "doigt_de_mort", "explosion_solaire", "nuee_de_meteores"],
 		"features": {
 			1: "Sorts basés sur l'Intelligence ; tours de magie illimités. Armure du mage : sans armure, CA 13 + DEX.",
 			2: "Sculpteur de sorts : ses sorts de zone épargnent ses alliés.",
@@ -131,7 +135,9 @@ const CLASSES := {
 		"armor_prof": ["legere", "intermediaire", "bouclier"],
 		"weapon_prof": ["simple"],
 		"unarmored": 10,
-		"spell_ability": "wis", "spells": ["flamme_sacree", "soins", "mot_de_guerison", "priere_de_guerison", "esprits_gardiens",
+		"saves": ["wis", "cha"],
+		"spell_ability": "wis", "spells": ["flamme_sacree", "soins", "mot_de_guerison", "priere_de_guerison",
+			"immobilisation_de_personne", "restauration_partielle", "esprits_gardiens",
 			"retour_a_la_vie", "mot_de_guerison_de_groupe", "soins_de_groupe", "colonne_de_flamme", "guerison", "mise_a_mal",
 			"tempete_de_feu", "explosion_solaire", "guerison_de_groupe"],
 		"features": {
@@ -179,9 +185,44 @@ const ITEMS := {
 }
 const POTION_PRICE := 50
 
+## États (conditions du SRD, simplifiées). icon : lettre de la pastille sur la carte.
+## Les effets sont appliqués par GameState (_cond_modifiers, saving_throw, _next_turn...).
+const CONDITIONS := {
+	"empoisonne": {
+		"name": "Empoisonné", "icon": "V", "color": "#7ccf4a",
+		"desc": "Désavantage à ses jets d'attaque.",
+	},
+	"paralyse": {
+		"name": "Paralysé", "icon": "P", "color": "#b07cff",
+		"desc": "Ne peut ni bouger ni agir. Rate d'office ses jets de sauvegarde de Force et de Dextérité. Les attaques contre lui ont l'avantage ; au contact, chaque coup qui touche est un critique.",
+	},
+	"effraye": {
+		"name": "Effrayé", "icon": "!", "color": "#ffd75e",
+		"desc": "Désavantage à ses jets d'attaque. Ne peut pas se rapprocher de ce qui l'effraie.",
+	},
+	"a_terre": {
+		"name": "À terre", "icon": "T", "color": "#d0a070",
+		"desc": "Désavantage à ses jets d'attaque. Les attaques contre lui ont l'avantage au contact et le désavantage à distance. Se relève au début de son tour, pour la moitié de son déplacement.",
+	},
+	"entrave": {
+		"name": "Entravé", "icon": "E", "color": "#a8a8b4",
+		"desc": "Ne peut pas se déplacer. Désavantage à ses jets d'attaque et à ses jets de sauvegarde de Dextérité. Les attaques contre lui ont l'avantage.",
+	},
+	"aveugle": {
+		"name": "Aveuglé", "icon": "A", "color": "#f0f0f0",
+		"desc": "Désavantage à ses jets d'attaque. Les attaques contre lui ont l'avantage.",
+	},
+}
+## États qui donnent le désavantage aux attaques de la créature qui les subit.
+const COND_ATTACK_DIS := ["empoisonne", "effraye", "a_terre", "entrave", "aveugle"]
+
 ## kind : attack (jet d'attaque de sort, « rays » rayons), auto (touche toujours), save (jet de
 ##        sauvegarde, une cible), area (zone autour du lanceur), blast (zone autour de la cible),
-##        heal (soin d'un allié), heal_all (soin des alliés à portée), revive (relève un héros mort).
+##        heal (soin d'un allié), heal_all (soin des alliés à portée), revive (relève un héros mort),
+##        cure (met fin aux états « cures » d'un allié).
+## cond : état infligé si la cible rate son JS (ou est touchée, pour « attack ») :
+##        id, save (JS pour s'en libérer à la fin de chacun de ses tours si repeat), rounds (durée max).
+## only : cibles permises (humanoid, not_undead). Sans « dice », le sort n'inflige pas de dégâts.
 ## cost : niveau du sort = emplacements consommés (0 = tour de magie, dont les dés augmentent aux
 ## niveaux 5, 11 et 17). learn : niveau du personnage pour l'apprendre. range/radius en cases.
 ## Les sorts de zone ne touchent que les ennemis (Sculpteur de sorts, simplification).
@@ -194,6 +235,11 @@ const SPELLS := {
 		"name": "Projectile magique", "kind": "auto", "cost": 1, "learn": 1, "range": 24, "darts": 3, "dice": "1d4+1",
 		"desc": "Trois fléchettes de force qui touchent automatiquement (1d4+1 chacune).",
 	},
+	"rayon_empoisonne": {
+		"name": "Rayon empoisonné", "kind": "attack", "cost": 1, "learn": 1, "range": 12, "dice": "2d8",
+		"cond": {"id": "empoisonne", "save": "con", "rounds": 1},
+		"desc": "Attaque de sort à distance : 2d8 dégâts de poison. La cible touchée fait un JS de Constitution ou est empoisonnée jusqu'à la fin de son prochain tour.",
+	},
 	"mains_brulantes": {
 		"name": "Mains brûlantes", "kind": "area", "cost": 1, "learn": 1, "range": 0, "radius": 2, "save": "dex", "dice": "3d6",
 		"desc": "Ennemis à 2 cases ou moins : JS de Dextérité, 3d6 dégâts de feu (moitié si réussi).",
@@ -201,6 +247,21 @@ const SPELLS := {
 	"rayon_ardent": {
 		"name": "Rayon ardent", "kind": "attack", "cost": 2, "learn": 3, "range": 24, "rays": 3, "dice": "2d6",
 		"desc": "Trois rayons de feu : une attaque de sort chacun, 2d6 dégâts de feu.",
+	},
+	"toile_d_araignee": {
+		"name": "Toile d'araignée", "kind": "blast", "cost": 2, "learn": 3, "range": 12, "radius": 1, "save": "dex",
+		"cond": {"id": "entrave", "save": "str", "rounds": 10, "repeat": true},
+		"desc": "Toiles collantes autour de la cible : ennemis à 1 case, JS de Dextérité ou entravés. Ils retentent de se libérer (JS de Force) à la fin de chacun de leurs tours.",
+	},
+	"immobilisation_de_personne": {
+		"name": "Immobilisation de personne", "kind": "save", "cost": 2, "learn": 3, "range": 12, "save": "wis", "only": "humanoid",
+		"cond": {"id": "paralyse", "save": "wis", "rounds": 10, "repeat": true},
+		"desc": "Un humanoïde (kobold, gobelin, orc, gobelours) : JS de Sagesse ou paralysé. Nouveau JS à la fin de chacun de ses tours, 10 rounds au plus.",
+	},
+	"immobilisation_de_monstre": {
+		"name": "Immobilisation de monstre", "kind": "save", "cost": 5, "learn": 9, "range": 18, "save": "wis", "only": "not_undead",
+		"cond": {"id": "paralyse", "save": "wis", "rounds": 10, "repeat": true},
+		"desc": "Un monstre qui n'est pas un mort-vivant : JS de Sagesse ou paralysé. Nouveau JS à la fin de chacun de ses tours, 10 rounds au plus.",
 	},
 	"boule_de_feu": {
 		"name": "Boule de feu", "kind": "blast", "cost": 3, "learn": 5, "range": 30, "radius": 2, "save": "dex", "dice": "8d6",
@@ -224,7 +285,8 @@ const SPELLS := {
 	},
 	"explosion_solaire": {
 		"name": "Explosion solaire", "kind": "blast", "cost": 8, "learn": 15, "range": 30, "radius": 3, "save": "con", "dice": "12d6",
-		"desc": "Lumière aveuglante autour de la cible : ennemis à 3 cases, JS de Constitution, 12d6 dégâts radiants (moitié si réussi).",
+		"cond": {"id": "aveugle", "save": "con", "rounds": 10, "repeat": true},
+		"desc": "Lumière aveuglante autour de la cible : ennemis à 3 cases, JS de Constitution, 12d6 dégâts radiants (moitié si réussi). Ceux qui ratent sont aussi aveuglés (nouveau JS à la fin de chacun de leurs tours).",
 	},
 	"nuee_de_meteores": {
 		"name": "Nuée de météores", "kind": "blast", "cost": 9, "learn": 17, "range": 60, "radius": 2, "save": "dex", "dice": "40d6",
@@ -249,6 +311,11 @@ const SPELLS := {
 	"esprits_gardiens": {
 		"name": "Esprits gardiens", "kind": "area", "cost": 3, "learn": 5, "range": 0, "radius": 2, "save": "wis", "dice": "3d8",
 		"desc": "Ennemis à 2 cases ou moins : JS de Sagesse, 3d8 dégâts radiants (moitié si réussi).",
+	},
+	"restauration_partielle": {
+		"name": "Restauration partielle", "kind": "cure", "cost": 2, "learn": 3, "range": 1,
+		"cures": ["empoisonne", "paralyse", "aveugle"],
+		"desc": "Au contact : met fin à l'empoisonnement, à la paralysie et à la cécité d'un allié.",
 	},
 	"retour_a_la_vie": {
 		"name": "Retour à la vie", "kind": "revive", "cost": 3, "learn": 5, "range": 99,
@@ -286,7 +353,10 @@ const SPELLS := {
 
 ## Monstres (statistiques du SRD 5.1, simplifiées). dmg = bonus aux dégâts, range en cases
 ## (1 = corps à corps), multi = attaques par tour, save = bonus à tous les jets de sauvegarde.
-## traits : pack (tactique de groupe), undead (mort-vivant), regen (régénère 10 PV par tour).
+## traits : pack (tactique de groupe), undead (mort-vivant), regen (régénère 10 PV par tour),
+## humanoid (cible d'Immobilisation de personne), construct (insensible au poison, à la paralysie
+## et à la peur), frightful (Présence terrifiante à son premier tour).
+## cond d'une attaque : état infligé à la cible touchée qui rate son JS (dc) ; immune_race : race insensible.
 const MONSTERS := {
 	"rat": {
 		"name": "Rat géant", "letter": "r", "color": "#a98a6a", "ac": 12, "hp": "2d6", "speed": 6, "dex": 15, "xp": 25,
@@ -297,14 +367,14 @@ const MONSTERS := {
 		"attacks": [
 			{"name": "Dague", "to_hit": 4, "dice": "1d4", "dmg": 2, "range": 1},
 			{"name": "Fronde", "to_hit": 4, "dice": "1d4", "dmg": 2, "range": 12},
-		], "traits": ["pack"],
+		], "traits": ["pack", "humanoid"],
 	},
 	"gobelin": {
 		"name": "Gobelin", "letter": "g", "color": "#6cc04a", "ac": 15, "hp": "2d6", "speed": 6, "dex": 14, "xp": 50,
 		"attacks": [
 			{"name": "Cimeterre", "to_hit": 4, "dice": "1d6", "dmg": 2, "range": 1},
 			{"name": "Arc court", "to_hit": 4, "dice": "1d6", "dmg": 2, "range": 16},
-		],
+		], "traits": ["humanoid"],
 	},
 	"squelette": {
 		"name": "Squelette", "letter": "s", "color": "#e6e2cf", "ac": 13, "hp": "2d8+4", "speed": 6, "dex": 14, "xp": 50,
@@ -319,22 +389,25 @@ const MONSTERS := {
 	},
 	"loup": {
 		"name": "Loup", "letter": "l", "color": "#9aa0b4", "ac": 13, "hp": "2d8+2", "speed": 8, "dex": 15, "xp": 50,
-		"attacks": [{"name": "Morsure", "to_hit": 4, "dice": "2d4", "dmg": 2, "range": 1}], "traits": ["pack"],
+		"attacks": [{"name": "Morsure", "to_hit": 4, "dice": "2d4", "dmg": 2, "range": 1,
+			"cond": {"id": "a_terre", "save": "str", "dc": 11}}], "traits": ["pack"],
 	},
 	"orc": {
 		"name": "Orc", "letter": "o", "color": "#3fae8c", "ac": 13, "hp": "2d8+6", "speed": 6, "dex": 12, "xp": 100,
 		"attacks": [
 			{"name": "Hache à deux mains", "to_hit": 5, "dice": "1d12", "dmg": 3, "range": 1},
 			{"name": "Javeline", "to_hit": 5, "dice": "1d6", "dmg": 3, "range": 12},
-		],
+		], "traits": ["humanoid"],
 	},
 	"goule": {
 		"name": "Goule", "letter": "u", "color": "#8a9a7a", "ac": 12, "hp": "5d8", "speed": 6, "dex": 15, "xp": 200,
-		"attacks": [{"name": "Griffes", "to_hit": 4, "dice": "2d4", "dmg": 2, "range": 1}], "traits": ["undead"],
+		"attacks": [{"name": "Griffes", "to_hit": 4, "dice": "2d4", "dmg": 2, "range": 1,
+			"cond": {"id": "paralyse", "save": "con", "dc": 10, "rounds": 10, "repeat": true, "immune_race": "elfe"}}],
+		"traits": ["undead"],
 	},
 	"gobelours": {
 		"name": "Gobelours", "letter": "b", "color": "#c8703a", "ac": 16, "hp": "5d8+5", "speed": 6, "dex": 14, "xp": 200,
-		"attacks": [{"name": "Morgenstern", "to_hit": 4, "dice": "2d8", "dmg": 2, "range": 1}],
+		"attacks": [{"name": "Morgenstern", "to_hit": 4, "dice": "2d8", "dmg": 2, "range": 1}], "traits": ["humanoid"],
 	},
 	"ogre": {
 		"name": "Ogre", "letter": "O", "color": "#e04848", "ac": 11, "hp": "7d10+21", "speed": 8, "dex": 8, "xp": 450,
@@ -399,7 +472,7 @@ const MONSTERS := {
 	},
 	"golem_pierre": {
 		"name": "Golem de pierre", "letter": "P", "color": "#9a9a90", "ac": 17, "hp": "17d10+85", "speed": 6, "dex": 9, "xp": 5900,
-		"multi": 2, "save": 5,
+		"multi": 2, "save": 5, "traits": ["construct"],
 		"attacks": [{"name": "Coup", "to_hit": 10, "dice": "3d8", "dmg": 6, "range": 1}],
 	},
 	"jeune_dragon_rouge": {
@@ -422,12 +495,12 @@ const MONSTERS := {
 	},
 	"golem_fer": {
 		"name": "Golem de fer", "letter": "F", "color": "#707a88", "ac": 20, "hp": "20d10+100", "speed": 6, "dex": 9, "xp": 15000,
-		"multi": 2, "save": 7,
+		"multi": 2, "save": 7, "traits": ["construct"],
 		"attacks": [{"name": "Coup", "to_hit": 13, "dice": "3d8", "dmg": 7, "range": 1}],
 	},
 	"dragon_rouge_adulte": {
 		"name": "Dragon rouge adulte", "letter": "D", "color": "#ff3020", "ac": 19, "hp": "19d12+133", "speed": 8, "dex": 10, "xp": 18000,
-		"multi": 3, "save": 9,
+		"multi": 3, "save": 9, "traits": ["frightful"],
 		"attacks": [{"name": "Morsure et griffes", "to_hit": 14, "dice": "2d8", "dmg": 8, "range": 1}],
 	},
 	"balor": {
@@ -626,6 +699,35 @@ static func can_use(cls: String, item_id: String) -> bool:
 			return (cd["armor_prof"] as Array).has(d["cat"])
 		_:
 			return true
+
+
+## États d'une créature en BBCode coloré (« Paralysé · À terre »), "" s'il n'en a aucun.
+static func cond_bbcode(conditions: Dictionary) -> String:
+	var parts: Array = []
+	for cid in conditions:
+		var cd: Dictionary = CONDITIONS.get(cid, {})
+		if not cd.is_empty():
+			parts.append("[color=%s]%s[/color]" % [cd["color"], cd["name"]])
+	return " · ".join(parts)
+
+
+## Explication des états d'une créature (bulle d'aide) : effet, durée et JS pour s'en libérer.
+static func cond_help(conditions: Dictionary) -> String:
+	var parts: Array = []
+	for cid in conditions:
+		var cd: Dictionary = CONDITIONS.get(cid, {})
+		if cd.is_empty():
+			continue
+		var st: Dictionary = conditions[cid]
+		var t: String = "%s : %s" % [cd["name"], cd["desc"]]
+		var rounds := int(st.get("rounds", 0))
+		if st.get("repeat", false):
+			t += " Nouveau JS de %s (DD %d) à la fin de chacun de ses tours ; %d round(s) au plus." % [
+				ABILITY_LONG.get(st.get("save", ""), "?"), int(st.get("dc", 0)), rounds]
+		elif rounds > 0:
+			t += " Encore %d round(s)." % rounds
+		parts.append(t)
+	return "\n\n".join(parts)
 
 
 static func start_equipment(cls: String) -> Dictionary:
