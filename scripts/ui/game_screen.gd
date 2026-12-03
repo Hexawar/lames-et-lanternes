@@ -23,6 +23,7 @@ B : action bonus (second souffle, ruse)
 C : Fougue (guerrier)
 T : Renvoi des morts-vivants (clerc)
 G / V : foncer / esquiver
+E : se désengager (s'éloigner sans attaque d'opportunité)
 P : potion
 Tab : cible suivante (combat), changer de chef (exploration)
 Espace : fin du tour
@@ -293,6 +294,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			Session.submit({"type": "dash", "bonus": false})
 		KEY_V:
 			Session.submit({"type": "dodge"})
+		KEY_E:
+			_disengage()
 		KEY_F5:
 			_save()
 		_:
@@ -476,6 +479,14 @@ func _bonus() -> void:
 		Session.submit({"type": "second_wind", "actor": c.id})
 	elif c.cls == "roublard":
 		Session.submit({"type": "dash", "bonus": true})
+
+
+## Se désengager : le roublard y consacre son action bonus (Ruse) tant qu'elle est libre.
+func _disengage() -> void:
+	var c := Session.state.current_actor()
+	if c == null or not c.is_hero:
+		return
+	Session.submit({"type": "disengage", "bonus": c.cls == "roublard" and not c.bonus_used})
 
 
 func _save() -> void:
@@ -813,6 +824,12 @@ func _refresh_turn(s: GameState) -> void:
 			var fear := s.fear_source(c)
 			if fear != null:
 				t += " (ne peut pas s'approcher de %s)" % fear.name
+		var threats := s.threatening(c, c.pos)
+		if not threats.is_empty():
+			t += "\n[color=#ff9a50]Au contact de %s : s'en éloigner provoque une attaque d'opportunité (sauf en se désengageant [E]).[/color]" % \
+				", ".join(threats.map(func(e): return e.name))
+		elif c.disengaged:
+			t += "\n[color=#8ef08e]Désengagé : se déplace sans provoquer d'attaque d'opportunité.[/color]"
 	elif c != null:
 		t += "[color=#ff9a50]%s agit...[/color]" % c.name
 	turn_label.text = t
@@ -931,6 +948,12 @@ func _fill_actions(s: GameState) -> void:
 			"Action : %s gagne %d cases de déplacement ce tour-ci (il ne pourra plus attaquer)." % [c.name, c.speed], action_why)
 		_btn("Esquiver [V]", func(): Session.submit({"type": "dodge"}), not c.action_used,
 			"Action : jusqu'au prochain tour de %s, les attaques contre lui ont le désavantage (deux d20, on garde le plus faible)." % c.name, action_why)
+		var rogue_bonus := c.cls == "roublard" and not c.bonus_used
+		_btn("Se désengager%s [E]" % (" (Ruse)" if rogue_bonus else ""), _disengage,
+			not c.disengaged and (rogue_bonus or not c.action_used),
+			"%s : jusqu'à la fin du tour, %s peut s'éloigner des ennemis au contact sans subir d'attaque d'opportunité." % [
+				"Action bonus (Ruse du roublard)" if rogue_bonus else "Action", c.name],
+			"%s s'est déjà désengagé ce tour-ci." % c.name if c.disengaged else action_why)
 		_btn("Potion (%d) [P]" % s.potions, _potion, s.potions > 0 and not c.action_used,
 			"Action : fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné s'il est au contact, sinon au héros le plus blessé à portée de main (%s compris). Permet de relever un allié inconscient." % c.name,
 			"le groupe n'a plus de potion." if s.potions <= 0 else action_why)

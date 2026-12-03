@@ -22,7 +22,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 | N° | Amélioration | Priorité | Statut | Notes |
 |---|---|---|---|---|
 | C1 | **États** (empoisonné, paralysé, effrayé, à terre, entravé…) appliqués par les sorts et les monstres (araignée qui empoisonne, goule qui paralyse, sort d'Immobilisation) | 1 | 🧪 À tester | PR n°3 fusionnée : 6 états, 5 nouveaux sorts, loup / goule / dragon. À essayer depuis Godot (F5) |
-| C2 | **Attaques d'opportunité** : quitter le contact d'un ennemi provoque une attaque | 1 | ⬜ À faire | Le placement devient important |
+| C2 | **Attaques d'opportunité** : quitter le contact d'un ennemi provoque une attaque | 1 | 🔨 Fait | Branche `attaques-opportunite` : réaction, Se désengager (Ruse du roublard), avertissement dans le panneau du tour |
 | C3 | **Nouvelles classes simples** : paladin, rôdeur, barbare | 1 | ⬜ À faire | S'intègrent au système actuel |
 | C4 | **Nouvelles classes à sorts** : druide, barde, ensorceleur (et les autres classes du SRD) | 3 | ⬜ À faire | Demandent de nouveaux sorts |
 | C5 | **Souffle des dragons** | 2 | ⬜ À faire | Aujourd'hui absent (simplification) |

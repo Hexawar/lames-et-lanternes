@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_test_sounds()
 	_test_difficulty()
 	_test_conditions()
+	_test_opportunity()
 	for diff in GameData.DIFFICULTY_ORDER:
 		_simulate_many(diff)
 	_simulate_high_levels()
@@ -298,6 +299,108 @@ func _test_conditions() -> void:
 	fighter.conditions["aveugle"] = {"rounds": 5}
 	s._end_combat()
 	check(s.creatures.all(func(c): return c.conditions.is_empty()), "les états prennent fin avec le combat")
+
+
+func _oa_count(s: GameState) -> int:
+	return s.log_lines.filter(func(l): return str(l).contains("attaque d'opportunité !")).size()
+
+
+func _test_opportunity() -> void:
+	print("- Attaques d'opportunité")
+	var party := _leveled_party(5)
+	var fighter: Creature = party[0]
+	var cleric: Creature = party[1]
+	var rogue: Creature = party[2]
+	var wizard: Creature = party[3]
+	var s := GameState.new()
+	s.setup_new_game(party, 23)
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	# Une case dégagée pour le guerrier : l'orc d'un côté, une case libre de l'autre.
+	var start := Vector2i(-1, -1)
+	var away := Vector2i.ZERO
+	for p in s._cells_near(fighter.pos, 60):
+		for d in GameState.DIRS:
+			if absi(d.x) + absi(d.y) == 1 and s.can_step(p, d) and s.can_step(p, -d) \
+					and s.can_step(p + d, d) and s.can_step(p - d, Vector2i.ZERO - d):
+				start = p
+				away = d
+				break
+		if start.x >= 0:
+			break
+	check(start.x >= 0, "une case dégagée pour le test des attaques d'opportunité")
+	var cells: Array = s._cells_near(start, 80)
+	cleric.pos = cells[70]
+	rogue.pos = cells[72]
+	wizard.pos = cells[74]
+	fighter.pos = start
+	var orc := s._spawn("orc", start - away)
+	orc.awake = true
+	orc.pos = start - away
+	s.mode = GameState.COMBAT
+	s.order = [fighter.id, orc.id, cleric.id, rogue.id, wizard.id]
+	s.turn_index = 0
+	s._reset_turn(fighter)
+	s._reset_turn(orc)
+	# Rester au contact ne provoque rien ; s'éloigner, si.
+	var side := Vector2i(away.y, away.x)
+	check(s.opportunity_attackers(fighter, start, start + side).is_empty(), "glisser le long de l'orc ne provoque pas d'attaque")
+	check(s.opportunity_attackers(fighter, start, start + away) == [orc], "quitter le contact de l'orc le laisse attaquer")
+	var n := _oa_count(s)
+	check(s.apply_action({"type": "move", "dir": away}), "le guerrier s'éloigne de l'orc")
+	check(_oa_count(s) == n + 1 and orc.reaction_used, "l'orc frappe le guerrier qui s'éloigne, avec sa réaction")
+	check(fighter.pos == start + away or not fighter.is_conscious(), "le guerrier, toujours debout, a quitté sa case")
+	# Une seule réaction par round
+	fighter.pos = start
+	fighter.moves_left = fighter.speed
+	s.apply_action({"type": "move", "dir": away})
+	check(_oa_count(s) == n + 1, "une seule attaque d'opportunité par round")
+	# Se désengager (action)
+	fighter.pos = start
+	orc.reaction_used = false
+	s._reset_turn(fighter)
+	check(not s.apply_action({"type": "disengage", "bonus": true}), "seul le roublard se désengage en action bonus")
+	check(s.apply_action({"type": "disengage", "bonus": false}) and fighter.action_used and fighter.disengaged, "le guerrier se désengage avec son action")
+	check(s.threatening(fighter, fighter.pos).is_empty(), "désengagé : plus de menace")
+	check(s.apply_action({"type": "move", "dir": away}) and _oa_count(s) == n + 1 and not orc.reaction_used, "désengagé : il s'éloigne sans attaque d'opportunité")
+	check(Creature.from_dict(fighter.to_dict()).disengaged, "le désengagement est sauvegardé")
+	s._reset_turn(fighter)
+	check(not fighter.disengaged, "le désengagement ne dure qu'un tour")
+	# Roublard : Ruse (action bonus)
+	s.turn_index = 3
+	s._reset_turn(rogue)
+	check(s.apply_action({"type": "disengage", "bonus": true}) and rogue.bonus_used and not rogue.action_used, "le roublard se désengage en action bonus (Ruse)")
+	# Ennemi paralysé ou combat terminé : pas de menace
+	fighter.pos = start
+	s._reset_turn(fighter)
+	orc.conditions["paralyse"] = {"rounds": 3}
+	check(s.threatening(fighter, start).is_empty(), "un orc paralysé ne fait pas d'attaque d'opportunité")
+	orc.conditions.clear()
+	s.mode = GameState.EXPLORE
+	check(s.threatening(fighter, start).is_empty(), "pas d'attaque d'opportunité hors combat")
+	s.mode = GameState.COMBAT
+	# Un monstre qui s'éloigne d'un héros s'expose aussi
+	check(s.opportunity_attackers(orc, orc.pos, orc.pos - away) == [fighter], "le monstre qui s'éloigne s'expose au guerrier")
+	check(s._provoke(orc, orc.pos, orc.pos - away) or orc.dead or orc.has_cond("a_terre"), "attaque d'opportunité contre l'orc")
+	check(fighter.reaction_used, "le guerrier a utilisé sa réaction")
+	# Héros mis hors de combat par l'attaque d'opportunité : son tour s'achève
+	var brute := s._spawn("orc", start - away)
+	brute.awake = true
+	brute.pos = start - away
+	brute.monster_attacks = [{"name": "Hache", "to_hit": 60, "dice": "1d4", "dmg": 5, "range": 1}]
+	s.order = [fighter.id, brute.id, orc.id]
+	var downed := false
+	for i in 10:
+		s.turn_index = 0
+		fighter.pos = start
+		fighter.hp = 1
+		s._reset_turn(fighter)
+		brute.reaction_used = false
+		orc.reaction_used = true
+		s.apply_action({"type": "move", "dir": away})
+		if fighter.is_down():
+			downed = true
+			break
+	check(downed and s.current_actor() != fighter, "tombé inconscient en s'éloignant : son tour s'achève")
 
 
 func _test_sounds() -> void:

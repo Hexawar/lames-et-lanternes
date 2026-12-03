@@ -519,6 +519,7 @@ func _reset_turn(c: Creature) -> void:
 	c.attacks_left = 0
 	c.sneak_used = false
 	c.dodging = false
+	c.disengaged = false
 	c.reaction_used = false
 	if c.has_cond("entrave") or c.has_cond("paralyse"):
 		c.moves_left = 0
@@ -705,8 +706,9 @@ func _consume_attack(c: Creature) -> bool:
 	return true
 
 
-func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary) -> bool:
-	if not _consume_attack(att):
+## reaction : attaque d'opportunité, portée avec la réaction (ni action ni attaque consommée).
+func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := false) -> bool:
+	if not reaction and not _consume_attack(att):
 		if att.is_hero:
 			say("%s a déjà utilisé son action ce tour-ci." % att.name)
 		return false
@@ -800,6 +802,45 @@ func _damage(t: Creature, amount: int, crit: bool = false) -> void:
 		t.hp -= amount
 		if t.hp <= 0:
 			_kill_monster(t)
+
+
+# ---------------------------------------------------------------- attaques d'opportunité
+
+## Ennemis au contact de la case from qui frapperaient c s'il s'en éloignait : conscients, réaction
+## encore disponible, armés pour le corps à corps, ni paralysés ni en fuite. Rien si c s'est désengagé.
+func threatening(c: Creature, from: Vector2i) -> Array:
+	var out: Array = []
+	if mode != COMBAT or c.disengaged:
+		return out
+	for e in creatures:
+		if e.team == c.team or not e.is_conscious() or e.reaction_used:
+			continue
+		if not e.is_hero and (not e.awake or e.turned_rounds > 0):
+			continue
+		if e.has_cond("paralyse") or GameData.dist(e.pos, from) > 1 or _melee_attack(e).is_empty():
+			continue
+		out.append(e)
+	return out
+
+
+## Ennemis qui frapperaient c s'il passait de from à to (au contact de from mais plus de to).
+func opportunity_attackers(c: Creature, from: Vector2i, to: Vector2i) -> Array:
+	return threatening(c, from).filter(func(e): return GameData.dist(e.pos, to) > 1)
+
+
+## Attaques d'opportunité subies par c avant qu'il quitte from pour to.
+## Retourne faux s'il ne peut plus avancer (inconscient, mort, paralysé, entravé ou à terre).
+func _provoke(c: Creature, from: Vector2i, to: Vector2i) -> bool:
+	for e in opportunity_attackers(c, from, to):
+		if not c.is_conscious() or game_over:
+			break
+		e.reaction_used = true
+		say("[color=%s]%s quitte le contact de %s : attaque d'opportunité ![/color]" % [C_FIGHT, c.name, e.name])
+		_perform_attack(e, c, _melee_attack(e), true)
+	if c.dead or not c.is_conscious() or c.has_cond("paralyse") or c.has_cond("entrave") or c.has_cond("a_terre"):
+		c.moves_left = 0
+		return false
+	return true
 
 
 # ---------------------------------------------------------------- états
@@ -1031,6 +1072,8 @@ func apply_action(a: Dictionary) -> bool:
 			ok = _act_dodge(peer)
 		"dash":
 			ok = _act_dash(bool(a.get("bonus", false)), peer)
+		"disengage":
+			ok = _act_disengage(bool(a.get("bonus", false)), peer)
 		"second_wind":
 			ok = _act_second_wind(int(a.get("actor", -1)), peer)
 		"surge":
@@ -1148,6 +1191,11 @@ func _act_move(dir: Vector2i, peer: int) -> bool:
 		return false
 	if c.moves_left <= 0:
 		return false
+	if not _provoke(c, c.pos, dest):
+		# Arrêté net par une attaque d'opportunité : inconscient ou paralysé, son tour s'achève.
+		if not game_over and (not c.is_conscious() or c.has_cond("paralyse")):
+			_next_turn()
+		return true
 	c.moves_left -= 1
 	if other != null:
 		# On peut traverser la case d'un allié : les deux échangent leur place.
@@ -1583,6 +1631,25 @@ func _act_dash(bonus: bool, peer: int) -> bool:
 	return true
 
 
+## Se désengager : ses déplacements ne provoquent plus d'attaque d'opportunité ce tour-ci.
+## Action, ou action bonus pour le roublard (Ruse).
+func _act_disengage(bonus: bool, peer: int) -> bool:
+	var c := _turn_hero(peer)
+	if c == null or c.disengaged:
+		return false
+	if bonus:
+		if c.cls != "roublard" or c.bonus_used:
+			return false
+		c.bonus_used = true
+	else:
+		if c.action_used:
+			return false
+		c.action_used = true
+	c.disengaged = true
+	say("%s se désengage : ses déplacements ne provoquent pas d'attaque d'opportunité ce tour-ci." % c.name)
+	return true
+
+
 func _act_second_wind(actor_id: int, peer: int) -> bool:
 	var c: Creature = _turn_hero(peer) if mode == COMBAT else _explore_actor(actor_id)
 	if c == null or c.cls != "guerrier" or not c.second_wind_ready:
@@ -1828,6 +1895,10 @@ func _ai_act(m: Creature) -> bool:
 		if occ != null and occ.team != m.team:
 			break
 		if _fear_blocks(m, nxt):
+			break
+		if not _provoke(m, m.pos, nxt):
+			if m.dead or m.has_cond("paralyse"):
+				return true
 			break
 		path.pop_front()
 		if occ != null:
