@@ -30,7 +30,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 | C7 | **Thèmes de donjon** (crypte, caverne, forteresse naine…) avec décor et monstres propres | 2 | ⬜ À faire | |
 | C8 | **Pièges et portes secrètes** | 2 | ⬜ À faire | |
 | C9 | **Salles spéciales et événements à choix** (autel, fontaine, prisonnier à libérer…) | 2 | ⬜ À faire | |
-| C10 | **Nouveaux objets** : parchemins, baguettes, anneaux, capes | 2 | 🔨 Fait | 4 parchemins (Sommeil, Soins, Boule de feu, Retour à la vie), 3 baguettes, 3 anneaux, 2 capes ; 12 images à valider |
+| C10 | **Nouveaux objets** : parchemins, baguettes, anneaux, capes | 2 | 🔨 Fait | 4 parchemins (Sommeil, Soins, Boule de feu, Retour à la vie), 3 baguettes, 3 anneaux, 2 capes ; 12 images validées |
 | C11 | **Objets uniques** avec un effet propre (pas seulement +1/+2/+3) | 3 | ⬜ À faire | |
 | C12 | **Longueur de donjon variable** : de 2 à 10 étages au lieu de 5 | 4 | ⬜ À faire | À voir : choix libre à chaque expédition, ou seulement dans les quêtes et campagnes (P2) |
 
