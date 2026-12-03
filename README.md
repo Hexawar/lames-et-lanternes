@@ -55,7 +55,7 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
 
    Les baguettes ont 7 charges (une par utilisation, une action), rechargées à chaque repos long. Les **parchemins** (Sommeil, Soins, Boule de feu, Retour à la vie) sont des consommables du groupe, comme les potions : un héros dont la classe connaît le sort le lit sans dépenser d'emplacement (menu **Objets magiques ▾** en combat, ou avec les sorts hors combat), avec son propre DD.
 4. **Combat** dès qu'un monstre vous repère : initiative (d20 + DEX), puis à chaque tour **déplacement** (vitesse en cases), une **action** (attaque, sort, foncer, esquiver, potion) et une **action bonus** selon la classe. Les figurines glissent d'une case à l'autre (les monstres jouent l'un après l'autre, une fois le précédent arrivé), la caméra suit en douceur, et chaque coup affiche son résultat au-dessus de la cible : dégâts, soins en vert, « raté », et un éclair avec une petite secousse sur les coups critiques.
-5. Au **5e étage**, le seigneur du donjon : un ogre au début, puis minotaure, troll, géants, hydre, golems, dragons rouges et enfin un balor à la profondeur 20. **Victoire** : les héros rentrent à la guilde avec leurs PX, niveaux et équipement ; l'or, le butin trouvé dans les coffres, les potions et les parchemins restants vont au coffre commun. **Défaite** : tout le groupe meurt (il reste dans la liste des héros, marqué mort) et son équipement est perdu.
+5. Au **5e étage**, le seigneur du donjon : un ogre au début, puis minotaure, troll, géants, hydre, golems, dragons rouges et enfin un balor à la profondeur 20. Les dragons rouges crachent un **souffle de feu** en cône (16d6 sur 6 cases pour le jeune, 18d6 sur 12 cases pour l'adulte, JS DEX pour moitié), rechargé sur 5-6 au d6 au début de leur tour. **Victoire** : les héros rentrent à la guilde avec leurs PX, niveaux et équipement ; l'or, le butin trouvé dans les coffres, les potions et les parchemins restants vont au coffre commun. **Défaite** : tout le groupe meurt (il reste dans la liste des héros, marqué mort) et son équipement est perdu.
 
 ### Règles reprises du SRD
 
@@ -63,7 +63,7 @@ Jets d'attaque d20 + bonus contre la CA, coups critiques sur 20 (dés doublés) 
 
 Règles maison pour la progression : les PX des monstres sont **doublés**, et chaque nouvel étage est une **étape** : en arrivant à l'étage N, chaque héros survivant atteint au moins le niveau N.
 
-Simplifications : grille où les diagonales coûtent 1 case, on peut traverser la case d'un allié (échange de place). Les emplacements de sorts forment une **réserve unique** : un sort de niveau N coûte N emplacements (2 au niveau 1, 45 au niveau 20) et les sorts de niveau 6 à 9 ne se lancent qu'une fois chacun par repos. Les sorts de zone n'atteignent que les ennemis. Pas de souffle pour les dragons.
+Simplifications : grille où les diagonales coûtent 1 case, on peut traverser la case d'un allié (échange de place). Les emplacements de sorts forment une **réserve unique** : un sort de niveau N coûte N emplacements (2 au niveau 1, 45 au niveau 20) et les sorts de niveau 6 à 9 ne se lancent qu'une fois chacun par repos. Les sorts de zone n'atteignent que les ennemis, et le souffle des dragons que les héros.
 
 ### États
 

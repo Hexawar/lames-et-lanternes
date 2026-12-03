@@ -1305,6 +1305,86 @@ func _frightful_presence(m: Creature) -> void:
 			inflict(h, {"id": "effraye", "save": "wis", "rounds": 10, "repeat": true}, 19, "wis", m)
 
 
+## Largeur du cône de souffle : cosinus du demi-angle (un peu plus large que les 26,6° du SRD,
+## pour qu'il remplisse bien la grille).
+const BREATH_COS := 0.85
+
+
+## Cases du cône de souffle de m dirigé vers aim (sans sa propre case), en vue de m.
+func breath_cells(m: Creature, aim: Vector2i) -> Array:
+	var br := m.breath()
+	var out: Array = []
+	if br.is_empty() or aim == m.pos:
+		return out
+	var reach: int = br["range"]
+	var v := Vector2(aim - m.pos).normalized()
+	for y in range(m.pos.y - reach, m.pos.y + reach + 1):
+		for x in range(m.pos.x - reach, m.pos.x + reach + 1):
+			var p := Vector2i(x, y)
+			if p == m.pos or GameData.dist(m.pos, p) > reach or not dungeon.is_floor(p):
+				continue
+			if Vector2(p - m.pos).normalized().dot(v) < BREATH_COS:
+				continue
+			if dungeon.line_clear(m.pos, p):
+				out.append(p)
+	return out
+
+
+## Héros (vivants, conscients ou à terre) pris dans le cône de souffle de m dirigé vers aim.
+func breath_victims(m: Creature, aim: Vector2i) -> Array:
+	var cells := breath_cells(m, aim)
+	return living_heroes().filter(func(h): return cells.has(h.pos))
+
+
+## Visée du souffle qui prend le plus de héros conscients ; {aim, count} (count 0 : aucune).
+func best_breath(m: Creature) -> Dictionary:
+	var best := {"aim": m.pos, "count": 0}
+	if not m.breath_ready():
+		return best
+	for h in conscious_heroes():
+		if GameData.dist(m.pos, h.pos) > int(m.breath()["range"]) or not dungeon.line_clear(m.pos, h.pos):
+			continue
+		var n := breath_victims(m, h.pos).filter(func(x): return x.is_conscious()).size()
+		if n > int(best["count"]):
+			best = {"aim": h.pos, "count": n}
+	return best
+
+
+## Souffle : un seul jet de dégâts ; chaque héros du cône fait son JS (moitié s'il le réussit).
+func _breathe(m: Creature, aim: Vector2i) -> void:
+	var br := m.breath()
+	var victims := breath_victims(m, aim)
+	m.uses["breath_spent"] = 1
+	var dmg := dice.roll(br["dice"])
+	var full: int = dmg["total"]
+	var dc: int = br["dc"]
+	sfx("explosion")
+	_fx({"t": "cone", "id": m.id, "cells": breath_cells(m, aim)})
+	say("[color=%s][b]%s crache son %s ![/b][/color] %s = %d dégâts (JS %s DD %d pour moitié)" % [
+		C_FIGHT, m.name, str(br["name"]).to_lower(), dmg["text"], full, GameData.ABILITY_SHORT[br["save"]], dc])
+	for h in victims:
+		if h.is_down():
+			say("  %s, à terre, est pris dans les flammes." % h.name)
+			_damage(h, full)
+			continue
+		var sv := saving_throw(h, br["save"], dc)
+		var taken := full if not sv["ok"] else full / 2
+		say("  %s : %s — %d dégâts" % [h.name, sv["text"], taken])
+		_damage(h, taken)
+		if game_over:
+			return
+
+
+## Début du tour d'un monstre qui a soufflé : 5 ou 6 au d6, son souffle est rechargé.
+func _recharge_breath(m: Creature) -> void:
+	if not m.uses.has("breath_spent"):
+		return
+	var r := dice.d(6)
+	if r >= 5:
+		m.uses.erase("breath_spent")
+		say("[color=%s]%s reprend son souffle (d6 : %d) ![/color]" % [C_FIGHT, m.name, r])
+
+
 func _heal(t: Creature, amount: int, prefix: String) -> void:
 	var was_down := t.is_down()
 	_fx({"t": "heal", "id": t.id, "pos": t.pos, "amount": amount})
@@ -2302,9 +2382,15 @@ func _ai_shot_range(ranged: Dictionary) -> int:
 func _ai_act(m: Creature) -> bool:
 	if m.traits.has("frightful") and not m.uses.has("fright"):
 		_frightful_presence(m)
+	_recharge_breath(m)
 	var targets := conscious_heroes()
 	if targets.is_empty():
 		return false
+	# Souffle prêt : il vise le plus de héros possible.
+	var br := best_breath(m)
+	if int(br["count"]) > 0:
+		_breathe(m, br["aim"])
+		return true
 	var best: Creature = null
 	var best_d := 9999
 	for h in targets:

@@ -25,7 +25,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 | C2 | **Attaques d'opportunité** : quitter le contact d'un ennemi provoque une attaque | 1 | ✅ Validé | `2026.12.03.2` : réaction, Se désengager (Ruse du roublard), avertissement dans le panneau du tour |
 | C3 | **Nouvelles classes simples** : paladin, rôdeur, barbare | 1 | ✅ Validé | `2026.12.03.2` : capacités jusqu'au niveau 20, demi-lanceurs, 3 figurines |
 | C4 | **Nouvelles classes à sorts** : druide, barde, ensorceleur (et les autres classes du SRD) | 3 | ⬜ À faire | Demandent de nouveaux sorts |
-| C5 | **Souffle des dragons** | 2 | ⬜ À faire | Aujourd'hui absent (simplification) |
+| C5 | **Souffle des dragons** | 2 | 🔨 Fait | Cône de feu (jeune dragon rouge : 16d6, 6 cases, DD 17 ; adulte : 18d6, 12 cases, DD 21), JS DEX pour moitié, recharge sur 5-6 au d6 ; le dragon vise le plus de héros possible ; cases embrasées à l'écran |
 | C6 | **Sorts de contrôle** (Immobilisation, Sommeil, Toile d'araignée…) | 2 | 🔨 Fait | Immobilisation et Toile d'araignée avec C1 ; ajoutés : Sommeil, Terreur, Lenteur, Mot de pouvoir étourdissant (magicien), Injonction (clerc) et 3 états (endormi, étourdi, ralenti) |
 | C7 | **Thèmes de donjon** (crypte, caverne, forteresse naine…) avec décor et monstres propres | 2 | ⬜ À faire | |
 | C8 | **Pièges et portes secrètes** | 2 | ⬜ À faire | |

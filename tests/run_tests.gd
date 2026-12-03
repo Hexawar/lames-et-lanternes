@@ -18,6 +18,7 @@ func _initialize() -> void:
 	_test_conditions()
 	_test_control_spells()
 	_test_magic_items()
+	_test_dragon_breath()
 	_test_opportunity()
 	_test_new_classes()
 	for diff in GameData.DIFFICULTY_ORDER:
@@ -428,6 +429,73 @@ func _test_magic_items() -> void:
 	check(g.buy("parchemin_sommeil") == "" and int(g.scrolls.get("parchemin_sommeil", 0)) == 1 and g.stash.is_empty(), "achat d'un parchemin")
 	check(int(Guild.from_dict(g.to_dict()).scrolls.get("parchemin_sommeil", 0)) == 1, "parchemins de la guilde sauvegardés")
 	check(Guild.scrolls_text(g.scrolls) == "1 × Parchemin de sommeil", "texte des parchemins")
+
+
+func _test_dragon_breath() -> void:
+	print("- Souffle des dragons")
+	var party := _leveled_party(15)
+	var fighter: Creature = party[0]
+	var cleric: Creature = party[1]
+	var rogue: Creature = party[2]
+	var wizard: Creature = party[3]
+	var s := GameState.new()
+	s.setup_new_game(party, 11)
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	# Une case bien dégagée pour le dragon
+	var dpos := fighter.pos
+	for p in s._cells_near(fighter.pos, 120):
+		if _free_cells(s, p, 3).size() >= 20:
+			dpos = p
+			break
+	var drag := s._spawn("jeune_dragon_rouge", dpos)
+	check(drag.breath()["dice"] == "16d6" and drag.breath_ready() and fighter.breath().is_empty(), "le jeune dragon rouge a un souffle prêt, pas les héros")
+	check(drag.attack_summary().contains("Souffle de feu"), "le souffle figure dans le résumé des attaques du dragon")
+	var aim: Vector2i = _free_cells(s, dpos, 2).filter(func(p): return GameData.dist(dpos, p) == 2)[0]
+	var cone := s.breath_cells(drag, aim)
+	check(cone.size() >= 3 and cone.has(aim) and not cone.has(dpos) and cone.all(func(p): return GameData.dist(dpos, p) <= 6),
+		"cône de souffle : la case visée, pas celle du dragon, 6 cases au plus (%d cases)" % cone.size())
+	var other: Array = cone.filter(func(p): return p != aim)
+	var outside: Array = _free_cells(s, dpos, 3).filter(func(p): return not cone.has(p))
+	fighter.pos = aim
+	cleric.pos = other[0]
+	rogue.pos = outside[0]
+	wizard.pos = outside[1]
+	var victims := s.breath_victims(drag, aim)
+	check(victims.has(fighter) and victims.has(cleric) and not victims.has(rogue) and not victims.has(wizard), "seuls les héros dans le cône sont pris")
+	check(int(s.best_breath(drag)["count"]) >= 2, "le dragon trouve une visée qui prend 2 héros")
+	# JS : le guerrier rate toujours, le clerc réussit toujours (moitié des dégâts)
+	fighter.abilities["dex"] = 1
+	cleric.abilities["dex"] = 50
+	for h in party:
+		h.max_hp = 999
+		h.hp = 999
+	s._breathe(drag, aim)
+	var lost_f := 999 - fighter.hp
+	var lost_c := 999 - cleric.hp
+	check(lost_f >= 16 and lost_f <= 96 and lost_c == lost_f / 2, "souffle : %d dégâts (16d6), moitié pour le JS réussi (%d)" % [lost_f, lost_c])
+	check(rogue.hp == 999 and wizard.hp == 999, "les héros hors du cône sont épargnés")
+	check(not drag.breath_ready() and int(s.best_breath(drag)["count"]) == 0, "souffle épuisé après usage")
+	# Recharge 5-6 au d6 : un tiers du temps environ
+	var recharged := 0
+	for i in 600:
+		drag.uses["breath_spent"] = 1
+		s._recharge_breath(drag)
+		if drag.breath_ready():
+			recharged += 1
+	check(recharged > 140 and recharged < 260, "recharge sur 5-6 au d6 (%d/600)" % recharged)
+	# Un héros à terre dans le cône subit les dégâts (échecs de JS contre la mort)
+	cleric.hp = 0
+	cleric.stable = true
+	drag.uses.erase("breath_spent")
+	s._breathe(drag, aim)
+	check(cleric.dead or cleric.death_failures > 0, "un héros à terre pris dans le souffle est touché")
+	# L'IA souffle dès qu'elle le peut
+	cleric.dead = false
+	cleric.hp = 999
+	drag.uses.erase("breath_spent")
+	drag.awake = true
+	s.mode = GameState.COMBAT
+	check(s._ai_act(drag) and not drag.breath_ready(), "le dragon souffle à son tour quand son souffle est prêt")
 
 
 ## Combat où c joue en premier (puis les monstres), action et déplacement disponibles.

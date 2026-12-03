@@ -425,7 +425,22 @@ func attack_summary() -> String:
 			s += " — peut rendre %s (JS %s DD %d)" % [GameData.CONDITIONS[cond["id"]]["name"].to_lower(),
 				GameData.ABILITY_SHORT[cond["save"]], int(cond["dc"])]
 		parts.append(s)
+	var br := breath()
+	if not br.is_empty():
+		parts.append("%s (cône de %d cases, %s, JS %s DD %d pour moitié, recharge 5-6)%s" % [br["name"], int(br["range"]), br["dice"],
+			GameData.ABILITY_SHORT[br["save"]], int(br["dc"]), "" if breath_ready() else " — à recharger"])
 	return ", ".join(parts)
+
+
+## Souffle du monstre (dragons) : {name, dice, dc, save, range}, vide s'il n'en a pas.
+func breath() -> Dictionary:
+	if is_hero:
+		return {}
+	return GameData.MONSTERS.get(mtype, {}).get("breath", {})
+
+
+func breath_ready() -> bool:
+	return not breath().is_empty() and not uses.has("breath_spent")
 
 
 func to_dict() -> Dictionary:

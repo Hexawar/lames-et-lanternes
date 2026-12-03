@@ -506,6 +506,8 @@ const SPELLS := {
 ## traits : pack (tactique de groupe), undead (mort-vivant), regen (régénère 10 PV par tour),
 ## humanoid (cible d'Immobilisation de personne), construct (insensible au poison, à la paralysie
 ## et à la peur), frightful (Présence terrifiante à son premier tour).
+## breath : souffle en cône de range cases devant le monstre, dice dégâts (moitié si le JS save
+## contre dc réussit) ; recharge sur 5-6 au d6, au début de chacun de ses tours.
 ## cond d'une attaque : état infligé à la cible touchée qui rate son JS (dc) ; immune_race : race insensible.
 const MONSTERS := {
 	"rat": {
@@ -629,6 +631,7 @@ const MONSTERS := {
 		"name": "Jeune dragon rouge", "letter": "D", "color": "#d03030", "ac": 18, "hp": "17d10+85", "speed": 8, "dex": 10, "xp": 5900,
 		"multi": 3, "save": 6,
 		"attacks": [{"name": "Morsure et griffes", "to_hit": 10, "dice": "2d8", "dmg": 6, "range": 1}],
+		"breath": {"name": "Souffle de feu", "dice": "16d6", "dc": 17, "save": "dex", "range": 6},
 	},
 	"geant_tempetes": {
 		"name": "Géant des tempêtes", "letter": "G", "color": "#7090e0", "ac": 16, "hp": "20d12+100", "speed": 10, "dex": 14, "xp": 10000,
@@ -652,6 +655,7 @@ const MONSTERS := {
 		"name": "Dragon rouge adulte", "letter": "D", "color": "#ff3020", "ac": 19, "hp": "19d12+133", "speed": 8, "dex": 10, "xp": 18000,
 		"multi": 3, "save": 9, "traits": ["frightful"],
 		"attacks": [{"name": "Morsure et griffes", "to_hit": 14, "dice": "2d8", "dmg": 8, "range": 1}],
+		"breath": {"name": "Souffle de feu", "dice": "18d6", "dc": 21, "save": "dex", "range": 12},
 	},
 	"balor": {
 		"name": "Balor", "letter": "B", "color": "#ff5010", "ac": 19, "hp": "21d12+136", "speed": 8, "dex": 15, "xp": 22000,
