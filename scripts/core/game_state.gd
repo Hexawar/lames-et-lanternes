@@ -54,6 +54,9 @@ var settled: bool = false
 var difficulty: String = "normal"
 ## Bruitages déclenchés depuis le dernier passage de la session (non sauvegardé ; la session les joue puis vide la liste).
 var sounds: Array = []
+## Effets visuels depuis le dernier passage de la session (non sauvegardés) :
+## {t: "hit" | "heal" | "miss" | "path", id, pos, amount, crit, hero, cells}.
+var fx: Array = []
 
 
 # ---------------------------------------------------------------- mise en place
@@ -231,6 +234,12 @@ func _spawn_encounter(cells: Array, budget: int) -> Array:
 
 
 # ---------------------------------------------------------------- requêtes
+
+func _fx(e: Dictionary) -> void:
+	fx.append(e)
+	if fx.size() > 300:   # parties sans affichage (tests) : on ne garde que les derniers
+		fx = fx.slice(-150)
+
 
 func sfx(id: String) -> void:
 	if not sounds.has(id):
@@ -461,7 +470,7 @@ func check_threats() -> void:
 		for m in newly:
 			if order.has(m.id):
 				continue
-			m.initiative = dice.d(20) + m.mod("dex")
+			m.initiative = _roll_initiative(m)
 			order.append(m.id)
 			say("[color=%s]%s rejoint le combat ![/color]" % [C_FIGHT, m.name])
 
@@ -490,7 +499,7 @@ func start_combat() -> void:
 		if m.awake:
 			fighters.append(m)
 	for f in fighters:
-		f.initiative = dice.d(20) + f.mod("dex")
+		f.initiative = _roll_initiative(f)
 	fighters.sort_custom(_by_initiative)
 	var parts: Array = []
 	for f in fighters:
@@ -502,6 +511,14 @@ func start_combat() -> void:
 	_reset_turn(first)
 	_start_of_turn(first)
 	_announce_turn(first)
+
+
+## d20 + DEX ; Instinct sauvage du barbare (niveau 7) : avec l'avantage.
+func _roll_initiative(c: Creature) -> int:
+	var r := dice.d(20)
+	if c.is_hero and c.cls == "barbare" and c.level >= 7:
+		r = maxi(r, dice.d(20))
+	return r + c.mod("dex")
 
 
 static func _by_initiative(a: Creature, b: Creature) -> bool:
@@ -520,6 +537,7 @@ func _reset_turn(c: Creature) -> void:
 	c.sneak_used = false
 	c.dodging = false
 	c.disengaged = false
+	c.reckless = false
 	c.reaction_used = false
 	if c.has_cond("entrave") or c.has_cond("paralyse"):
 		c.moves_left = 0
@@ -611,6 +629,10 @@ func _end_combat() -> void:
 		say("Les héros se remettent de leurs états (%s)." % _cond_names_of(living_heroes()))
 	for c in creatures:
 		c.conditions.clear()
+		c.raging = false
+		c.reckless = false
+		c.smite_armed = false
+		c.marked_id = -1
 	for h in living_heroes():
 		if h.hp <= 0:
 			h.hp = 1
@@ -724,6 +746,11 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 		adv = true
 	if tgt.is_down():
 		adv = true
+	# Attaque téméraire : avantage au contact pendant son tour ; on l'attaque avec l'avantage.
+	if att.reckless and atk["range"] <= 1 and current_actor() == att:
+		adv = true
+	if tgt.reckless:
+		adv = true
 	if tgt.is_hero and tgt.cls == "roublard" and tgt.level >= 18:
 		adv = false   # Insaisissable
 	var r := _d20(att, adv, dis)
@@ -746,11 +773,16 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 		if atk["range"] <= 1:
 			sfx("rate")
 		say(line + " — [color=%s]raté%s[/color]" % [C_MISS, " (échec critique)" if nat == 1 else ""])
+		_fx({"t": "miss", "id": tgt.id, "pos": tgt.pos})
 		return true
 	sfx("critique" if crit else "touche")
 	var dmg := dice.roll(atk["dice"], crit, int(atk["dmg_mod"]))
 	var amount: int = maxi(1, dmg["total"])
 	var dtext: String = dmg["text"]
+	if att.is_hero:
+		var extra := _class_damage(att, tgt, atk, crit)
+		amount += int(extra["total"])
+		dtext += extra["text"]
 	if att.is_hero and att.cls == "clerc" and att.level >= 8 and not att.sneak_used:
 		att.sneak_used = true
 		var ds := dice.roll("%dd8" % (2 if att.level >= 14 else 1), crit)
@@ -763,10 +795,13 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 		amount += int(sa["total"])
 		dtext += " + sournoise %s" % sa["text"]
 	line += " — [color=%s]%s ![/color] Dégâts %s = %d" % [C_DMG, "CRITIQUE" if crit else "touché", dtext, amount]
-	if tgt.is_hero and tgt.cls == "roublard" and tgt.level >= 5 and not tgt.reaction_used and tgt.is_conscious():
+	if tgt.is_hero and ((tgt.cls == "roublard" and tgt.level >= 5) or (tgt.cls == "rodeur" and tgt.level >= 15)) 			and not tgt.reaction_used and tgt.is_conscious():
 		tgt.reaction_used = true
 		amount = maxi(1, amount / 2)
 		line += " — esquive instinctive : %d" % amount
+	if tgt.raging:
+		amount = maxi(1, amount / 2)
+		line += " — rage : %d" % amount
 	say(line)
 	_damage(tgt, amount, crit)
 	var cond: Dictionary = atk.get("cond", {})
@@ -776,6 +811,7 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 
 
 func _damage(t: Creature, amount: int, crit: bool = false) -> void:
+	_fx({"t": "hit", "id": t.id, "pos": t.pos, "amount": amount, "crit": crit, "hero": t.is_hero})
 	if t.is_hero:
 		if t.is_down():
 			t.stable = false
@@ -791,17 +827,155 @@ func _damage(t: Creature, amount: int, crit: bool = false) -> void:
 			if over >= t.max_hp:
 				say("[color=%s]Le coup est si violent que %s meurt sur le coup ![/color]" % [C_BAD, t.name])
 				_kill_hero(t)
+			elif _relentless(t):
+				pass
 			else:
 				t.stable = false
 				t.death_successes = 0
 				t.death_failures = 0
 				t.conditions.clear()   # inconscient : ses autres états n'ont plus d'effet
+				t.raging = false
+				t.reckless = false
 				sfx("heros_tombe")
 				say("[color=%s][b]%s tombe inconscient ![/b][/color]" % [C_BAD, t.name])
 	else:
 		t.hp -= amount
 		if t.hp <= 0:
 			_kill_monster(t)
+
+
+# ---------------------------------------------------------------- capacités de classe
+
+## Dégâts ajoutés par les capacités du héros att sur un coup d'arme : rage, critique brutal
+## (barbare), châtiment divin (paladin), marque du chasseur et tueur de colosses (rôdeur).
+func _class_damage(att: Creature, tgt: Creature, atk: Dictionary, crit: bool) -> Dictionary:
+	var total := 0
+	var text := ""
+	var melee: bool = int(atk["range"]) <= 1
+	match att.cls:
+		"barbare":
+			if att.raging and melee:
+				var rb := GameData.rage_damage(att.level)
+				total += rb
+				text += " + rage %d" % rb
+			if crit and melee and att.level >= 9:
+				var n := 1 + int(att.level >= 13) + int(att.level >= 17)
+				var bc := dice.roll("%dd%d" % [n, int(Dice.parse(atk["dice"])["sides"])])
+				total += int(bc["total"])
+				text += " + critique brutal %s" % bc["text"]
+		"paladin":
+			if melee and att.smite_armed:
+				att.smite_armed = false
+				if att.slots >= 1:
+					att.slots -= 1
+					var sd := dice.roll("%dd8" % (3 if tgt.is_undead() else 2), crit)
+					total += int(sd["total"])
+					text += " + châtiment divin %s" % sd["text"]
+			if melee and att.level >= 11:
+				var ia := dice.roll("1d8", crit)
+				total += int(ia["total"])
+				text += " + radiant %s" % ia["text"]
+		"rodeur":
+			if att.marked_id == tgt.id:
+				var hm := dice.roll("1d6", crit)
+				total += int(hm["total"])
+				text += " + marque %s" % hm["text"]
+			if att.level >= 3 and not att.sneak_used and tgt.hp < tgt.max_hp:
+				att.sneak_used = true
+				var cs := dice.roll("1d8", crit, att.mod("wis") if att.level >= 20 else 0)
+				total += int(cs["total"])
+				text += " + tueur de colosses %s" % cs["text"]
+	return {"total": total, "text": text}
+
+
+## Rage implacable (barbare 11+, en rage) : un JS de CON le garde debout à 1 PV.
+func _relentless(t: Creature) -> bool:
+	if not (t.cls == "barbare" and t.level >= 11 and t.raging):
+		return false
+	var dc := 10 + 5 * t.uses_left("implacable")
+	t.uses["implacable"] = t.uses_left("implacable") + 1
+	var sv := saving_throw(t, "con", dc)
+	if not sv["ok"]:
+		say("  %s : rage implacable, %s contre DD %d — raté." % [t.name, sv["text"], dc])
+		return false
+	t.hp = 1
+	say("[color=%s]%s : rage implacable, %s contre DD %d — reste debout à 1 PV ![/color]" % [C_GOLD, t.name, sv["text"], dc])
+	return true
+
+
+## Paladin (conscient, niveau >= niv) dont l'aura couvre t : 2 cases, 6 au niveau 18.
+func _paladin_aura(t: Creature, min_level: int) -> Creature:
+	var best: Creature = null
+	for h in conscious_heroes():
+		if h.cls != "paladin" or h.level < min_level:
+			continue
+		if GameData.dist(h.pos, t.pos) > (6 if h.level >= 18 else 2):
+			continue
+		if best == null or h.mod("cha") > best.mod("cha"):
+			best = h
+	return best
+
+
+func _act_rage(peer: int) -> bool:
+	var c := _turn_hero(peer)
+	if c == null or c.cls != "barbare" or c.raging or c.bonus_used or c.uses_left("rage") <= 0:
+		return false
+	c.bonus_used = true
+	c.raging = true
+	if c.level < 20:
+		c.uses["rage"] = c.uses_left("rage") - 1
+	say("[color=%s]%s entre en rage ! (+%d dégâts au contact, dégâts subis divisés par deux)[/color]" % [C_FIGHT, c.name, GameData.rage_damage(c.level)])
+	return true
+
+
+func _act_reckless(peer: int) -> bool:
+	var c := _turn_hero(peer)
+	if c == null or c.cls != "barbare" or c.level < 2 or c.reckless:
+		return false
+	c.reckless = true
+	say("%s attaque avec témérité : avantage au contact ce tour-ci, mais les ennemis l'attaquent avec l'avantage." % c.name)
+	return true
+
+
+func _act_smite(peer: int) -> bool:
+	var c := _turn_hero(peer)
+	if c == null or c.cls != "paladin" or c.level < 2 or c.smite_armed:
+		return false
+	if c.slots < 1:
+		say("%s n'a plus d'emplacement de sort pour le châtiment divin." % c.name)
+		return false
+	c.smite_armed = true
+	say("%s appelle le châtiment divin sur son prochain coup au contact." % c.name)
+	return true
+
+
+## Imposition des mains (paladin) : soigne un allié au contact (ou lui-même) avec sa réserve.
+func _act_lay_on_hands(target_id: int, actor_id: int, peer: int) -> bool:
+	var c: Creature = _turn_hero(peer) if mode == COMBAT else _explore_actor(actor_id)
+	if c == null or c.cls != "paladin":
+		return false
+	if mode == COMBAT and c.action_used:
+		return false
+	var t := get_creature(target_id)
+	if t == null or not t.is_hero or t.dead:
+		return false
+	if mode == COMBAT and GameData.dist(c.pos, t.pos) > 1:
+		say("%s doit être au contact de %s." % [c.name, t.name])
+		return false
+	var need := t.max_hp - maxi(t.hp, 0)
+	var pool := c.uses_left("lay")
+	if need <= 0:
+		say("%s est déjà en pleine forme." % t.name)
+		return false
+	if pool <= 0:
+		say("%s a épuisé son imposition des mains (reposez-vous)." % c.name)
+		return false
+	var amount := mini(need, pool)
+	c.uses["lay"] = pool - amount
+	if mode == COMBAT:
+		c.action_used = true
+	_heal(t, amount, "%s impose les mains à %s (réserve %d)" % [c.name, t.name, c.uses_left("lay")])
+	return true
 
 
 # ---------------------------------------------------------------- attaques d'opportunité
@@ -847,6 +1021,10 @@ func _provoke(c: Creature, from: Vector2i, to: Vector2i) -> bool:
 
 ## Pourquoi t ne peut pas subir cet état ("" s'il le peut).
 func immunity(t: Creature, cond_id: String) -> String:
+	if cond_id == "effraye" and t.is_hero:
+		var pal := _paladin_aura(t, 10)
+		if pal != null:
+			return "%s est protégé de la peur par l'aura de courage de %s." % [t.name, pal.name]
 	if t.is_undead() and cond_id == "empoisonne":
 		return "%s, mort-vivant, est insensible au poison." % t.name
 	if t.traits.has("construct") and cond_id in ["empoisonne", "paralyse", "effraye"]:
@@ -879,8 +1057,14 @@ func saving_throw(t: Creature, ab: String, dc: int, cond_id: String = "") -> Dic
 	var dis := t.has_cond("entrave") and ab == "dex"
 	if cond_id != "":
 		adv = t.boss or (t.race == "halfelin" and cond_id == "effraye") or (t.race == "nain" and cond_id == "empoisonne")
+	if t.is_hero and t.cls == "barbare" and ((t.raging and ab == "str") or (t.level >= 2 and ab == "dex")):
+		adv = true   # rage (Force), sens du danger (Dextérité)
 	var r := _d20(t, adv, dis)
 	var total: int = int(r["nat"]) + t.save_mod(ab)
+	# Aura de protection du paladin.
+	var pal := _paladin_aura(t, 6) if t.is_hero else null
+	if pal != null:
+		total += maxi(1, pal.mod("cha"))
 	var how := ""
 	if adv != dis:
 		how = " (avantage)" if adv else " (désavantage)"
@@ -999,6 +1183,7 @@ func _frightful_presence(m: Creature) -> void:
 
 func _heal(t: Creature, amount: int, prefix: String) -> void:
 	var was_down := t.is_down()
+	_fx({"t": "heal", "id": t.id, "pos": t.pos, "amount": amount})
 	t.hp = mini(t.max_hp, maxi(t.hp, 0) + amount)
 	if was_down:
 		t.stable = false
@@ -1033,7 +1218,13 @@ func _level_up(h: Creature) -> void:
 				h.abilities[ab] = mini(20, int(h.abilities[ab]) + 2)
 				extra += " %s +2." % GameData.ABILITY_LONG[ab]
 				break
-	if h.level in [5, 11, 17] and not h.spells().is_empty():
+	if h.cls == "barbare" and h.level == 5:
+		h.speed += 2
+	if h.cls == "barbare" and h.level == 20:
+		for ab in ["str", "con"]:
+			h.abilities[ab] = mini(24, int(h.abilities[ab]) + 4)
+		extra += " Force et Constitution +4."
+	if h.level in [5, 11, 17] and h.spells().any(func(id): return int(GameData.SPELLS[id]["cost"]) == 0):
 		extra += " Tours de magie renforcés !"
 	if h.cls == "roublard" and h.level % 2 == 1:
 		extra += " Attaque sournoise : %dd6." % GameData.sneak_dice(h.level)
@@ -1042,7 +1233,7 @@ func _level_up(h: Creature) -> void:
 		extra += " [i]%s[/i]" % str(feat).get_slice(" :", 0)
 	var learned: Array = []
 	for sp_id in h.spells():
-		if int(GameData.SPELLS[sp_id].get("learn", 1)) == h.level:
+		if GameData.learn_level(h.cls, sp_id) == h.level:
 			learned.append(GameData.SPELLS[sp_id]["name"])
 	if not learned.is_empty():
 		extra += " Nouveau(x) sort(s) : %s." % ", ".join(learned)
@@ -1074,6 +1265,14 @@ func apply_action(a: Dictionary) -> bool:
 			ok = _act_dash(bool(a.get("bonus", false)), peer)
 		"disengage":
 			ok = _act_disengage(bool(a.get("bonus", false)), peer)
+		"rage":
+			ok = _act_rage(peer)
+		"reckless":
+			ok = _act_reckless(peer)
+		"smite":
+			ok = _act_smite(peer)
+		"lay_on_hands":
+			ok = _act_lay_on_hands(int(a.get("target", -1)), int(a.get("actor", -1)), peer)
 		"second_wind":
 			ok = _act_second_wind(int(a.get("actor", -1)), peer)
 		"surge":
@@ -1117,9 +1316,9 @@ func _action_sound(t: String, a: Dictionary) -> void:
 					sfx("sort")
 		"potion":
 			sfx("potion")
-		"second_wind":
+		"second_wind", "lay_on_hands":
 			sfx("soin")
-		"turn_undead":
+		"turn_undead", "smite":
 			sfx("sacre")
 		"rest":
 			sfx("repos")
@@ -1422,6 +1621,14 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> b
 		"area", "blast":
 			if not _area_spell(c, t, sp, kind, head, dice_expr, dmg_bonus, max_range):
 				return false
+		"mark":
+			if not _valid_enemy_target(c, t, max_range):
+				return false
+			if c.marked_id == t.id:
+				say("%s est déjà marqué." % t.name)
+				return false
+			c.marked_id = t.id
+			say("%s sur %s : chaque coup d'arme de %s lui inflige 1d6 dégâts de plus jusqu'à la fin du combat." % [head, t.name, c.name])
 		_:
 			return false
 	c.slots -= cost
@@ -1517,6 +1724,7 @@ func _spell_attack(c: Creature, t: Creature, head: String, dice_expr: String, dm
 	var line := "%s sur %s : %s%s = %d contre CA %d" % [head, t.name, r["text"], GameData.signed(to_hit), total, t.ac()]
 	if nat == 1 or (not crit and total < t.ac()):
 		say(line + " — [color=%s]raté[/color]" % C_MISS)
+		_fx({"t": "miss", "id": t.id, "pos": t.pos})
 		return
 	var dmg := dice.roll(dice_expr, crit, dmg_bonus)
 	say(line + " — [color=%s]%s ![/color] Dégâts %s = %d" % [C_DMG, "CRITIQUE" if crit else "touché", dmg["text"], dmg["total"]])
@@ -1887,6 +2095,7 @@ func _ai_act(m: Creature) -> bool:
 	var path := find_path(m.pos, best.pos, false, false, m.team)
 	if path.is_empty():
 		path = find_path(m.pos, best.pos, true)
+	var steps: Array = []
 	while m.moves_left > 0 and not path.is_empty():
 		var nxt: Vector2i = path[0]
 		if nxt == best.pos:
@@ -1904,9 +2113,12 @@ func _ai_act(m: Creature) -> bool:
 		if occ != null:
 			occ.pos = m.pos
 		m.pos = nxt
+		steps.append(nxt)
 		m.moves_left -= 1
 		if GameData.dist(m.pos, best.pos) <= 1:
 			break
+	if not steps.is_empty():
+		_fx({"t": "path", "id": m.id, "cells": steps})
 	# Ne pas finir son déplacement sur la case d'un allié : c'est déjà garanti par l'échange.
 	var d2 := GameData.dist(m.pos, best.pos)
 	if d2 <= 1 and not melee.is_empty():

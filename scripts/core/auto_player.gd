@@ -89,6 +89,8 @@ static func _combat_action(s: GameState) -> Dictionary:
 				return {"type": "spell", "spell": sp_id, "target": hurt.id, "actor": c.id}
 			if sp["kind"] == "heal_all" and GameData.dist(c.pos, hurt.pos) <= int(sp["range"]):
 				return {"type": "spell", "spell": sp_id, "target": -1, "actor": c.id}
+		if c.cls == "paladin" and c.uses_left("lay") > 0 and not c.action_used and GameData.dist(c.pos, hurt.pos) <= 1:
+			return {"type": "lay_on_hands", "target": hurt.id, "actor": c.id}
 		if s.potions > 0 and not c.action_used and GameData.dist(c.pos, hurt.pos) <= 1:
 			return {"type": "potion", "target": hurt.id, "actor": c.id}
 	if c.cls == "guerrier" and c.second_wind_ready and not c.bonus_used and c.hp <= c.max_hp / 2:
@@ -97,6 +99,12 @@ static func _combat_action(s: GameState) -> Dictionary:
 		return {"type": "end_turn"}
 	var d := GameData.dist(c.pos, t.pos)
 	var visible := s.visible_tiles.has(t.pos)
+	# Rage du barbare dès qu'un ennemi approche
+	if c.cls == "barbare" and not c.raging and not c.bonus_used and c.uses_left("rage") > 0 and d <= 6:
+		return {"type": "rage"}
+	# Marque du chasseur sur une proie coriace
+	if c.spells().has("marque_du_chasseur") and _can_cast(c, "marque_du_chasseur") and visible and c.marked_id != t.id 			and d <= 18 and (t.boss or t.hp >= 20):
+		return {"type": "spell", "spell": "marque_du_chasseur", "target": t.id, "actor": c.id}
 	# Renvoi des morts-vivants
 	if c.uses_left("channel") > 0 and not c.action_used and t.is_undead() and d <= 6:
 		return {"type": "turn_undead"}
@@ -124,8 +132,12 @@ static func _combat_action(s: GameState) -> Dictionary:
 				continue
 			if d <= int(sp["range"]) and s.dungeon.line_clear(c.pos, t.pos):
 				return {"type": "spell", "spell": sp_id, "target": t.id, "actor": c.id}
-	# 3. Attaque avec une arme
+	# 3. Attaque avec une arme (témérité du barbare en forme, châtiment du paladin sur une cible coriace)
 	if (not c.action_used or c.attacks_left > 0) and not s.best_attack(c, t).is_empty():
+		if d <= 1 and c.cls == "barbare" and c.level >= 2 and not c.reckless and c.hp > c.max_hp / 2:
+			return {"type": "reckless"}
+		if d <= 1 and c.cls == "paladin" and c.level >= 2 and not c.smite_armed and c.slots >= 1 and (t.boss or t.hp > 15):
+			return {"type": "smite"}
 		return {"type": "attack", "target": t.id}
 	# Fougue : une seconde action quand l'ennemi est au contact
 	if c.uses_left("surge") > 0 and c.action_used and c.attacks_left == 0 and d <= 1 and (t.boss or t.hp > 20):

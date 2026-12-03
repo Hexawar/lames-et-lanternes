@@ -220,7 +220,7 @@ func _next_unlock(h: Creature) -> String:
 		if feats.has(lv):
 			parts.append(str(feats[lv]).get_slice(" :", 0))
 		for sp_id in GameData.CLASSES[h.cls]["spells"]:
-			if int(GameData.SPELLS[sp_id].get("learn", 1)) == lv:
+			if GameData.learn_level(h.cls, sp_id) == lv:
 				parts.append(GameData.SPELLS[sp_id]["name"])
 		if not parts.is_empty():
 			return "niveau %d — %s" % [lv, ", ".join(parts)]
@@ -287,6 +287,8 @@ func _refresh_sheet() -> void:
 			var empty := "vide"
 			if slot == "armure" and h.cls == "magicien":
 				empty = "vide (Armure du mage : CA 13 + DEX)"
+			elif slot == "armure" and h.cls == "barbare":
+				empty = "vide (Défense sans armure : CA 10 + DEX + CON)"
 			lab.text = "[color=#9a9aa8]%s[/color]\n[color=#6a6a78]— %s —[/color]" % [GameData.SLOT_NAMES[slot], empty]
 		hb.add_child(lab)
 		var rm := Button.new()

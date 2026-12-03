@@ -17,9 +17,12 @@ func _initialize() -> void:
 	_test_difficulty()
 	_test_conditions()
 	_test_opportunity()
+	_test_new_classes()
 	for diff in GameData.DIFFICULTY_ORDER:
 		_simulate_many(diff)
 	_simulate_high_levels()
+	_simulate_many("normal", NEW_PARTY)
+	_simulate_high_levels(NEW_PARTY)
 	print("")
 	print("==== %s ====" % ("TOUS LES TESTS PASSENT" if failures == 0 else "%d ÉCHEC(S)" % failures))
 	quit(1 if failures > 0 else 0)
@@ -31,8 +34,13 @@ func check(cond: bool, msg: String) -> void:
 		print("  ÉCHEC : ", msg)
 
 
-func _party(n: int) -> Array:
-	var specs := [["Brak", "nain", "guerrier"], ["Agathe", "humain", "clerc"], ["Pépin", "halfelin", "roublard"], ["Lia", "elfe", "magicien"]]
+## Groupe des nouvelles classes (barbare, paladin, rôdeur) avec un clerc.
+const NEW_PARTY := [["Ulfgar", "humain", "barbare"], ["Elara", "nain", "paladin"], ["Faelar", "elfe", "rodeur"], ["Agathe", "humain", "clerc"]]
+
+
+func _party(n: int, specs: Array = []) -> Array:
+	if specs.is_empty():
+		specs = [["Brak", "nain", "guerrier"], ["Agathe", "humain", "clerc"], ["Pépin", "halfelin", "roublard"], ["Lia", "elfe", "magicien"]]
 	var out: Array = []
 	for i in n:
 		var sp: Array = specs[i]
@@ -411,6 +419,109 @@ func _test_opportunity() -> void:
 	check(downed and s.current_actor() != fighter, "tombé inconscient en s'éloignant : son tour s'achève")
 
 
+func _test_new_classes() -> void:
+	print("- Barbare, paladin, rôdeur")
+	var p1 := _party(4, NEW_PARTY)
+	var barb: Creature = p1[0]
+	var pal: Creature = p1[1]
+	var ranger: Creature = p1[2]
+	check(barb.ac() == 10 + barb.mod("dex") + barb.mod("con"), "barbare sans armure : CA 10 + DEX + CON (%d)" % barb.ac())
+	check(pal.ac() == 18 and pal.slots_max == 0 and pal.spells().is_empty(), "paladin niveau 1 : cotte de mailles et bouclier, pas encore de sorts")
+	check(ranger.vision == GameData.RACES["elfe"]["vision"] + 1, "rôdeur : voit une case plus loin")
+	check(barb.uses_left("rage") == 2 and pal.uses_left("lay") == 5, "rages et imposition des mains au niveau 1")
+	var p5 := _leveled_party(5, 4, NEW_PARTY)
+	barb = p5[0]
+	pal = p5[1]
+	ranger = p5[2]
+	var cleric: Creature = p5[3]
+	check(barb.num_attacks() == 2 and pal.num_attacks() == 2 and ranger.num_attacks() == 2, "attaque supplémentaire au niveau 5")
+	check(barb.speed == GameData.RACES["humain"]["speed"] + 2, "barbare : déplacement rapide au niveau 5")
+	check(pal.slots_max == GameData.SPELL_SLOTS[2] and pal.spells() == ["soins", "restauration_partielle"], "paladin niveau 5 : demi-lanceur (%s)" % str(pal.spells()))
+	check(GameData.slots_for("rodeur", 20) == GameData.SPELL_SLOTS[9] and GameData.slots_for("rodeur", 1) == 0, "réserve du demi-lanceur")
+	var bow: Dictionary = ranger.attacks().filter(func(a): return a["range"] > 1)[0]
+	var sword: Dictionary = ranger.attacks().filter(func(a): return a["range"] == 1)[0]
+	check(int(bow["to_hit"]) - int(sword["to_hit"]) == 2, "style Archerie : +2 au toucher à distance")
+	var s := GameState.new()
+	s.setup_new_game(p5, 31)
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	var cells: Array = s._cells_near(barb.pos, 40)
+	barb.pos = cells[0]
+	pal.pos = cells[1]
+	cleric.pos = cells.filter(func(p): return p != cells[0] and p != cells[1] and GameData.dist(p, pal.pos) == 1)[0]
+	var orc := s._spawn("orc", cells[12])
+	orc.awake = true
+	orc.pos = cells[12]
+	orc.max_hp = 200
+	orc.hp = 150
+	ranger.pos = cells.filter(func(p): return not [barb.pos, pal.pos, cleric.pos, orc.pos].has(p) and s.dungeon.line_clear(p, orc.pos) and GameData.dist(p, orc.pos) >= 3)[0]
+	s.mode = GameState.COMBAT
+	# Rage et attaque téméraire
+	s.order = [barb.id, orc.id, pal.id, cleric.id, ranger.id]
+	s.turn_index = 0
+	s._reset_turn(barb)
+	check(s.apply_action({"type": "rage"}) and barb.raging and barb.bonus_used and barb.uses_left("rage") == 2, "le barbare entre en rage (action bonus)")
+	check(not s.apply_action({"type": "rage"}), "pas deux rages à la fois")
+	var axe: Dictionary = s._melee_attack(barb)
+	check(int(s._class_damage(barb, orc, axe, false)["total"]) == 2, "rage : +2 aux dégâts au contact")
+	check(str(s.saving_throw(barb, "str", 10)["text"]).contains("avantage") and str(s.saving_throw(barb, "dex", 10)["text"]).contains("avantage"),
+		"avantage aux JS de Force (rage) et de Dextérité (sens du danger)")
+	check(s.apply_action({"type": "reckless"}) and barb.reckless, "attaque téméraire")
+	orc.monster_attacks = [{"name": "Massue", "to_hit": 60, "dice": "10", "dmg": 0, "range": 1}]
+	var hit := false
+	for i in 10:
+		orc.attacks_left = 0
+		orc.action_used = false
+		barb.hp = barb.max_hp
+		s._perform_attack(orc, barb, orc.attacks()[0])
+		if barb.hp < barb.max_hp:
+			hit = true
+			break
+	check(hit and barb.max_hp - barb.hp in [5, 10], "en rage, les dégâts subis sont divisés par deux (%d)" % (barb.max_hp - barb.hp))
+	s._reset_turn(barb)
+	check(not barb.reckless and barb.raging, "la témérité dure un tour, la rage tout le combat")
+	# Paladin : imposition des mains, châtiment, aura
+	s.turn_index = 2
+	s._reset_turn(pal)
+	cleric.hp = 5
+	check(s.apply_action({"type": "lay_on_hands", "target": cleric.id, "actor": pal.id}) and cleric.hp == 5 + 25 and pal.uses_left("lay") == 0,
+		"imposition des mains : 25 PV de la réserve")
+	check(s.apply_action({"type": "smite"}) and pal.smite_armed, "châtiment divin armé")
+	var slots := pal.slots
+	var sm := s._class_damage(pal, orc, s._melee_attack(pal), false)
+	check(int(sm["total"]) >= 2 and pal.slots == slots - 1 and not pal.smite_armed, "châtiment : +2d8, un emplacement dépensé")
+	check(s._paladin_aura(cleric, 6) == null, "pas encore d'aura au niveau 5")
+	# Rôdeur : marque du chasseur, tueur de colosses
+	s.turn_index = 4
+	s._reset_turn(ranger)
+	s.update_visibility()
+	check(s.apply_action({"type": "spell", "spell": "marque_du_chasseur", "target": orc.id, "actor": ranger.id}) and ranger.marked_id == orc.id
+		and ranger.bonus_used and not ranger.action_used, "marque du chasseur (action bonus)")
+	var d1 := s._class_damage(ranger, orc, bow, false)
+	var d2 := s._class_damage(ranger, orc, bow, false)
+	check(str(d1["text"]).contains("marque") and str(d1["text"]).contains("colosses") and not str(d2["text"]).contains("colosses"),
+		"marque à chaque coup, tueur de colosses une fois par tour")
+	check(Creature.from_dict(ranger.to_dict()).marked_id == orc.id and Creature.from_dict(barb.to_dict()).raging, "rage et marque sauvegardées")
+	s._kill_monster(orc)
+	s._check_combat_end()
+	check(not barb.raging and ranger.marked_id == -1 and s.mode == GameState.EXPLORE, "rage et marque prennent fin avec le combat")
+	# Hauts niveaux
+	var p20 := _leveled_party(20, 4, NEW_PARTY)
+	barb = p20[0]
+	pal = p20[1]
+	check(barb.abilities["str"] == 24 and barb.uses_left("rage") == 99, "champion primitif : Force 24, rages illimitées")
+	check(pal.spells().has("retour_a_la_vie") and pal.slots_max == GameData.SPELL_SLOTS[9], "paladin niveau 20")
+	var s2 := GameState.new()
+	s2.setup_new_game(p20, 32)
+	s2.mode = GameState.COMBAT
+	p20[3].pos = pal.pos + Vector2i(5, 0)
+	check(s2._paladin_aura(p20[3], 6) == pal and s2.immunity(p20[3], "effraye") != "", "auras de protection (6 cases au niveau 18) et de courage")
+	barb.raging = true
+	barb.hp = 3
+	s2._damage(barb, 10)
+	check(barb.hp == 1 or barb.is_down(), "rage implacable : 1 PV ou inconscient")
+	check(barb.uses_left("implacable") == 1, "rage implacable : le DD monte à chaque fois")
+
+
 func _test_sounds() -> void:
 	print("- Bruitages déclenchés par la partie")
 	var s := GameState.new()
@@ -434,11 +545,17 @@ func _test_sounds() -> void:
 	s._perform_attack(h, m, s._melee_attack(h))
 	check(s.sounds.has("touche") or s.sounds.has("rate") or s.sounds.has("critique"), "une attaque au corps à corps fait un bruit (%s)" % str(s.sounds))
 	check(not s.to_dict().has("sounds"), "les bruitages ne sont pas sauvegardés")
+	var fx_ok := s.fx.any(func(e): return e["t"] in ["hit", "miss"] and e["id"] == m.id)
+	check(fx_ok, "une attaque produit un effet visuel (chiffre de dégâts ou raté)")
+	check(not s.to_dict().has("fx"), "les effets visuels ne sont pas sauvegardés")
+	s.fx.clear()
+	s._heal(h, 3, "test")
+	check(s.fx.size() == 1 and s.fx[0]["t"] == "heal" and int(s.fx[0]["amount"]) == 3, "un soin produit un chiffre vert")
 
 
 ## Groupe de 4 héros montés au niveau donné.
-func _leveled_party(level: int, n: int = 4) -> Array:
-	var party := _party(n)
+func _leveled_party(level: int, n: int = 4, specs: Array = []) -> Array:
+	var party := _party(n, specs)
 	var tmp := GameState.new()
 	tmp.setup_new_game(party, 3)
 	for h in party:
@@ -510,15 +627,15 @@ func _test_high_levels() -> void:
 	check(w.spells().has("nuee_de_meteores") and w.abilities["int"] == 20, "magicien 20 : Nuée de météores, INT 20")
 
 
-func _simulate_high_levels() -> void:
-	print("- Parties simulées à haut niveau")
+func _simulate_high_levels(specs: Array = []) -> void:
+	print("- Parties simulées à haut niveau%s" % (" (barbare, paladin, rôdeur, clerc)" if not specs.is_empty() else ""))
 	for level in [8, 14, 20]:
 		var wins := 0
 		var losses := 0
 		var stuck := 0
 		for seed_value in range(1, 9):
 			var s := GameState.new()
-			s.setup_new_game(_leveled_party(level), 1000 + seed_value)
+			s.setup_new_game(_leveled_party(level, 4, specs), 1000 + seed_value)
 			_play(s, 40000)
 			if s.game_over:
 				print("    défaite niveau %d : étage %d, profondeur %d" % [level, s.floor_num, s.depth])
@@ -533,8 +650,8 @@ func _simulate_high_levels() -> void:
 		check(stuck == 0, "aucune partie bloquée au niveau %d" % level)
 
 
-func _simulate_many(diff: String = "normal") -> void:
-	print("- Parties simulées (%s)" % diff)
+func _simulate_many(diff: String = "normal", specs: Array = []) -> void:
+	print("- Parties simulées (%s%s)" % [diff, ", barbare, paladin, rôdeur, clerc" if not specs.is_empty() else ""])
 	var wins := 0
 	var losses := 0
 	var stuck := 0
@@ -542,7 +659,7 @@ func _simulate_many(diff: String = "normal") -> void:
 	for seed_value in range(1, 41):
 		var size := (seed_value % 4) + 1
 		var s := GameState.new()
-		s.setup_new_game(_party(size), seed_value, 3, diff)
+		s.setup_new_game(_party(size, specs), seed_value, 3, diff)
 		var steps := _play(s, 30000)
 		floors_total += s.floor_num
 		if s.victory:
@@ -562,7 +679,7 @@ func _simulate_many(diff: String = "normal") -> void:
 ## puis +1 au niveau 5, +2 au niveau 11, +3 au niveau 17.
 func _gear_up(h: Creature, level: int) -> void:
 	var bonus := 3 if level >= 17 else (2 if level >= 11 else (1 if level >= 5 else 0))
-	var better := {"guerrier": "harnois", "clerc": "demi_plate", "roublard": "cuir_cloute"}
+	var better := {"guerrier": "harnois", "clerc": "demi_plate", "roublard": "cuir_cloute", "paladin": "harnois", "rodeur": "cuir_cloute"}
 	if level >= 5 and better.has(h.cls):
 		h.equipment["armure"] = {"id": better[h.cls], "bonus": 0}
 	for slot in ["arme", "distance", "armure"]:

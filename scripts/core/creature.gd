@@ -11,6 +11,7 @@ const SAVE_PROPS := [
 	"initiative", "moves_left", "action_used", "bonus_used", "attacks_left", "sneak_used", "dodging",
 	"dead", "stable", "death_successes", "death_failures", "letter", "color", "xp_value", "boss", "idle_rounds",
 	"multiattack", "save_bonus", "uses", "reaction_used", "turned_rounds", "conditions", "disengaged",
+	"raging", "reckless", "smite_armed", "marked_id",
 ]
 
 var id: int = 0
@@ -54,6 +55,14 @@ var sneak_used: bool = false
 var dodging: bool = false
 ## S'est désengagé ce tour-ci : ses déplacements ne provoquent pas d'attaque d'opportunité.
 var disengaged: bool = false
+## Barbare en rage (jusqu'à la fin du combat).
+var raging: bool = false
+## Attaque téméraire du barbare : jusqu'au début de son tour suivant.
+var reckless: bool = false
+## Châtiment divin du paladin armé pour le prochain coup au contact.
+var smite_armed: bool = false
+## Ennemi marqué par la Marque du chasseur du rôdeur (-1 : aucun).
+var marked_id: int = -1
 # À terre / mort (héros)
 var dead: bool = false
 var stable: bool = false
@@ -93,7 +102,7 @@ static func make_hero(p_name: String, p_race: String, p_cls: String, base: Dicti
 	for ab in GameData.ABILITIES:
 		c.abilities[ab] = int(base.get(ab, 10)) + int(bonus.get(ab, 0))
 	c.speed = rd["speed"]
-	c.vision = rd["vision"]
+	c.vision = int(rd["vision"]) + int(cd.get("vision", 0))
 	c.lucky = rd.get("lucky", false)
 	c.max_hp = maxi(1, int(cd["hit_die"]) + c.mod("con") + int(rd.get("hp_per_level", 0)))
 	c.hp = c.max_hp
@@ -152,8 +161,14 @@ func ac() -> int:
 		elif dex_max > 0:
 			dexm = mini(dexm, dex_max)
 		total = int(d["base"]) + int(armor.get("bonus", 0)) + dexm
+		# Style Défense du paladin : +1 en armure.
+		if cls == "paladin" and level >= 2:
+			total += 1
 	else:
 		total = int(GameData.CLASSES[cls]["unarmored"]) + dexm
+		# Défense sans armure du barbare : + CON.
+		if GameData.CLASSES[cls].get("unarmored_con", false):
+			total += mod("con")
 	for slot in ["bouclier", "amulette"]:
 		var it = equipment.get(slot)
 		if it != null:
@@ -174,6 +189,8 @@ func num_attacks() -> int:
 		return maxi(1, multiattack)
 	if cls == "guerrier":
 		return 1 + int(level >= 5) + int(level >= 11) + int(level >= 20)
+	if cls in ["barbare", "paladin", "rodeur"]:
+		return 1 + int(level >= 5)
 	return 1
 
 
@@ -215,6 +232,10 @@ func restore_features() -> void:
 		uses["luck"] = 1
 	if cls == "clerc" and level >= 2:
 		uses["channel"] = 1
+	if cls == "barbare":
+		uses["rage"] = GameData.rage_uses(level)
+	if cls == "paladin":
+		uses["lay"] = 5 * level
 	# Sorts de niveau 6 à 9 : une fois chacun par repos (comme l'unique emplacement de ces niveaux en 5e).
 	for sp_id in spells():
 		if GameData.is_arcanum(sp_id):
@@ -233,6 +254,11 @@ func grant_new_features() -> void:
 	# Fougue : la seconde utilisation du niveau 17 s'ajoute à ce qui reste.
 	if cls == "guerrier" and level == 17 and old.has("surge"):
 		uses["surge"] = int(old["surge"]) + 1
+	# Rages et réserve d'imposition des mains : le gain du niveau s'ajoute à ce qui reste.
+	if cls == "barbare" and old.has("rage"):
+		uses["rage"] = GameData.rage_uses(level) if level >= 20 else int(old["rage"]) + GameData.rage_uses(level) - GameData.rage_uses(level - 1)
+	if cls == "paladin" and old.has("lay"):
+		uses["lay"] = int(old["lay"]) + 5
 
 
 func uses_left(key: String) -> int:
@@ -256,7 +282,7 @@ func spells() -> Array:
 		return []
 	var out: Array = []
 	for sp_id in GameData.CLASSES[cls]["spells"]:
-		if int(GameData.SPELLS[sp_id].get("learn", 1)) <= level:
+		if GameData.learn_level(cls, sp_id) <= level:
 			out.append(sp_id)
 	return out
 
@@ -278,8 +304,10 @@ func attacks() -> Array:
 			var m := maxi(mod("str"), mod("dex")) if ab == "finesse" else mod(ab)
 			var bonus: int = int(it.get("bonus", 0)) + weapon_bonus
 			var rng_sq: int = w["range"]
+			# Style Archerie du rôdeur : +2 au toucher à distance.
+			var style := 2 if cls == "rodeur" and level >= 2 and rng_sq > 1 else 0
 			out.append({
-				"name": GameData.item_name(it), "to_hit": prof() + m + bonus, "dice": w["dice"],
+				"name": GameData.item_name(it), "to_hit": prof() + m + bonus + style, "dice": w["dice"],
 				"dmg_mod": m + bonus, "range": rng_sq, "finesse": ab == "finesse" or rng_sq > 1,
 			})
 		if equipment.get("arme") == null:

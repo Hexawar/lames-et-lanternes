@@ -30,18 +30,151 @@ var _offset := Vector2.ZERO
 var _minis: Dictionary = {}   # clé (classe ou type de monstre) -> Texture2D ou null
 var _decor: Dictionary = {}   # sol, mur, escalier, coffre, coffre_ouvert -> Texture2D ou null
 
+# Animations : les règles changent les positions d'un coup, l'affichage les fait glisser.
+const MOVE_SPEED := 8.0      # cases par seconde (plus vite quand la figurine a du retard)
+const SNAP_DIST := 8.0       # au-delà, la figurine est posée sans glisser (nouvel étage, chargement)
+const FLOAT_TIME := 1.1      # durée d'un chiffre flottant, en secondes
+const FLASH_TIME := 0.35
+const SHAKE_TIME := 0.2
+var _disp: Dictionary = {}   # id -> position affichée (en cases, flottante)
+var _paths: Dictionary = {}  # id -> étapes restantes (Vector2i) d'un déplacement de monstre
+var _floats: Array = []      # chiffres flottants : {id, pos, text, color, big, age, delay}
+var _flashes: Array = []     # éclairs des coups critiques : {pos, age}
+var _shake := 0.0
+var _cam := Vector2.ZERO
+var _cam_ready := false
+var _anim_state: GameState = null
+var _anim_floor := -1
+
 
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if state == null:
+		return
+	if state != _anim_state or state.floor_num != _anim_floor:
+		# Nouvelle partie, partie chargée ou nouvel étage : tout est posé sans animation.
+		_anim_state = state
+		_anim_floor = state.floor_num
+		_disp.clear()
+		_paths.clear()
+		_floats.clear()
+		_flashes.clear()
+		_cam_ready = false
+	var busy := _update_motion(delta)
+	busy = _update_effects(delta) or busy
 	# En combat, on redessine en continu pour animer la pastille du héros actif.
-	if state != null and state.mode == GameState.COMBAT:
-		var c := state.current_actor()
-		if c != null and c.is_hero:
-			queue_redraw()
+	var c := state.current_actor() if state.mode == GameState.COMBAT else null
+	if busy or (c != null and c.is_hero):
+		queue_redraw()
+
+
+## Vrai tant qu'une figurine glisse vers sa case (l'IA attend la fin du mouvement).
+func is_moving() -> bool:
+	if state == null:
+		return false
+	for c in state.creatures:
+		if not _paths.get(c.id, []).is_empty():
+			return true
+		if _disp.has(c.id) and (_disp[c.id] as Vector2).distance_to(Vector2(c.pos)) > 0.01:
+			return true
+	return false
+
+
+func _update_motion(delta: float) -> bool:
+	var any := false
+	var alive := {}
+	for c in state.creatures:
+		alive[c.id] = true
+		var target := Vector2(c.pos)
+		if not _disp.has(c.id):
+			_disp[c.id] = target
+			continue
+		var cur: Vector2 = _disp[c.id]
+		var path: Array = _paths.get(c.id, [])
+		var goal := Vector2(path[0]) if not path.is_empty() else target
+		if path.is_empty() and cur.distance_to(target) > SNAP_DIST:
+			_disp[c.id] = target
+			any = true
+			continue
+		if cur == goal:
+			if not path.is_empty():
+				path.pop_front()
+				any = true
+			continue
+		var remaining := cur.distance_to(goal) + path.size()
+		var nxt := cur.move_toward(goal, delta * maxf(MOVE_SPEED, remaining * 10.0))
+		_disp[c.id] = nxt
+		any = true
+		if nxt == goal and not path.is_empty():
+			path.pop_front()
+	for id in _disp.keys():
+		if not alive.has(id):
+			_disp.erase(id)
+			_paths.erase(id)
+	# La caméra suit le héros en douceur.
+	var f := Vector2(focus)
+	if not _cam_ready or _cam.distance_to(f) > SNAP_DIST * 2.0:
+		_cam = f
+		_cam_ready = true
+	elif _cam != f:
+		_cam = _cam.lerp(f, minf(1.0, delta * 8.0))
+		if _cam.distance_to(f) < 0.02:
+			_cam = f
+		any = true
+	return any
+
+
+func _update_effects(delta: float) -> bool:
+	for fl in _floats:
+		fl["age"] += delta
+	_floats = _floats.filter(func(fl): return fl["age"] < fl["delay"] + FLOAT_TIME)
+	for fl in _flashes:
+		fl["age"] += delta
+	_flashes = _flashes.filter(func(fl): return fl["age"] < FLASH_TIME)
+	_shake = maxf(0.0, _shake - delta)
+	return not _floats.is_empty() or not _flashes.is_empty() or _shake > 0.0
+
+
+## Effets envoyés par la partie (Session.fx_played) : chiffres de dégâts et de soins, ratés,
+## éclairs des critiques, chemins des monstres.
+func play_fx(events: Array) -> void:
+	for e in events:
+		var id: int = int(e.get("id", -1))
+		match str(e.get("t", "")):
+			"path":
+				_paths[id] = (e["cells"] as Array).duplicate()
+			"hit":
+				var crit: bool = e.get("crit", false)
+				var col := Color("#ffd75e") if crit else (Color("#ff6b6b") if e.get("hero", false) else Color("#fff2c0"))
+				_add_float(e, ("-%d !" if crit else "-%d") % int(e["amount"]), col, crit)
+				if crit:
+					_flashes.append({"pos": Vector2(e["pos"]), "id": id, "age": 0.0})
+					_shake = SHAKE_TIME
+			"heal":
+				_add_float(e, "+%d" % int(e["amount"]), Color("#7dff8a"), false)
+			"miss":
+				_add_float(e, "raté", Color("#c8c8d4"), false)
+	queue_redraw()
+
+
+func _add_float(e: Dictionary, text: String, col: Color, big: bool) -> void:
+	var id: int = int(e.get("id", -1))
+	# Plusieurs chiffres sur la même créature : ils partent l'un après l'autre.
+	var n := _floats.filter(func(fl): return fl["id"] == id and fl["age"] < fl["delay"] + 0.3).size()
+	_floats.append({"id": id, "pos": Vector2(e["pos"]), "text": text, "color": col, "big": big, "age": 0.0, "delay": n * 0.18})
+
+
+## Position affichée d'une créature (en cases).
+func _disp_of(id: int, fallback: Vector2) -> Vector2:
+	return _disp.get(id, fallback)
+
+
+func _creature_rect(c: Creature) -> Rect2:
+	return Rect2(_offset + _disp_of(c.id, Vector2(c.pos)) * tile, Vector2(tile, tile))
 
 
 func _mini(c: Creature) -> Texture2D:
@@ -73,7 +206,8 @@ func _tile_tex(tex: Texture2D, r: Rect2, p: Vector2i, mod: Color) -> void:
 func _compute_offset() -> void:
 	var d := state.dungeon
 	var map_px := Vector2(d.width, d.height) * tile
-	var o := size / 2.0 - (Vector2(focus) + Vector2(0.5, 0.5)) * tile
+	var cam := _cam if _cam_ready else Vector2(focus)
+	var o := size / 2.0 - (cam + Vector2(0.5, 0.5)) * tile
 	if map_px.x <= size.x:
 		o.x = (size.x - map_px.x) / 2.0
 	else:
@@ -82,6 +216,9 @@ func _compute_offset() -> void:
 		o.y = (size.y - map_px.y) / 2.0
 	else:
 		o.y = clampf(o.y, size.y - map_px.y, 0.0)
+	if _shake > 0.0:
+		var k := _shake / SHAKE_TIME * tile * 0.08
+		o += Vector2(randf_range(-k, k), randf_range(-k, k))
 	_offset = o.round()
 
 
@@ -155,12 +292,13 @@ func _draw() -> void:
 	for c in state.creatures:
 		if c.dead or (not c.is_hero and not state.visible_tiles.has(c.pos)):
 			continue
-		if view.intersects(tile_rect(c.pos)):
+		if view.intersects(_creature_rect(c)):
 			shown.append(c)
-	shown.sort_custom(func(a, b): return a.pos.y < b.pos.y)
+	shown.sort_custom(func(a, b): return _disp_of(a.id, Vector2(a.pos)).y < _disp_of(b.id, Vector2(b.pos)).y)
 	var current := state.current_actor()
 	for c in shown:
 		_draw_creature(c, font, state.mode == GameState.COMBAT and c == current)
+	_draw_effects(font)
 	if d.in_bounds(hover) and d.is_explored(hover):
 		draw_rect(tile_rect(hover), Color(1, 1, 1, 0.5), false, 1.0)
 
@@ -179,8 +317,31 @@ func _ring(center: Vector2, radius: Vector2, col: Color, width: float) -> void:
 	draw_polyline(pts, col, width, true)
 
 
+func _draw_effects(font: Font) -> void:
+	for fl in _flashes:
+		var k: float = fl["age"] / FLASH_TIME
+		var center: Vector2 = _offset + (_disp_of(fl["id"], fl["pos"]) + Vector2(0.5, 0.45)) * tile
+		draw_circle(center, tile * (0.35 + 0.45 * k), Color(1, 1, 0.85, 0.75 * (1.0 - k)))
+		_ring(center, Vector2.ONE * tile * (0.5 + 0.6 * k), Color(1, 0.85, 0.3, 1.0 - k), 3.0)
+	for fl in _floats:
+		var t: float = fl["age"] - fl["delay"]
+		if t < 0.0:
+			continue
+		var k := t / FLOAT_TIME
+		var fsize := maxi(14, int(tile * (0.62 if fl["big"] else 0.46)))
+		if t < 0.12:
+			fsize = int(fsize * 1.3)   # petit « pop » à l'apparition
+		var alpha := 1.0 if k < 0.6 else 1.0 - (k - 0.6) / 0.4
+		var text: String = fl["text"]
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x
+		var p: Vector2 = _offset + (_disp_of(fl["id"], fl["pos"]) + Vector2(0.5, 0.15)) * tile + Vector2(-w / 2.0, -k * tile * 0.8)
+		var col: Color = fl["color"]
+		draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, maxi(3, fsize / 6), Color(0, 0, 0, alpha))
+		draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color(col, alpha))
+
+
 func _draw_creature(c: Creature, font: Font, is_current: bool) -> void:
-	var r := tile_rect(c.pos)
+	var r := _creature_rect(c)
 	var down := c.is_down()
 	# socle : bleu pour les héros, rouge pour les monstres
 	var base_c := r.position + Vector2(tile * 0.5, tile * 0.80)
