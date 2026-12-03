@@ -1,0 +1,55 @@
+# Tests automatiques : à chaque pull request vers main, à chaque fusion dans main,
+# et à la demande (onglet Actions). Lance le test de l'interface puis la suite complète
+# des règles (simulations de parties comprises) avec Godot sans affichage.
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Lecture seule : le workflow ne modifie rien sur le dépôt.
+permissions:
+  contents: read
+
+# Un nouveau push sur la même branche annule la série de tests précédente.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+  # Empreinte publiée par GitHub pour Godot_v4.7.2-stable_linux.x86_64.zip (godotengine/godot).
+  GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
+
+jobs:
+  tests:
+    name: Interface et règles
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Récupérer les sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer Godot ${{ env.GODOT_VERSION }} (empreinte vérifiée)
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          echo "${GODOT_SHA256}  godot.zip" | sha256sum -c -
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          rm godot.zip
+          "$RUNNER_TEMP/godot" --version
+
+      - name: Importer les ressources du projet
+        run: |
+          "$RUNNER_TEMP/godot" --headless --path . --import 2>&1 | tail -n 20
+
+      - name: Test de l'interface
+        run: bash tests/ci_run.sh tests/ui_smoke.gd "==== INTERFACE OK ====" 600
+
+      - name: Tests des règles et parties simulées
+        run: bash tests/ci_run.sh tests/run_tests.gd "==== TOUS LES TESTS PASSENT ====" 2700

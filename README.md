@@ -1,5 +1,7 @@
 # Lames & Lanternes
 
+[![Tests](https://github.com/Hexawar/lames-et-lanternes/actions/workflows/tests.yml/badge.svg)](https://github.com/Hexawar/lames-et-lanternes/actions/workflows/tests.yml)
+
 <img src="assets/icon.png" width="128" alt="Logo L&L">
 
 Jeu de rôle en donjon, au tour par tour, inspiré des règles du **SRD 5.1** (simplifiées), qu'il fait évoluer à sa façon.
@@ -188,6 +190,8 @@ Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd 
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/diag.gd -- 3 4 # journal d'une partie (graine, nb de héros)
 ```
+
+**Sur GitHub** (`.github/workflows/tests.yml`) : à chaque pull request vers `main`, à chaque fusion et à la demande (onglet Actions), Godot 4.7.2 pour Linux (empreinte SHA-256 vérifiée) lance le test de l'interface puis la suite complète des règles. `tests/ci_run.sh` fait échouer la série sur une ligne « ÉCHEC », une erreur de script, une ligne de succès absente ou un test bloqué (durée maximale). Le résultat s'affiche dans la pull request avant sa fusion.
 
 ## Licence des règles
 
