@@ -62,6 +62,8 @@ func _run() -> void:
 	main._screen.back_requested.emit()
 	await _frames(2)
 	check(main._screen.get_script().resource_path.ends_with("menu_screen.gd"), "retour au menu principal")
+	var ver_label = main._screen.find_child("Version", true, false)
+	check(ver_label != null and ver_label.text.contains(str(ProjectSettings.get_setting("application/config/version"))), "numéro de version affiché sur l'écran d'accueil")
 
 	# --- recrutement de deux héros
 	main.show_creation("guild")
