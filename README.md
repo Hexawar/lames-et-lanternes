@@ -3,7 +3,7 @@
 <img src="assets/icon.png" width="128" alt="Logo L&L">
 
 Jeu de rôle en donjon, au tour par tour, inspiré des règles du **SRD 5.1** (simplifiées), qu'il fait évoluer à sa façon.
-Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et **figurines** façon jeu de plateau (socle bleu = héros, rouge = monstres). Version actuelle : `2026.12.03.1`.
+Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et **figurines** façon jeu de plateau (socle bleu = héros, rouge = monstres). Version actuelle : `2026.12.03.2`.
 
 ![Capture](docs/capture_jeu.png)
 
@@ -11,7 +11,7 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
 
 **Pour jouer** : téléchargez le `.zip` de la [dernière version](https://github.com/Hexawar/lames-et-lanternes/releases/latest) (Windows), décompressez-le et lancez `LamesEtLanternes.exe`. Présentation du jeu : <https://hexawar.github.io/lames-et-lanternes/>.
 
-**Mise à jour automatique** (à partir de la version qui suit la 2026.12.03.1) : au lancement, le jeu demande à GitHub la dernière version publiée. Si elle est plus récente, un message prévient le joueur, le zip est téléchargé, son empreinte SHA-256 est vérifiée, l'exécutable est remplacé et le jeu redémarre. Les héros, sauvegardes et réglages (dossier de données utilisateur) sont conservés. Sans connexion, le jeu démarre normalement. Le dossier du jeu doit être accessible en écriture (pas `Program Files`), sinon le message invite à télécharger la version à la main. `-- --sans-maj` désactive la vérification. La version installée est affichée sur l'écran d'accueil, sous le titre.
+**Mise à jour automatique** (incluse depuis la `2026.12.03.2`, qui reçoit donc toute seule les versions suivantes) : au lancement, le jeu demande à GitHub la dernière version publiée. Si elle est plus récente, un message prévient le joueur, le zip est téléchargé, son empreinte SHA-256 est vérifiée, l'exécutable est remplacé et le jeu redémarre. Les héros, sauvegardes et réglages (dossier de données utilisateur) sont conservés. Sans connexion, le jeu démarre normalement. Le dossier du jeu doit être accessible en écriture (pas `Program Files`), sinon le message invite à télécharger la version à la main. `-- --sans-maj` désactive la vérification. La version installée est affichée sur l'écran d'accueil, sous le titre.
 
 **Publier une version** pour que la mise à jour la trouve : `application/config/version` (project.godot) **égale au tag** de la release (`AAAA.MM.JJ.x`, plus récent que le précédent), et un fichier joint nommé `…-windows.zip` qui contient `LamesEtLanternes.exe`. Une version de jeu plus ancienne que son tag se remettrait à jour à chaque lancement.
 
