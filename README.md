@@ -43,7 +43,7 @@ Jets d'attaque d20 + bonus contre la CA, coups critiques sur 20 (dés doublés) 
 
 Règles maison pour la progression : les PX des monstres sont **doublés**, et chaque nouvel étage est une **étape** : en arrivant à l'étage N, chaque héros survivant atteint au moins le niveau N.
 
-Simplifications : grille où les diagonales coûtent 1 case, pas d'attaque d'opportunité, on peut traverser la case d'un allié (échange de place). Les emplacements de sorts forment une **réserve unique** : un sort de niveau N coûte N emplacements (2 au niveau 1, 45 au niveau 20) et les sorts de niveau 6 à 9 ne se lancent qu'une fois chacun par repos. Les sorts de zone n'atteignent que les ennemis. Pas de souffle pour les dragons.
+Simplifications : grille où les diagonales coûtent 1 case, on peut traverser la case d'un allié (échange de place). Les emplacements de sorts forment une **réserve unique** : un sort de niveau N coûte N emplacements (2 au niveau 1, 45 au niveau 20) et les sorts de niveau 6 à 9 ne se lancent qu'une fois chacun par repos. Les sorts de zone n'atteignent que les ennemis. Pas de souffle pour les dragons.
 
 ### États
 
@@ -82,6 +82,15 @@ Les tours de magie gagnent un dé aux niveaux 5, 11 et 17. **Retour à la vie** 
 - En cas de défaite, seule la sauvegarde automatique est effacée : vos emplacements manuels restent disponibles pour retenter.
 - Fichiers : `%APPDATA%\Godot\app_userdata\Lames & Lanternes\sauvegardes\`, la guilde dans `guilde.txt` au même endroit. Les tests utilisent un dossier séparé.
 
+### Attaques d'opportunité
+
+Quitter le contact d'un ennemi (s'éloigner d'une case adjacente à lui vers une case qui ne l'est plus) lui permet de porter une attaque au corps à corps avec sa **réaction** : une seule par round, qu'il soit héros ou monstre. Tourner autour de lui sans le quitter ne provoque rien.
+
+- **Se désengager** (touche E) : pour une action, le héros se déplace sans provoquer d'attaque d'opportunité jusqu'à la fin de son tour. Le **roublard** le fait en action bonus (Ruse) et garde son action pour attaquer.
+- Pas de réaction pour une créature paralysée, inconsciente ou en fuite (Renvoi des morts-vivants), ni pour un tireur sans arme de contact ; l'Esquive instinctive du roublard consomme aussi sa réaction.
+- Une attaque d'opportunité qui met le fuyard à terre, l'entrave ou le paralyse (loup, goule) l'arrête net ; un héros qui tombe inconscient finit son tour.
+- En combat, le panneau du tour prévient quand le héros actif est au contact d'un ennemi qui peut le frapper ainsi.
+
 ## Commandes
 
 | Touche | Effet |
@@ -96,6 +105,7 @@ Les tours de magie gagnent un dé aux niveaux 5, 11 et 17. **Retour à la vie** 
 | C | Fougue (guerrier, après avoir utilisé son action) |
 | T | Renvoi des morts-vivants (clerc) |
 | G / V | Foncer / Esquiver |
+| E | Se désengager (le roublard : en action bonus) |
 | P | Potion |
 | I | Sac du groupe : équiper le butin trouvé (hors combat) |
 | Tab | Cible suivante (combat) / changer de chef (exploration) |
@@ -163,7 +173,7 @@ Pour refaire un son (ComfyUI lancé avec `--fp32-vae --disable-dynamic-vram`, n�
 ## Tests
 
 ```
-Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, états, sauvegarde, 3 × 40 parties simulées (une série par difficulté) + 24 à haut niveau
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, états, attaques d'opportunité, sauvegarde, 3 × 40 parties simulées (une série par difficulté) + 24 à haut niveau
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/diag.gd -- 3 4 # journal d'une partie (graine, nb de héros)
 ```

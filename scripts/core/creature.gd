@@ -10,7 +10,7 @@ const SAVE_PROPS := [
 	"monster_attacks", "traits", "slots", "slots_max", "second_wind_ready", "lucky", "awake",
 	"initiative", "moves_left", "action_used", "bonus_used", "attacks_left", "sneak_used", "dodging",
 	"dead", "stable", "death_successes", "death_failures", "letter", "color", "xp_value", "boss", "idle_rounds",
-	"multiattack", "save_bonus", "uses", "reaction_used", "turned_rounds", "conditions",
+	"multiattack", "save_bonus", "uses", "reaction_used", "turned_rounds", "conditions", "disengaged",
 ]
 
 var id: int = 0
@@ -52,6 +52,8 @@ var bonus_used: bool = false
 var attacks_left: int = 0
 var sneak_used: bool = false
 var dodging: bool = false
+## S'est désengagé ce tour-ci : ses déplacements ne provoquent pas d'attaque d'opportunité.
+var disengaged: bool = false
 # À terre / mort (héros)
 var dead: bool = false
 var stable: bool = false
