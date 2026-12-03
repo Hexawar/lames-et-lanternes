@@ -21,9 +21,9 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 
 | N° | Amélioration | Priorité | Statut | Notes |
 |---|---|---|---|---|
-| C1 | **États** (empoisonné, paralysé, effrayé, à terre, entravé…) appliqués par les sorts et les monstres (araignée qui empoisonne, goule qui paralyse, sort d'Immobilisation) | 1 | 🧪 À tester | `2026.12.03.2` : 6 états, 5 nouveaux sorts, loup / goule / dragon |
-| C2 | **Attaques d'opportunité** : quitter le contact d'un ennemi provoque une attaque | 1 | 🧪 À tester | `2026.12.03.2` : réaction, Se désengager (Ruse du roublard), avertissement dans le panneau du tour |
-| C3 | **Nouvelles classes simples** : paladin, rôdeur, barbare | 1 | 🧪 À tester | `2026.12.03.2` : capacités jusqu'au niveau 20, demi-lanceurs, 3 figurines |
+| C1 | **États** (empoisonné, paralysé, effrayé, à terre, entravé…) appliqués par les sorts et les monstres (araignée qui empoisonne, goule qui paralyse, sort d'Immobilisation) | 1 | ✅ Validé | `2026.12.03.2` : 6 états, 5 nouveaux sorts, loup / goule / dragon |
+| C2 | **Attaques d'opportunité** : quitter le contact d'un ennemi provoque une attaque | 1 | ✅ Validé | `2026.12.03.2` : réaction, Se désengager (Ruse du roublard), avertissement dans le panneau du tour |
+| C3 | **Nouvelles classes simples** : paladin, rôdeur, barbare | 1 | ✅ Validé | `2026.12.03.2` : capacités jusqu'au niveau 20, demi-lanceurs, 3 figurines |
 | C4 | **Nouvelles classes à sorts** : druide, barde, ensorceleur (et les autres classes du SRD) | 3 | ⬜ À faire | Demandent de nouveaux sorts |
 | C5 | **Souffle des dragons** | 2 | ⬜ À faire | Aujourd'hui absent (simplification) |
 | C6 | **Sorts de contrôle** (Immobilisation, Sommeil, Toile d'araignée…) | 2 | ⬜ À faire | Immobilisation et Toile d'araignée arrivent avec C1 ; reste Sommeil… |
@@ -45,13 +45,13 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 
 | N° | Amélioration | Priorité | Statut | Notes |
 |---|---|---|---|---|
-| F1 | **Animations** : déplacement fluide des figurines, chiffres de dégâts, éclair au critique | 1 | 🧪 À tester | `2026.12.03.2` : figurines et caméra qui glissent, chiffres de dégâts / soins / ratés, éclair et secousse au critique |
+| F1 | **Animations** : déplacement fluide des figurines, chiffres de dégâts, éclair au critique | 1 | ✅ Validé | `2026.12.03.2` : figurines et caméra qui glissent, chiffres de dégâts / soins / ratés, éclair et secousse au critique |
 | F2 | **Tutoriel** pour la première expédition | 2 | ⬜ À faire | |
 | F3 | **Jeu à la souris seule** amélioré | 2 | ⬜ À faire | |
 | F4 | **Manette** | 3 | ⬜ À faire | |
 | F5 | **Version anglaise** | 2 | ⬜ À faire | Élargit le public (GitHub, itch.io) |
 | F6 | **Version Linux** | 3 | ⬜ À faire | |
-| F7 | **Bulle de survol** près de la figurine survolée, au lieu d'une ligne dans le panneau de droite | 1 | 🧪 À tester | `2026.12.03.2` : sous la figurine, au-dessus faute de place en bas ; masquée quand la souris quitte la carte |
+| F7 | **Bulle de survol** près de la figurine survolée, au lieu d'une ligne dans le panneau de droite | 1 | ✅ Validé | `2026.12.03.2` : sous la figurine, au-dessus faute de place en bas ; masquée quand la souris quitte la carte |
 | F8 | **Nouveautés** présentées après chaque mise à jour, et bouton Nouveautés sur l'écran d'accueil | 1 | 🔨 Fait | Branche `nouveautes` : notes de toutes les versions sautées, lues dans `data/versions.md` intégré au jeu ; rien pour un nouveau joueur |
 
 ## 4. Projet et diffusion
