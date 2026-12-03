@@ -46,10 +46,71 @@ var _cam_ready := false
 var _anim_state: GameState = null
 var _anim_floor := -1
 
+# Bulle d'information de la créature survolée, posée sous sa figurine (au-dessus faute de place).
+var _tip: PanelContainer
+var _tip_label: RichTextLabel
+var _tip_id := -1
+
 
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_tip = PanelContainer.new()
+	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tip.visible = false
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.05, 0.07, 0.92)
+	sb.border_color = Color(0.62, 0.55, 0.42)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.set_content_margin_all(6)
+	_tip.add_theme_stylebox_override("panel", sb)
+	_tip_label = RichTextLabel.new()
+	_tip_label.bbcode_enabled = true
+	_tip_label.fit_content = true
+	_tip_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_tip_label.scroll_active = false
+	_tip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tip_label.add_theme_font_size_override("normal_font_size", 14)
+	_tip_label.add_theme_font_size_override("bold_font_size", 14)
+	_tip.add_child(_tip_label)
+	add_child(_tip)
+
+
+## Affiche (id >= 0) ou masque (id < 0) la bulle d'information d'une créature.
+func show_creature_info(id: int, text: String) -> void:
+	_tip_id = id
+	if id < 0 or text == "":
+		_tip.visible = false
+		return
+	if _tip_label.text != text:
+		_tip_label.text = text
+		_tip.reset_size()
+	_tip.visible = true
+	_place_tip()
+
+
+## Vrai si la bulle d'information est affichée (tests).
+func creature_info_visible() -> bool:
+	return _tip.visible
+
+
+## Pose la bulle sous la figurine, au-dessus si elle déborderait en bas, sans sortir de la carte.
+func _place_tip() -> void:
+	if not _tip.visible:
+		return
+	var c := state.get_creature(_tip_id) if state != null else null
+	if c == null or c.hp <= 0 and not c.is_hero:
+		_tip.visible = false
+		return
+	var r := _creature_rect(c)
+	var sz := _tip.get_combined_minimum_size()
+	_tip.size = sz
+	var x := clampf(r.get_center().x - sz.x / 2.0, 4.0, maxf(4.0, size.x - sz.x - 4.0))
+	var y := r.end.y + 4.0
+	if y + sz.y > size.y - 4.0:
+		y = r.position.y - sz.y - 4.0
+	_tip.position = Vector2(x, maxf(4.0, y))
 
 
 func _process(delta: float) -> void:
@@ -66,6 +127,7 @@ func _process(delta: float) -> void:
 		_cam_ready = false
 	var busy := _update_motion(delta)
 	busy = _update_effects(delta) or busy
+	_place_tip()   # suit la figurine qui glisse, le zoom et la caméra
 	# En combat, on redessine en continu pour animer la pastille du héros actif.
 	var c := state.current_actor() if state.mode == GameState.COMBAT else null
 	if busy or (c != null and c.is_hero):
@@ -428,6 +490,14 @@ func tile_at(local: Vector2) -> Vector2i:
 func set_zoom(new_tile: int) -> void:
 	tile = clampi(new_tile, TILE_MIN, TILE_MAX)
 	queue_redraw()
+
+
+func _notification(what: int) -> void:
+	# Souris sortie de la carte : plus de case survolée, donc plus de bulle.
+	if what == NOTIFICATION_MOUSE_EXIT and hover != Vector2i(-1, -1):
+		hover = Vector2i(-1, -1)
+		tile_hovered.emit(hover)
+		queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
