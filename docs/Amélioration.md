@@ -21,12 +21,12 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 
 | N° | Amélioration | Priorité | Statut | Notes |
 |---|---|---|---|---|
-| C1 | **États** (empoisonné, paralysé, effrayé, à terre, entravé…) appliqués par les sorts et les monstres (araignée qui empoisonne, goule qui paralyse, sort d'Immobilisation) | 1 | ⬜ À faire | Combats plus tactiques |
+| C1 | **États** (empoisonné, paralysé, effrayé, à terre, entravé…) appliqués par les sorts et les monstres (araignée qui empoisonne, goule qui paralyse, sort d'Immobilisation) | 1 | 🔨 Fait | Branche `etats` : 6 états, 5 nouveaux sorts, loup / goule / dragon |
 | C2 | **Attaques d'opportunité** : quitter le contact d'un ennemi provoque une attaque | 1 | ⬜ À faire | Le placement devient important |
 | C3 | **Nouvelles classes simples** : paladin, rôdeur, barbare | 1 | ⬜ À faire | S'intègrent au système actuel |
 | C4 | **Nouvelles classes à sorts** : druide, barde, ensorceleur (et les autres classes du SRD) | 3 | ⬜ À faire | Demandent de nouveaux sorts |
 | C5 | **Souffle des dragons** | 2 | ⬜ À faire | Aujourd'hui absent (simplification) |
-| C6 | **Sorts de contrôle** (Immobilisation, Sommeil, Toile d'araignée…) | 2 | ⬜ À faire | Dépend de C1 |
+| C6 | **Sorts de contrôle** (Immobilisation, Sommeil, Toile d'araignée…) | 2 | ⬜ À faire | Immobilisation et Toile d'araignée arrivent avec C1 ; reste Sommeil… |
 | C7 | **Thèmes de donjon** (crypte, caverne, forteresse naine…) avec décor et monstres propres | 2 | ⬜ À faire | |
 | C8 | **Pièges et portes secrètes** | 2 | ⬜ À faire | |
 | C9 | **Salles spéciales et événements à choix** (autel, fontaine, prisonnier à libérer…) | 2 | ⬜ À faire | |

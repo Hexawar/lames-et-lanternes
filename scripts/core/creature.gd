@@ -10,7 +10,7 @@ const SAVE_PROPS := [
 	"monster_attacks", "traits", "slots", "slots_max", "second_wind_ready", "lucky", "awake",
 	"initiative", "moves_left", "action_used", "bonus_used", "attacks_left", "sneak_used", "dodging",
 	"dead", "stable", "death_successes", "death_failures", "letter", "color", "xp_value", "boss", "idle_rounds",
-	"multiattack", "save_bonus", "uses", "reaction_used", "turned_rounds",
+	"multiattack", "save_bonus", "uses", "reaction_used", "turned_rounds", "conditions",
 ]
 
 var id: int = 0
@@ -72,6 +72,10 @@ var uses: Dictionary = {}
 var reaction_used: bool = false
 ## Mort-vivant repoussé par un clerc : passe ses tours tant que > 0.
 var turned_rounds: int = 0
+## États en cours (GameData.CONDITIONS) : id -> {rounds, save, dc, src, repeat}.
+##   rounds : durée maximale restante ; save / dc : JS pour s'en libérer à la fin de chacun de ses
+##   tours si repeat ; src : id de la créature à l'origine de l'état (celle qui effraie).
+var conditions: Dictionary = {}
 
 
 static func make_hero(p_name: String, p_race: String, p_cls: String, base: Dictionary) -> Creature:
@@ -181,9 +185,16 @@ func crit_min() -> int:
 	return 20
 
 
-## Modificateur d'un jet de sauvegarde.
+## Modificateur d'un jet de sauvegarde (héros : + maîtrise dans les sauvegardes de sa classe).
 func save_mod(ab: String) -> int:
-	return mod(ab) + save_bonus
+	var m := mod(ab) + save_bonus
+	if is_hero and (GameData.CLASSES[cls].get("saves", []) as Array).has(ab):
+		m += prof()
+	return m
+
+
+func has_cond(cond_id: String) -> bool:
+	return conditions.has(cond_id)
 
 
 func is_undead() -> bool:
@@ -278,6 +289,7 @@ func attacks() -> Array:
 			out.append({
 				"name": a["name"], "to_hit": int(a["to_hit"]), "dice": a["dice"],
 				"dmg_mod": int(a["dmg"]), "range": int(a.get("range", 1)), "finesse": false,
+				"cond": a.get("cond", {}),
 			})
 	return out
 
@@ -333,6 +345,10 @@ func attack_summary() -> String:
 		var s := "%s (%s, %s%s)" % [a["name"], GameData.signed(a["to_hit"]), a["dice"], GameData.signed(a["dmg_mod"]) if a["dmg_mod"] != 0 else ""]
 		if a["range"] > 1:
 			s += " portée %d" % a["range"]
+		var cond: Dictionary = a.get("cond", {})
+		if not cond.is_empty():
+			s += " — peut rendre %s (JS %s DD %d)" % [GameData.CONDITIONS[cond["id"]]["name"].to_lower(),
+				GameData.ABILITY_SHORT[cond["save"]], int(cond["dc"])]
 		parts.append(s)
 	return ", ".join(parts)
 

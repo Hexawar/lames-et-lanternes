@@ -520,12 +520,19 @@ func _reset_turn(c: Creature) -> void:
 	c.sneak_used = false
 	c.dodging = false
 	c.reaction_used = false
+	if c.has_cond("entrave") or c.has_cond("paralyse"):
+		c.moves_left = 0
 
 
-## Effets de début de tour (régénération du troll, Survivant du guerrier).
+## Effets de début de tour (se relever, régénération du troll, Survivant du guerrier).
 func _start_of_turn(c: Creature) -> void:
 	if c == null or c.dead or c.hp <= 0:
 		return
+	if c.has_cond("a_terre"):
+		c.conditions.erase("a_terre")
+		var cost := ceili(c.speed / 2.0)
+		c.moves_left = maxi(0, c.moves_left - cost)
+		say("%s se relève (%d case(s) de déplacement)." % [c.name, cost])
 	if c.traits.has("regen") and c.hp < c.max_hp:
 		c.hp = mini(c.max_hp, c.hp + 10)
 		say("[color=%s]%s régénère 10 PV (%d/%d).[/color]" % [C_FIGHT, c.name, c.hp, c.max_hp])
@@ -539,6 +546,8 @@ func _announce_turn(c: Creature) -> void:
 
 
 func _next_turn() -> void:
+	if mode == COMBAT and turn_index < order.size():
+		_end_of_turn(get_creature(order[turn_index]))
 	var guard := 0
 	while guard < 1000:
 		guard += 1
@@ -558,6 +567,10 @@ func _next_turn() -> void:
 		if c.turned_rounds > 0:
 			c.turned_rounds -= 1
 			say("[color=%s]%s fuit, terrifié par la puissance divine.[/color]" % [C_MISS, c.name])
+			continue
+		if c.has_cond("paralyse"):
+			say("[color=%s]%s est paralysé et ne peut pas agir.[/color]" % [C_BAD if c.is_hero else C_MISS, c.name])
+			_end_of_turn(c)
 			continue
 		_start_of_turn(c)
 		_announce_turn(c)
@@ -592,6 +605,11 @@ func _end_combat() -> void:
 	order.clear()
 	turn_index = 0
 	say("[color=%s]Le combat est terminé.[/color]" % C_GOOD)
+	# Simplification : les états prennent fin avec le combat.
+	if living_heroes().any(func(h): return not h.conditions.is_empty()):
+		say("Les héros se remettent de leurs états (%s)." % _cond_names_of(living_heroes()))
+	for c in creatures:
+		c.conditions.clear()
 	for h in living_heroes():
 		if h.hp <= 0:
 			h.hp = 1
@@ -656,6 +674,11 @@ func _kill_monster(m: Creature) -> void:
 	say("[color=%s]%s est vaincu ! (+%d PX pour le groupe)[/color]" % [C_GOOD, m.name, gained])
 	if m.boss:
 		boss_killed = true
+	# Ceux qu'il effrayait n'ont plus de raison d'avoir peur.
+	for c in creatures:
+		if c.has_cond("effraye") and int(c.conditions["effraye"].get("src", -1)) == m.id:
+			c.conditions.erase("effraye")
+			say("%s n'est plus effrayé." % c.name)
 
 
 func _d20(c: Creature, adv: bool, dis: bool) -> Dictionary:
@@ -688,8 +711,9 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary) -> bool:
 			say("%s a déjà utilisé son action ce tour-ci." % att.name)
 		return false
 	var d := GameData.dist(att.pos, tgt.pos)
-	var adv := false
-	var dis := false
+	var cm := _cond_modifiers(att, tgt, d)
+	var adv: bool = cm["adv"]
+	var dis: bool = cm["dis"]
 	if tgt.dodging:
 		dis = true
 	if atk["range"] > 1 and _enemy_adjacent(att):
@@ -706,6 +730,9 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary) -> bool:
 	var total := nat + to_hit
 	var crit := nat >= att.crit_min() or (tgt.is_down() and d <= 1)
 	var hit := nat != 1 and (crit or total >= tgt.ac())
+	# Cible paralysée : tout coup porté au contact est un critique.
+	if hit and tgt.has_cond("paralyse") and d <= 1:
+		crit = true
 	if atk["range"] > 1:
 		sfx("fleche")
 	var line := "%s attaque %s (%s) : %s%s = %d contre CA %d" % [att.name, tgt.name, atk["name"], r["text"], GameData.signed(to_hit), total, tgt.ac()]
@@ -740,6 +767,9 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary) -> bool:
 		line += " — esquive instinctive : %d" % amount
 	say(line)
 	_damage(tgt, amount, crit)
+	var cond: Dictionary = atk.get("cond", {})
+	if not cond.is_empty() and tgt.is_conscious():
+		inflict(tgt, cond, int(cond["dc"]), str(cond["save"]), att)
 	return true
 
 
@@ -748,7 +778,7 @@ func _damage(t: Creature, amount: int, crit: bool = false) -> void:
 		if t.is_down():
 			t.stable = false
 			t.death_failures = mini(3, t.death_failures + (2 if crit else 1))
-			say("[color=%s]%s, à terre, encaisse le coup : échec contre la mort (%d/3).[/color]" % [C_BAD, t.name, t.death_failures])
+			say("[color=%s]%s, inconscient, encaisse le coup : échec contre la mort (%d/3).[/color]" % [C_BAD, t.name, t.death_failures])
 			if t.death_failures >= 3:
 				_kill_hero(t)
 			return
@@ -763,12 +793,167 @@ func _damage(t: Creature, amount: int, crit: bool = false) -> void:
 				t.stable = false
 				t.death_successes = 0
 				t.death_failures = 0
+				t.conditions.clear()   # inconscient : ses autres états n'ont plus d'effet
 				sfx("heros_tombe")
 				say("[color=%s][b]%s tombe inconscient ![/b][/color]" % [C_BAD, t.name])
 	else:
 		t.hp -= amount
 		if t.hp <= 0:
 			_kill_monster(t)
+
+
+# ---------------------------------------------------------------- états
+
+## Pourquoi t ne peut pas subir cet état ("" s'il le peut).
+func immunity(t: Creature, cond_id: String) -> String:
+	if t.is_undead() and cond_id == "empoisonne":
+		return "%s, mort-vivant, est insensible au poison." % t.name
+	if t.traits.has("construct") and cond_id in ["empoisonne", "paralyse", "effraye"]:
+		return "%s, créature artificielle, est insensible à cet effet." % t.name
+	return ""
+
+
+## Pourquoi ce sort ne peut pas viser t ("" s'il le peut) : cibles permises et immunités.
+func spell_target_reason(sp: Dictionary, t: Creature) -> String:
+	match sp.get("only", ""):
+		"humanoid":
+			if not t.traits.has("humanoid"):
+				return "%s ne vise que les humanoïdes (kobold, gobelin, orc, gobelours) : %s n'en est pas un." % [sp["name"], t.name]
+		"not_undead":
+			if t.is_undead():
+				return "%s est sans effet sur les morts-vivants." % sp["name"]
+	var cond: Dictionary = sp.get("cond", {})
+	if not cond.is_empty() and not sp.has("dice"):
+		return immunity(t, cond["id"])
+	return ""
+
+
+## Jet de sauvegarde de t : {total, text, ok}. cond_id : état que le jet doit éviter ou faire cesser
+## (seigneurs du donjon avec l'avantage ; halfelins contre la peur, nains contre le poison).
+func saving_throw(t: Creature, ab: String, dc: int, cond_id: String = "") -> Dictionary:
+	var short: String = GameData.ABILITY_SHORT[ab]
+	if t.has_cond("paralyse") and (ab == "str" or ab == "dex"):
+		return {"total": 0, "text": "JS %s raté d'office (paralysé)" % short, "ok": false}
+	var adv := false
+	var dis := t.has_cond("entrave") and ab == "dex"
+	if cond_id != "":
+		adv = t.boss or (t.race == "halfelin" and cond_id == "effraye") or (t.race == "nain" and cond_id == "empoisonne")
+	var r := _d20(t, adv, dis)
+	var total: int = int(r["nat"]) + t.save_mod(ab)
+	var how := ""
+	if adv != dis:
+		how = " (avantage)" if adv else " (désavantage)"
+	return {"total": total, "text": "JS %s %d%s" % [short, total, how], "ok": total >= dc}
+
+
+## Inflige un état à t s'il rate son JS (save_ab contre dc). cond : id, rounds, repeat, save (JS
+## pour s'en libérer, par défaut save_ab), immune_race. Retourne vrai si l'état est appliqué.
+func inflict(t: Creature, cond: Dictionary, dc: int, save_ab: String, src: Creature) -> bool:
+	var cid: String = cond["id"]
+	if t.dead or not t.is_conscious():
+		return false
+	var cname: String = GameData.CONDITIONS[cid]["name"]
+	if cond.get("immune_race", "") != "" and t.race == cond["immune_race"]:
+		say("  %s, %s, est insensible à cet effet." % [t.name, GameData.RACES[t.race]["name"].to_lower()])
+		return false
+	var why := immunity(t, cid)
+	if why != "":
+		say("  " + why)
+		return false
+	var sv := saving_throw(t, save_ab, dc, cid)
+	if sv["ok"]:
+		say("  %s : %s contre DD %d — résiste (%s évité)." % [t.name, sv["text"], dc, cname.to_lower()])
+		return false
+	say("  [color=%s]%s : %s contre DD %d — %s ![/color]" % [C_BAD if t.is_hero else C_GOOD, t.name, sv["text"], dc, cname])
+	_set_cond(t, cond, dc, save_ab, src)
+	return true
+
+
+## Applique l'état sans jet (déjà raté). Un état déjà présent garde la plus longue durée.
+func _set_cond(t: Creature, cond: Dictionary, dc: int, save_ab: String, src: Creature) -> void:
+	var cid: String = cond["id"]
+	var rounds := int(cond.get("rounds", 0))
+	if t.conditions.has(cid):
+		rounds = maxi(rounds, int(t.conditions[cid].get("rounds", 0)))
+	t.conditions[cid] = {
+		"rounds": rounds, "save": cond.get("save", save_ab), "dc": dc,
+		"src": src.id if src != null else -1, "repeat": cond.get("repeat", false),
+	}
+
+
+## Fin du tour de c : nouveau JS contre ses états « repeat », puis décompte des durées.
+## « À terre » ne s'use pas : on se relève au début de son tour.
+func _end_of_turn(c: Creature) -> void:
+	if c == null or c.dead or c.conditions.is_empty():
+		return
+	for cid in c.conditions.keys():
+		if cid == "a_terre":
+			continue
+		var st: Dictionary = c.conditions[cid]
+		var cname: String = GameData.CONDITIONS[cid]["name"].to_lower()
+		if st.get("repeat", false) and c.is_conscious():
+			var sv := saving_throw(c, st["save"], int(st["dc"]), cid)
+			if sv["ok"]:
+				c.conditions.erase(cid)
+				say("[color=%s]%s : %s contre DD %d — n'est plus %s.[/color]" % [C_GOOD if c.is_hero else C_MISS, c.name, sv["text"], int(st["dc"]), cname])
+				continue
+			say("%s : %s contre DD %d — reste %s." % [c.name, sv["text"], int(st["dc"]), cname])
+		st["rounds"] = int(st.get("rounds", 0)) - 1
+		if int(st["rounds"]) <= 0:
+			c.conditions.erase(cid)
+			say("%s n'est plus %s." % [c.name, cname])
+
+
+## Avantage / désavantage d'une attaque de att contre tgt (à d cases) dus à leurs états.
+func _cond_modifiers(att: Creature, tgt: Creature, d: int) -> Dictionary:
+	var adv := false
+	var dis := false
+	for cid in GameData.COND_ATTACK_DIS:
+		if att.has_cond(cid):
+			dis = true
+	if tgt.has_cond("paralyse") or tgt.has_cond("entrave") or tgt.has_cond("aveugle"):
+		adv = true
+	if tgt.has_cond("a_terre"):
+		if d <= 1:
+			adv = true
+		else:
+			dis = true
+	return {"adv": adv, "dis": dis}
+
+
+## Créature qui effraie c (null s'il n'a pas peur ou si elle a disparu).
+func fear_source(c: Creature) -> Creature:
+	if not c.has_cond("effraye"):
+		return null
+	var src := get_creature(int(c.conditions["effraye"].get("src", -1)))
+	return src if src != null and not src.dead else null
+
+
+## Vrai si c, effrayé, se rapprocherait de ce qui l'effraie en allant en dest.
+func _fear_blocks(c: Creature, dest: Vector2i) -> bool:
+	var src := fear_source(c)
+	return src != null and GameData.dist(dest, src.pos) < GameData.dist(c.pos, src.pos)
+
+
+## Noms des états d'un groupe de créatures (« paralysé, à terre »).
+func _cond_names_of(list: Array) -> String:
+	var names: Array = []
+	for c in list:
+		for cid in c.conditions:
+			var n: String = GameData.CONDITIONS[cid]["name"].to_lower()
+			if not names.has(n):
+				names.append(n)
+	return ", ".join(names)
+
+
+## Présence terrifiante (dragon rouge adulte) : à son premier tour, les héros à 24 cases qui le
+## voient font un JS de Sagesse DD 19 ou sont effrayés.
+func _frightful_presence(m: Creature) -> void:
+	m.uses["fright"] = 0
+	say("[color=%s]%s pousse un rugissement terrifiant ![/color]" % [C_FIGHT, m.name])
+	for h in conscious_heroes():
+		if GameData.dist(m.pos, h.pos) <= 24 and dungeon.line_clear(m.pos, h.pos):
+			inflict(h, {"id": "effraye", "save": "wis", "rounds": 10, "repeat": true}, 19, "wis", m)
 
 
 func _heal(t: Creature, amount: int, prefix: String) -> void:
@@ -955,6 +1140,12 @@ func _act_move(dir: Vector2i, peer: int) -> bool:
 		if melee.is_empty():
 			return false
 		return _perform_attack(c, other, melee)
+	if c.has_cond("entrave"):
+		say("%s est entravé et ne peut pas se déplacer." % c.name)
+		return false
+	if _fear_blocks(c, dest):
+		say("%s est effrayé par %s et ne peut pas s'en approcher." % [c.name, fear_source(c).name])
+		return false
 	if c.moves_left <= 0:
 		return false
 	c.moves_left -= 1
@@ -1061,7 +1252,7 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> b
 	var c: Creature = _turn_hero(peer) if mode == COMBAT else _explore_actor(actor_id)
 	if c == null or not c.spells().has(spell_id):
 		return false
-	var supportive := kind == "heal" or kind == "heal_all" or kind == "revive"
+	var supportive := kind == "heal" or kind == "heal_all" or kind == "revive" or kind == "cure"
 	if mode == EXPLORE and not supportive:
 		say("Aucun ennemi en vue.")
 		return false
@@ -1121,6 +1312,22 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> b
 				return false
 			_revive(t, c)
 			say("[color=%s]%s sur %s : il revient à la vie avec 1 PV ![/color]" % [C_GOOD, head, t.name])
+		"cure":
+			if t == null or not t.is_hero or t.dead:
+				say("Choisissez un allié à soigner.")
+				return false
+			if GameData.dist(c.pos, t.pos) > max_range:
+				say("%s doit être au contact de %s pour %s." % [c.name, t.name, sp["name"]])
+				return false
+			var cured: Array = []
+			for cid in sp["cures"]:
+				if t.has_cond(cid):
+					t.conditions.erase(cid)
+					cured.append(GameData.CONDITIONS[cid]["name"].to_lower())
+			if cured.is_empty():
+				say("%s n'est ni empoisonné, ni paralysé, ni aveuglé." % t.name)
+				return false
+			say("[color=%s]%s sur %s : n'est plus %s ![/color]" % [C_GOOD, head, t.name, ", ".join(cured)])
 		"attack":
 			if not _valid_enemy_target(c, t, max_range):
 				return false
@@ -1130,7 +1337,7 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> b
 					t = _next_spell_target(c, max_range)
 					if t == null:
 						break
-				_spell_attack(c, t, head, dice_expr, dmg_bonus)
+				_spell_attack(c, t, head, dice_expr, dmg_bonus, sp)
 		"auto":
 			if not _valid_enemy_target(c, t, max_range):
 				return false
@@ -1147,45 +1354,26 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> b
 		"save":
 			if not _valid_enemy_target(c, t, max_range):
 				return false
-			var save_ab: String = sp["save"]
-			var sv := dice.d(20) + t.save_mod(save_ab)
-			var dmg := dice.roll(dice_expr, false, dmg_bonus)
-			var full: int = maxi(1, dmg["total"])
-			var label := "%s sur %s : JS %s %d contre DD %d" % [head, t.name, GameData.ABILITY_SHORT[save_ab], sv, c.spell_dc()]
-			if sv >= c.spell_dc():
-				if sp.get("half", false):
-					say("%s — [color=%s]réussi, moitié des dégâts[/color] : %d" % [label, C_MISS, full / 2])
-					if full / 2 > 0:
-						_damage(t, full / 2)
-				else:
-					say("%s — [color=%s]réussi, aucun effet[/color]" % [label, C_MISS])
-			else:
-				say("%s — [color=%s]raté ![/color] Dégâts %s = %d" % [label, C_DMG, dmg["text"], full])
-				_damage(t, full)
-		"area", "blast":
-			var radius: int = sp["radius"]
-			var center := c.pos
-			if kind == "blast":
-				if not _valid_enemy_target(c, t, max_range):
-					return false
-				center = t.pos
-			var victims: Array = []
-			for m in monsters():
-				if GameData.dist(center, m.pos) <= radius and dungeon.line_clear(center, m.pos):
-					victims.append(m)
-			if victims.is_empty():
-				say("Aucun ennemi à %d cases ou moins pour %s." % [radius, sp["name"]])
+			var why := spell_target_reason(sp, t)
+			if why != "":
+				say(why)
 				return false
-			var dmg := dice.roll(dice_expr, false, dmg_bonus)
-			var full: int = dmg["total"]
 			var save_ab: String = sp["save"]
-			say("%s : %s = %d dégâts (JS %s DD %d pour moitié)" % [head, dmg["text"], full, GameData.ABILITY_SHORT[save_ab], c.spell_dc()])
-			for m in victims:
-				var sv: int = dice.d(20) + m.save_mod(save_ab)
-				var taken := full if sv < c.spell_dc() else full / 2
-				say("  %s : JS %d — %d dégâts" % [m.name, sv, taken])
-				if taken > 0:
-					_damage(m, taken)
+			var cond: Dictionary = sp.get("cond", {})
+			if not sp.has("dice"):
+				# Sort sans dégâts : seulement l'état (Immobilisation...).
+				var svc := saving_throw(t, save_ab, c.spell_dc(), cond["id"])
+				var lab := "%s sur %s : %s contre DD %d" % [head, t.name, svc["text"], c.spell_dc()]
+				if svc["ok"]:
+					say("%s — [color=%s]réussi, aucun effet[/color]" % [lab, C_MISS])
+				else:
+					say("%s — [color=%s]raté : %s ![/color]" % [lab, C_GOOD, GameData.CONDITIONS[cond["id"]]["name"]])
+					_set_cond(t, cond, c.spell_dc(), save_ab, c)
+			else:
+				_save_spell_damage(c, t, sp, head, dice_expr, dmg_bonus)
+		"area", "blast":
+			if not _area_spell(c, t, sp, kind, head, dice_expr, dmg_bonus, max_range):
+				return false
 		_:
 			return false
 	c.slots -= cost
@@ -1199,9 +1387,81 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> b
 	return true
 
 
-## Jet d'attaque d'un sort (un rayon).
-func _spell_attack(c: Creature, t: Creature, head: String, dice_expr: String, dmg_bonus: int) -> void:
-	var r := _d20(c, false, _enemy_adjacent(c))
+## Sort à une cible qui inflige des dégâts : JS pour moitié (half) ou pour rien.
+func _save_spell_damage(c: Creature, t: Creature, sp: Dictionary, head: String, dice_expr: String, dmg_bonus: int) -> void:
+	var save_ab: String = sp["save"]
+	var svr := saving_throw(t, save_ab, c.spell_dc())
+	var dmg := dice.roll(dice_expr, false, dmg_bonus)
+	var full: int = maxi(1, dmg["total"])
+	var label := "%s sur %s : %s contre DD %d" % [head, t.name, svr["text"], c.spell_dc()]
+	if svr["ok"]:
+		if sp.get("half", false):
+			say("%s — [color=%s]réussi, moitié des dégâts[/color] : %d" % [label, C_MISS, full / 2])
+			if full / 2 > 0:
+				_damage(t, full / 2)
+		else:
+			say("%s — [color=%s]réussi, aucun effet[/color]" % [label, C_MISS])
+	else:
+		say("%s — [color=%s]raté ![/color] Dégâts %s = %d" % [label, C_DMG, dmg["text"], full])
+		_damage(t, full)
+
+
+## Sort de zone (autour du lanceur ou de la cible) : dégâts (moitié si JS réussi) et/ou état pour
+## ceux qui ratent. Retourne faux si le sort ne peut pas être lancé.
+func _area_spell(c: Creature, t: Creature, sp: Dictionary, kind: String, head: String, dice_expr: String, dmg_bonus: int, max_range: int) -> bool:
+	var radius: int = sp["radius"]
+	var center := c.pos
+	if kind == "blast":
+		if not _valid_enemy_target(c, t, max_range):
+			return false
+		center = t.pos
+	var victims: Array = []
+	for m in monsters():
+		if GameData.dist(center, m.pos) <= radius and dungeon.line_clear(center, m.pos):
+			victims.append(m)
+	if victims.is_empty():
+		say("Aucun ennemi à %d cases ou moins pour %s." % [radius, sp["name"]])
+		return false
+	var save_ab: String = sp["save"]
+	var dc := c.spell_dc()
+	var cond: Dictionary = sp.get("cond", {})
+	var cname: String = GameData.CONDITIONS[cond["id"]]["name"] if not cond.is_empty() else ""
+	var has_dmg := sp.has("dice")
+	var full := 0
+	if has_dmg:
+		var dmg := dice.roll(dice_expr, false, dmg_bonus)
+		full = dmg["total"]
+		say("%s : %s = %d dégâts (JS %s DD %d pour moitié)" % [head, dmg["text"], full, GameData.ABILITY_SHORT[save_ab], dc])
+	else:
+		say("%s : JS %s DD %d ou %s" % [head, GameData.ABILITY_SHORT[save_ab], dc, cname.to_lower()])
+	for m in victims:
+		# Sort sans dégâts : le seigneur du donjon résiste mieux à l'état (avantage).
+		var sv := saving_throw(m, save_ab, dc, "" if has_dmg or cond.is_empty() else cond["id"])
+		var line := "  %s : %s" % [m.name, sv["text"]]
+		if has_dmg:
+			var taken := full if not sv["ok"] else full / 2
+			line += " — %d dégâts" % taken
+			say(line)
+			if taken > 0:
+				_damage(m, taken)
+		else:
+			say(line + (" — résiste" if sv["ok"] else " — [color=%s]%s ![/color]" % [C_GOOD, cname]))
+		if not sv["ok"] and not cond.is_empty() and m.is_conscious():
+			var why := immunity(m, cond["id"])
+			if why != "":
+				say("  " + why)
+			else:
+				if has_dmg:
+					say("  [color=%s]%s : %s ![/color]" % [C_GOOD, m.name, cname])
+				_set_cond(m, cond, dc, save_ab, c)
+	return true
+
+
+## Jet d'attaque d'un sort (un rayon). sp.cond : état infligé à la cible touchée qui rate son JS.
+func _spell_attack(c: Creature, t: Creature, head: String, dice_expr: String, dmg_bonus: int, sp: Dictionary = {}) -> void:
+	var d := GameData.dist(c.pos, t.pos)
+	var cm := _cond_modifiers(c, t, d)
+	var r := _d20(c, cm["adv"], cm["dis"] or _enemy_adjacent(c))
 	var nat: int = r["nat"]
 	var to_hit := c.prof() + c.spell_mod()
 	var total := nat + to_hit
@@ -1213,6 +1473,9 @@ func _spell_attack(c: Creature, t: Creature, head: String, dice_expr: String, dm
 	var dmg := dice.roll(dice_expr, crit, dmg_bonus)
 	say(line + " — [color=%s]%s ![/color] Dégâts %s = %d" % [C_DMG, "CRITIQUE" if crit else "touché", dmg["text"], dmg["total"]])
 	_damage(t, maxi(1, dmg["total"]), crit)
+	var cond: Dictionary = sp.get("cond", {})
+	if not cond.is_empty() and t.is_conscious():
+		inflict(t, cond, c.spell_dc(), str(cond["save"]), c)
 
 
 ## Ennemi visible le plus proche à portée (rayons suivants quand la cible est tombée).
@@ -1246,6 +1509,7 @@ func _heal_roll(c: Creature, sp: Dictionary, dice_expr: String) -> Dictionary:
 func _revive(t: Creature, caster: Creature) -> void:
 	t.dead = false
 	t.hp = 1
+	t.conditions.clear()
 	t.stable = false
 	t.death_successes = 0
 	t.death_failures = 0
@@ -1302,6 +1566,9 @@ func _act_dodge(peer: int) -> bool:
 func _act_dash(bonus: bool, peer: int) -> bool:
 	var c := _turn_hero(peer)
 	if c == null:
+		return false
+	if c.has_cond("entrave"):
+		say("%s est entravé : foncer ne lui servirait à rien." % c.name)
 		return false
 	if bonus:
 		if c.cls != "roublard" or c.bonus_used:
@@ -1532,6 +1799,8 @@ func _ai_shot_range(ranged: Dictionary) -> int:
 
 ## Joue un monstre ; retourne vrai s'il a attaqué.
 func _ai_act(m: Creature) -> bool:
+	if m.traits.has("frightful") and not m.uses.has("fright"):
+		_frightful_presence(m)
 	var targets := conscious_heroes()
 	if targets.is_empty():
 		return false
@@ -1557,6 +1826,8 @@ func _ai_act(m: Creature) -> bool:
 			break
 		var occ := creature_at(nxt)
 		if occ != null and occ.team != m.team:
+			break
+		if _fear_blocks(m, nxt):
 			break
 		path.pop_front()
 		if occ != null:

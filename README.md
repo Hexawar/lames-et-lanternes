@@ -45,14 +45,31 @@ Règles maison pour la progression : les PX des monstres sont **doublés**, et c
 
 Simplifications : grille où les diagonales coûtent 1 case, pas d'attaque d'opportunité, on peut traverser la case d'un allié (échange de place). Les emplacements de sorts forment une **réserve unique** : un sort de niveau N coûte N emplacements (2 au niveau 1, 45 au niveau 20) et les sorts de niveau 6 à 9 ne se lancent qu'une fois chacun par repos. Les sorts de zone n'atteignent que les ennemis. Pas de souffle pour les dragons.
 
+### États
+
+| État | Effets |
+|---|---|
+| Empoisonné | Désavantage à ses attaques. |
+| Paralysé | Ne peut ni bouger ni agir (son tour est passé) ; rate d'office ses JS de Force et de Dextérité ; attaques contre lui avec l'avantage, et tout coup porté au contact est un critique. |
+| Effrayé | Désavantage à ses attaques ; ne peut pas se rapprocher de ce qui l'effraie. |
+| À terre | Désavantage à ses attaques ; attaques contre lui avec l'avantage au contact, le désavantage à distance. Se relève au début de son tour pour la moitié de son déplacement. |
+| Entravé | Ne peut pas se déplacer ; désavantage à ses attaques et à ses JS de Dextérité ; attaques contre lui avec l'avantage. |
+| Aveuglé | Désavantage à ses attaques ; attaques contre lui avec l'avantage. |
+
+- **Sources** : morsure du **loup** (JS FOR DD 11 ou à terre), griffes de la **goule** (JS CON DD 10 ou paralysé ; les elfes y sont insensibles), **Présence terrifiante** du dragon rouge adulte (JS SAG DD 19 ou effrayé), et les sorts Rayon empoisonné, Toile d'araignée, Immobilisation de personne / de monstre, Explosion solaire (aveugle).
+- **Durée** : la victime retente son jet de sauvegarde à la fin de chacun de ses tours (10 rounds au plus) ; tous les états prennent fin avec le combat. Le clerc les soigne avec **Restauration partielle** (empoisonné, paralysé, aveuglé).
+- **Jets de sauvegarde des héros** : maîtrise dans ceux de leur classe (guerrier FOR/CON, roublard DEX/INT, magicien INT/SAG, clerc SAG/CHA). Les halfelins ont l'avantage contre la peur, les nains contre le poison. Les seigneurs du donjon ont l'avantage contre les états.
+- **Insensibles** : les morts-vivants au poison ; les golems au poison, à la paralysie et à la peur.
+- Sur la carte, chaque état est une pastille colorée sur la figurine (V empoisonné, P paralysé, ! effrayé, T à terre, E entravé, A aveuglé) ; la fiche du groupe et la cible les détaillent (bulle d'aide).
+
 ### Progression jusqu'au niveau 20
 
 | Classe | Capacités | Sorts |
 |---|---|---|
 | Guerrier | Second souffle (1) · **Fougue** : une action de plus, une fois par repos (2 ; deux fois au 17) · Critique sur 19-20 (3), 18-20 (15) · 2 attaques (5), 3 (11), 4 (20) · Survivant : régénère sous la moitié de ses PV (18) | — |
 | Roublard | Attaque sournoise 1d6 à 10d6 · Ruse (2) · **Esquive instinctive** : moitié des dégâts d'une attaque par round (5) · Insaisissable : jamais d'avantage contre lui (18) · Coup de chance (20) | — |
-| Magicien | Sculpteur de sorts (2) · Évocation renforcée : + INT aux dégâts (10) · Arcanes supérieurs (11) · Maîtrise des sorts : Projectile magique et Rayon ardent gratuits (18) | Trait de feu, Projectile magique, Mains brûlantes (1) · Rayon ardent (3) · Boule de feu (5) · Flétrissement (7) · Cône de froid (9) · Désintégration (11) · Doigt de mort (13) · Explosion solaire (15) · Nuée de météores (17) |
-| Clerc | Disciple de la vie : soins renforcés (1) · **Renvoi des morts-vivants** (2) puis destruction (5) · Frappe divine 1d8 (8), 2d8 (14) · Miracles (11) · Guérison suprême : soins au maximum (17) | Flamme sacrée, Soins, Mot de guérison (1) · Prière de guérison (3, hors combat) · Esprits gardiens, **Retour à la vie**, Mot de guérison de groupe (5) · Soins de groupe, Colonne de flamme (9) · Guérison, Mise à mal (11) · Tempête de feu (13) · Explosion solaire (15) · Guérison de groupe (17) |
+| Magicien | Sculpteur de sorts (2) · Évocation renforcée : + INT aux dégâts (10) · Arcanes supérieurs (11) · Maîtrise des sorts : Projectile magique et Rayon ardent gratuits (18) | Trait de feu, Projectile magique, Rayon empoisonné, Mains brûlantes (1) · Rayon ardent, Toile d'araignée, Immobilisation de personne (3) · Boule de feu (5) · Flétrissement (7) · Cône de froid, Immobilisation de monstre (9) · Désintégration (11) · Doigt de mort (13) · Explosion solaire (15) · Nuée de météores (17) |
+| Clerc | Disciple de la vie : soins renforcés (1) · **Renvoi des morts-vivants** (2) puis destruction (5) · Frappe divine 1d8 (8), 2d8 (14) · Miracles (11) · Guérison suprême : soins au maximum (17) | Flamme sacrée, Soins, Mot de guérison (1) · Prière de guérison (3, hors combat), Immobilisation de personne, **Restauration partielle** (3) · Esprits gardiens, **Retour à la vie**, Mot de guérison de groupe (5) · Soins de groupe, Colonne de flamme (9) · Guérison, Mise à mal (11) · Tempête de feu (13) · Explosion solaire (15) · Guérison de groupe (17) |
 
 Les tours de magie gagnent un dé aux niveaux 5, 11 et 17. **Retour à la vie** ramène un héros mort pendant l'expédition (avec 1 PV). La fiche d'un héros, dans la guilde, liste ses capacités et le prochain palier à débloquer.
 
@@ -146,7 +163,7 @@ Pour refaire un son (ComfyUI lancé avec `--fp32-vae --disable-dynamic-vram`, n�
 ## Tests
 
 ```
-Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, sauvegarde, 3 × 40 parties simulées (une série par difficulté) + 24 à haut niveau
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, états, sauvegarde, 3 × 40 parties simulées (une série par difficulté) + 24 à haut niveau
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/diag.gd -- 3 4 # journal d'une partie (graine, nb de héros)
 ```

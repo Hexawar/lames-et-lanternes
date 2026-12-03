@@ -47,6 +47,14 @@ static func _can_cast(c: Creature, sp_id: String) -> bool:
 	return not c.bonus_used if is_bonus else not c.action_used
 
 
+## Un sort qui n'inflige qu'un état vaut-il la peine sur cette cible ?
+static func _control_worth_it(s: GameState, sp: Dictionary, t: Creature) -> bool:
+	var cond: Dictionary = sp.get("cond", {})
+	if cond.is_empty() or t.has_cond(cond["id"]) or s.spell_target_reason(sp, t) != "":
+		return false
+	return t.boss or t.hp >= 25
+
+
 static func _dead_hero(s: GameState) -> Creature:
 	for h in s.heroes():
 		if h.dead:
@@ -64,6 +72,11 @@ static func _combat_action(s: GameState) -> Dictionary:
 	var dead := _dead_hero(s)
 	if dead != null and c.spells().has("retour_a_la_vie") and _can_cast(c, "retour_a_la_vie"):
 		return {"type": "spell", "spell": "retour_a_la_vie", "target": dead.id, "actor": c.id}
+	# 0 bis. Délivrer un allié paralysé, empoisonné ou aveuglé à portée de main
+	if c.spells().has("restauration_partielle") and _can_cast(c, "restauration_partielle"):
+		for h in s.living_heroes():
+			if GameData.dist(c.pos, h.pos) <= 1 and (h.has_cond("paralyse") or h.has_cond("aveugle") or h.has_cond("empoisonne")):
+				return {"type": "spell", "spell": "restauration_partielle", "target": h.id, "actor": c.id}
 	# 1. Soigner un allié en danger (soin de groupe si plusieurs sont blessés)
 	if hurt != null and hurt.hp <= hurt.max_hp / 3:
 		var spells := c.spells()
@@ -94,7 +107,10 @@ static func _combat_action(s: GameState) -> Dictionary:
 		for sp_id in spells:
 			var sp: Dictionary = GameData.SPELLS[sp_id]
 			var kind: String = sp["kind"]
-			if kind in ["heal", "heal_all", "revive"] or not _can_cast(c, sp_id):
+			if kind in ["heal", "heal_all", "revive", "cure"] or not _can_cast(c, sp_id):
+				continue
+			# Sorts sans dégâts (Immobilisation, Toile) : seulement sur une cible coriace et sensible.
+			if not sp.has("dice") and not _control_worth_it(s, sp, t):
 				continue
 			var cost := c.spell_cost(sp_id)
 			if c.cls == "clerc" and cost > 0 and c.slots - cost < 3:
