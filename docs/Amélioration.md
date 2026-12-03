@@ -45,7 +45,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 
 | N° | Amélioration | Priorité | Statut | Notes |
 |---|---|---|---|---|
-| F1 | **Animations** : déplacement fluide des figurines, chiffres de dégâts, éclair au critique | 1 | ⬜ À faire | Gros gain de lisibilité |
+| F1 | **Animations** : déplacement fluide des figurines, chiffres de dégâts, éclair au critique | 1 | 🔨 Fait | Branche `animations` : figurines et caméra qui glissent, chiffres de dégâts / soins / ratés, éclair et secousse au critique |
 | F2 | **Tutoriel** pour la première expédition | 2 | ⬜ À faire | |
 | F3 | **Jeu à la souris seule** amélioré | 2 | ⬜ À faire | |
 | F4 | **Manette** | 3 | ⬜ À faire | |

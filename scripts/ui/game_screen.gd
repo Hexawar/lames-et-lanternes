@@ -145,6 +145,7 @@ func _ready() -> void:
 	_last_floor = Session.state.floor_num
 	Session.state_changed.connect(_refresh)
 	Session.log_added.connect(_on_log)
+	Session.fx_played.connect(map_view.play_fx)
 	for line in Session.state.log_lines.slice(-60):
 		log_box.append_text(_fmt_log(str(line)) + "\n")
 	_refresh()
@@ -200,6 +201,9 @@ func _process(delta: float) -> void:
 		return
 	if s.is_ai_turn():
 		walk_path.clear()
+		# On laisse le monstre précédent finir de se déplacer avant de faire jouer le suivant.
+		if map_view.is_moving():
+			return
 		_ai_timer += delta
 		if _ai_timer >= AI_DELAY:
 			_ai_timer = 0.0

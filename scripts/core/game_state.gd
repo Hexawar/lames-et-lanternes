@@ -54,6 +54,9 @@ var settled: bool = false
 var difficulty: String = "normal"
 ## Bruitages déclenchés depuis le dernier passage de la session (non sauvegardé ; la session les joue puis vide la liste).
 var sounds: Array = []
+## Effets visuels depuis le dernier passage de la session (non sauvegardés) :
+## {t: "hit" | "heal" | "miss" | "path", id, pos, amount, crit, hero, cells}.
+var fx: Array = []
 
 
 # ---------------------------------------------------------------- mise en place
@@ -231,6 +234,12 @@ func _spawn_encounter(cells: Array, budget: int) -> Array:
 
 
 # ---------------------------------------------------------------- requêtes
+
+func _fx(e: Dictionary) -> void:
+	fx.append(e)
+	if fx.size() > 300:   # parties sans affichage (tests) : on ne garde que les derniers
+		fx = fx.slice(-150)
+
 
 func sfx(id: String) -> void:
 	if not sounds.has(id):
@@ -764,6 +773,7 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 		if atk["range"] <= 1:
 			sfx("rate")
 		say(line + " — [color=%s]raté%s[/color]" % [C_MISS, " (échec critique)" if nat == 1 else ""])
+		_fx({"t": "miss", "id": tgt.id, "pos": tgt.pos})
 		return true
 	sfx("critique" if crit else "touche")
 	var dmg := dice.roll(atk["dice"], crit, int(atk["dmg_mod"]))
@@ -801,6 +811,7 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 
 
 func _damage(t: Creature, amount: int, crit: bool = false) -> void:
+	_fx({"t": "hit", "id": t.id, "pos": t.pos, "amount": amount, "crit": crit, "hero": t.is_hero})
 	if t.is_hero:
 		if t.is_down():
 			t.stable = false
@@ -1172,6 +1183,7 @@ func _frightful_presence(m: Creature) -> void:
 
 func _heal(t: Creature, amount: int, prefix: String) -> void:
 	var was_down := t.is_down()
+	_fx({"t": "heal", "id": t.id, "pos": t.pos, "amount": amount})
 	t.hp = mini(t.max_hp, maxi(t.hp, 0) + amount)
 	if was_down:
 		t.stable = false
@@ -1712,6 +1724,7 @@ func _spell_attack(c: Creature, t: Creature, head: String, dice_expr: String, dm
 	var line := "%s sur %s : %s%s = %d contre CA %d" % [head, t.name, r["text"], GameData.signed(to_hit), total, t.ac()]
 	if nat == 1 or (not crit and total < t.ac()):
 		say(line + " — [color=%s]raté[/color]" % C_MISS)
+		_fx({"t": "miss", "id": t.id, "pos": t.pos})
 		return
 	var dmg := dice.roll(dice_expr, crit, dmg_bonus)
 	say(line + " — [color=%s]%s ![/color] Dégâts %s = %d" % [C_DMG, "CRITIQUE" if crit else "touché", dmg["text"], dmg["total"]])
@@ -2082,6 +2095,7 @@ func _ai_act(m: Creature) -> bool:
 	var path := find_path(m.pos, best.pos, false, false, m.team)
 	if path.is_empty():
 		path = find_path(m.pos, best.pos, true)
+	var steps: Array = []
 	while m.moves_left > 0 and not path.is_empty():
 		var nxt: Vector2i = path[0]
 		if nxt == best.pos:
@@ -2099,9 +2113,12 @@ func _ai_act(m: Creature) -> bool:
 		if occ != null:
 			occ.pos = m.pos
 		m.pos = nxt
+		steps.append(nxt)
 		m.moves_left -= 1
 		if GameData.dist(m.pos, best.pos) <= 1:
 			break
+	if not steps.is_empty():
+		_fx({"t": "path", "id": m.id, "cells": steps})
 	# Ne pas finir son déplacement sur la case d'un allié : c'est déjà garanti par l'échange.
 	var d2 := GameData.dist(m.pos, best.pos)
 	if d2 <= 1 and not melee.is_empty():
