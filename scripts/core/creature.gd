@@ -148,6 +148,10 @@ func prof() -> int:
 
 
 func ac() -> int:
+	return _base_ac() - (2 if has_cond("ralenti") else 0)
+
+
+func _base_ac() -> int:
 	if not is_hero:
 		return base_ac + ac_bonus
 	var dexm := mod("dex")
@@ -185,6 +189,8 @@ func is_down() -> bool:
 
 
 func num_attacks() -> int:
+	if has_cond("ralenti"):
+		return 1
 	if not is_hero:
 		return maxi(1, multiattack)
 	if cls == "guerrier":
@@ -214,6 +220,14 @@ func save_mod(ab: String) -> int:
 
 func has_cond(cond_id: String) -> bool:
 	return conditions.has(cond_id)
+
+
+## Paralysé, endormi ou étourdi : ne peut ni bouger ni agir.
+func is_incapacitated() -> bool:
+	for cid in GameData.COND_INCAPACITATED:
+		if conditions.has(cid):
+			return true
+	return false
 
 
 func is_undead() -> bool:

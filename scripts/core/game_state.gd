@@ -539,7 +539,10 @@ func _reset_turn(c: Creature) -> void:
 	c.disengaged = false
 	c.reckless = false
 	c.reaction_used = false
-	if c.has_cond("entrave") or c.has_cond("paralyse"):
+	if c.has_cond("ralenti"):
+		c.moves_left = maxi(1, c.speed / 2)
+		c.reaction_used = true   # ralenti : pas de réaction
+	if c.has_cond("entrave") or c.is_incapacitated():
 		c.moves_left = 0
 
 
@@ -587,9 +590,20 @@ func _next_turn() -> void:
 			c.turned_rounds -= 1
 			say("[color=%s]%s fuit, terrifié par la puissance divine.[/color]" % [C_MISS, c.name])
 			continue
-		if c.has_cond("paralyse"):
-			say("[color=%s]%s est paralysé et ne peut pas agir.[/color]" % [C_BAD if c.is_hero else C_MISS, c.name])
+		if c.is_incapacitated():
+			say("[color=%s]%s est %s et ne peut pas agir.[/color]" % [C_BAD if c.is_hero else C_MISS, c.name, _incapacity_name(c)])
 			_end_of_turn(c)
+			continue
+		if c.has_cond("a_terre") and c.conditions["a_terre"].get("skip", false):
+			c.conditions["a_terre"].erase("skip")
+			say("[color=%s]%s obéit à l'injonction : il reste face contre terre et perd son tour.[/color]" % [C_BAD if c.is_hero else C_MISS, c.name])
+			_end_of_turn(c)
+			continue
+		if is_fleeing(c):
+			_flee(c, fear_source(c))
+			_end_of_turn(c)
+			if _check_combat_end():
+				return
 			continue
 		_start_of_turn(c)
 		_announce_turn(c)
@@ -759,8 +773,8 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 	var total := nat + to_hit
 	var crit := nat >= att.crit_min() or (tgt.is_down() and d <= 1)
 	var hit := nat != 1 and (crit or total >= tgt.ac())
-	# Cible paralysée : tout coup porté au contact est un critique.
-	if hit and tgt.has_cond("paralyse") and d <= 1:
+	# Cible paralysée ou endormie : tout coup porté au contact est un critique.
+	if hit and d <= 1 and GameData.COND_MELEE_CRIT.any(func(cid): return tgt.has_cond(cid)):
 		crit = true
 	if atk["range"] > 1:
 		sfx("fleche")
@@ -842,6 +856,9 @@ func _damage(t: Creature, amount: int, crit: bool = false) -> void:
 		t.hp -= amount
 		if t.hp <= 0:
 			_kill_monster(t)
+	if t.is_conscious() and t.has_cond("endormi"):
+		t.conditions.erase("endormi")
+		say("[color=%s]%s se réveille ![/color]" % [C_BAD if not t.is_hero else C_GOOD, t.name])
 
 
 # ---------------------------------------------------------------- capacités de classe
@@ -991,7 +1008,7 @@ func threatening(c: Creature, from: Vector2i) -> Array:
 			continue
 		if not e.is_hero and (not e.awake or e.turned_rounds > 0):
 			continue
-		if e.has_cond("paralyse") or GameData.dist(e.pos, from) > 1 or _melee_attack(e).is_empty():
+		if e.is_incapacitated() or e.has_cond("ralenti") or is_fleeing(e) or GameData.dist(e.pos, from) > 1 or _melee_attack(e).is_empty():
 			continue
 		out.append(e)
 	return out
@@ -1011,7 +1028,7 @@ func _provoke(c: Creature, from: Vector2i, to: Vector2i) -> bool:
 		e.reaction_used = true
 		say("[color=%s]%s quitte le contact de %s : attaque d'opportunité ![/color]" % [C_FIGHT, c.name, e.name])
 		_perform_attack(e, c, _melee_attack(e), true)
-	if c.dead or not c.is_conscious() or c.has_cond("paralyse") or c.has_cond("entrave") or c.has_cond("a_terre"):
+	if c.dead or not c.is_conscious() or c.is_incapacitated() or c.has_cond("entrave") or c.has_cond("a_terre"):
 		c.moves_left = 0
 		return false
 	return true
@@ -1027,8 +1044,10 @@ func immunity(t: Creature, cond_id: String) -> String:
 			return "%s est protégé de la peur par l'aura de courage de %s." % [t.name, pal.name]
 	if t.is_undead() and cond_id == "empoisonne":
 		return "%s, mort-vivant, est insensible au poison." % t.name
-	if t.traits.has("construct") and cond_id in ["empoisonne", "paralyse", "effraye"]:
+	if t.traits.has("construct") and cond_id in ["empoisonne", "paralyse", "effraye", "endormi"]:
 		return "%s, créature artificielle, est insensible à cet effet." % t.name
+	if t.is_undead() and cond_id == "endormi":
+		return "%s, mort-vivant, ne dort jamais." % t.name
 	return ""
 
 
@@ -1041,6 +1060,8 @@ func spell_target_reason(sp: Dictionary, t: Creature) -> String:
 		"not_undead":
 			if t.is_undead():
 				return "%s est sans effet sur les morts-vivants." % sp["name"]
+	if sp.has("max_hp") and t.hp > int(sp["max_hp"]):
+		return "%s est sans effet sur une créature qui a plus de %d PV : %s en a %d." % [sp["name"], int(sp["max_hp"]), t.name, t.hp]
 	var cond: Dictionary = sp.get("cond", {})
 	if not cond.is_empty() and not sp.has("dice"):
 		return immunity(t, cond["id"])
@@ -1051,8 +1072,8 @@ func spell_target_reason(sp: Dictionary, t: Creature) -> String:
 ## (seigneurs du donjon avec l'avantage ; halfelins contre la peur, nains contre le poison).
 func saving_throw(t: Creature, ab: String, dc: int, cond_id: String = "") -> Dictionary:
 	var short: String = GameData.ABILITY_SHORT[ab]
-	if t.has_cond("paralyse") and (ab == "str" or ab == "dex"):
-		return {"total": 0, "text": "JS %s raté d'office (paralysé)" % short, "ok": false}
+	if t.is_incapacitated() and (ab == "str" or ab == "dex"):
+		return {"total": 0, "text": "JS %s raté d'office (%s)" % [short, _incapacity_name(t)], "ok": false}
 	var adv := false
 	var dis := t.has_cond("entrave") and ab == "dex"
 	if cond_id != "":
@@ -1061,6 +1082,8 @@ func saving_throw(t: Creature, ab: String, dc: int, cond_id: String = "") -> Dic
 		adv = true   # rage (Force), sens du danger (Dextérité)
 	var r := _d20(t, adv, dis)
 	var total: int = int(r["nat"]) + t.save_mod(ab)
+	if t.has_cond("ralenti") and ab == "dex":
+		total -= 2
 	# Aura de protection du paladin.
 	var pal := _paladin_aura(t, 6) if t.is_hero else null
 	if pal != null:
@@ -1104,6 +1127,9 @@ func _set_cond(t: Creature, cond: Dictionary, dc: int, save_ab: String, src: Cre
 		"rounds": rounds, "save": cond.get("save", save_ab), "dc": dc,
 		"src": src.id if src != null else -1, "repeat": cond.get("repeat", false),
 	}
+	for flag in ["flee", "skip"]:
+		if cond.get(flag, false):
+			t.conditions[cid][flag] = true
 
 
 ## Fin du tour de c : nouveau JS contre ses états « repeat », puis décompte des durées.
@@ -1136,7 +1162,7 @@ func _cond_modifiers(att: Creature, tgt: Creature, d: int) -> Dictionary:
 	for cid in GameData.COND_ATTACK_DIS:
 		if att.has_cond(cid):
 			dis = true
-	if tgt.has_cond("paralyse") or tgt.has_cond("entrave") or tgt.has_cond("aveugle"):
+	if tgt.is_incapacitated() or tgt.has_cond("entrave") or tgt.has_cond("aveugle"):
 		adv = true
 	if tgt.has_cond("a_terre"):
 		if d <= 1:
@@ -1158,6 +1184,86 @@ func fear_source(c: Creature) -> Creature:
 func _fear_blocks(c: Creature, dest: Vector2i) -> bool:
 	var src := fear_source(c)
 	return src != null and GameData.dist(dest, src.pos) < GameData.dist(c.pos, src.pos)
+
+
+## Vrai si c fuit au lieu d'agir : renvoyé par le clerc, ou effrayé par Terreur (tant que ce qui
+## l'effraie est en vie).
+func is_fleeing(c: Creature) -> bool:
+	if c.turned_rounds > 0:
+		return true
+	return c.has_cond("effraye") and c.conditions["effraye"].get("flee", false) and fear_source(c) != null
+
+
+## Nom de l'état qui empêche c d'agir (« paralysé », « endormi », « étourdi »).
+func _incapacity_name(c: Creature) -> String:
+	for cid in GameData.COND_INCAPACITATED:
+		if c.has_cond(cid):
+			return GameData.CONDITIONS[cid]["name"].to_lower()
+	return ""
+
+
+## Tour d'une créature effrayée par Terreur : elle s'éloigne le plus possible de src, case par
+## case, en subissant les attaques d'opportunité de ceux qu'elle quitte.
+func _flee(c: Creature, src: Creature) -> void:
+	say("[color=%s]%s fuit, terrifié par %s.[/color]" % [C_BAD if c.is_hero else C_MISS, c.name, src.name])
+	var steps: Array = []
+	while c.moves_left > 0 and c.is_conscious():
+		var best := Vector2i.ZERO
+		var best_d := GameData.dist(c.pos, src.pos)
+		for d in DIRS:
+			var p: Vector2i = c.pos + d
+			if not can_step(c.pos, d) or creature_at(p) != null:
+				continue
+			var dd := GameData.dist(p, src.pos)
+			if dd > best_d:
+				best = d
+				best_d = dd
+		if best == Vector2i.ZERO:
+			break
+		if not _provoke(c, c.pos, c.pos + best):
+			break
+		c.pos += best
+		c.moves_left -= 1
+		steps.append(c.pos)
+	if not steps.is_empty():
+		_fx({"t": "path", "id": c.id, "cells": steps})
+
+
+## Ennemis que Sommeil pourrait endormir autour de center, du plus faible au plus fort (PV restants).
+func sleep_candidates(center: Vector2i, radius: int) -> Array:
+	var out: Array = []
+	for m in monsters():
+		if GameData.dist(center, m.pos) <= radius and dungeon.line_clear(center, m.pos) \
+				and not m.has_cond("endormi") and immunity(m, "endormi") == "":
+			out.append(m)
+	out.sort_custom(func(a, b): return a.hp < b.hp)
+	return out
+
+
+## Sommeil : réserve de PV tirée aux dés ; les ennemis autour de la cible s'endorment du plus
+## faible au plus fort tant que leurs PV ne la dépassent pas. Faux si le sort ne peut pas être lancé.
+func _sleep_spell(c: Creature, t: Creature, sp: Dictionary, head: String, dice_expr: String, max_range: int) -> bool:
+	if not _valid_enemy_target(c, t, max_range):
+		return false
+	var radius: int = sp["radius"]
+	var cands := sleep_candidates(t.pos, radius)
+	if cands.is_empty():
+		say("Aucun ennemi à %d cases de %s ne peut être endormi (morts-vivants, créatures artificielles et dormeurs ne comptent pas)." % [radius, t.name])
+		return false
+	var roll := dice.roll(dice_expr)
+	var pool: int = roll["total"]
+	say("%s autour de %s : %s = %d PV endormis au plus." % [head, t.name, roll["text"], pool])
+	var asleep := 0
+	for m in cands:
+		if m.hp > pool:
+			break
+		pool -= m.hp
+		_set_cond(m, sp["cond"], 0, "", c)
+		asleep += 1
+		say("  [color=%s]%s (%d PV) s'endort ![/color]" % [C_GOOD, m.name, m.hp])
+	if asleep == 0:
+		say("  [color=%s]Sans effet : %s a trop de PV (%d).[/color]" % [C_MISS, cands[0].name, cands[0].hp])
+	return true
 
 
 ## Noms des états d'un groupe de créatures (« paralysé, à terre »).
@@ -1392,7 +1498,7 @@ func _act_move(dir: Vector2i, peer: int) -> bool:
 		return false
 	if not _provoke(c, c.pos, dest):
 		# Arrêté net par une attaque d'opportunité : inconscient ou paralysé, son tour s'achève.
-		if not game_over and (not c.is_conscious() or c.has_cond("paralyse")):
+		if not game_over and (not c.is_conscious() or c.is_incapacitated()):
 			_next_turn()
 		return true
 	c.moves_left -= 1
@@ -1607,7 +1713,11 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> b
 				return false
 			var save_ab: String = sp["save"]
 			var cond: Dictionary = sp.get("cond", {})
-			if not sp.has("dice"):
+			if not sp.has("dice") and sp.get("no_save", false):
+				# Sans jet de sauvegarde (Mot de pouvoir étourdissant).
+				say("%s sur %s — [color=%s]%s ![/color]" % [head, t.name, C_GOOD, GameData.CONDITIONS[cond["id"]]["name"]])
+				_set_cond(t, cond, c.spell_dc(), save_ab, c)
+			elif not sp.has("dice"):
 				# Sort sans dégâts : seulement l'état (Immobilisation...).
 				var svc := saving_throw(t, save_ab, c.spell_dc(), cond["id"])
 				var lab := "%s sur %s : %s contre DD %d" % [head, t.name, svc["text"], c.spell_dc()]
@@ -1620,6 +1730,9 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> b
 				_save_spell_damage(c, t, sp, head, dice_expr, dmg_bonus)
 		"area", "blast":
 			if not _area_spell(c, t, sp, kind, head, dice_expr, dmg_bonus, max_range):
+				return false
+		"sleep":
+			if not _sleep_spell(c, t, sp, head, dice_expr, max_range):
 				return false
 		"mark":
 			if not _valid_enemy_target(c, t, max_range):
@@ -1677,6 +1790,9 @@ func _area_spell(c: Creature, t: Creature, sp: Dictionary, kind: String, head: S
 	if victims.is_empty():
 		say("Aucun ennemi à %d cases ou moins pour %s." % [radius, sp["name"]])
 		return false
+	if sp.has("max_targets") and victims.size() > int(sp["max_targets"]):
+		victims.sort_custom(func(a, b): return GameData.dist(center, a.pos) < GameData.dist(center, b.pos))
+		victims = victims.slice(0, int(sp["max_targets"]))
 	var save_ab: String = sp["save"]
 	var dc := c.spell_dc()
 	var cond: Dictionary = sp.get("cond", {})
@@ -2106,7 +2222,7 @@ func _ai_act(m: Creature) -> bool:
 		if _fear_blocks(m, nxt):
 			break
 		if not _provoke(m, m.pos, nxt):
-			if m.dead or m.has_cond("paralyse"):
+			if m.dead or m.is_incapacitated():
 				return true
 			break
 		path.pop_front()

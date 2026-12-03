@@ -116,9 +116,9 @@ const CLASSES := {
 		"weapon_prof": ["dague", "baton", "arbalete"],
 		"unarmored": 13,
 		"saves": ["int", "wis"],
-		"spell_ability": "int", "spells": ["trait_de_feu", "projectile_magique", "rayon_empoisonne", "mains_brulantes", "rayon_ardent",
-			"toile_d_araignee", "immobilisation_de_personne", "boule_de_feu", "fletrissement", "cone_de_froid",
-			"immobilisation_de_monstre", "desintegration", "doigt_de_mort", "explosion_solaire", "nuee_de_meteores"],
+		"spell_ability": "int", "spells": ["trait_de_feu", "projectile_magique", "rayon_empoisonne", "mains_brulantes", "sommeil", "rayon_ardent",
+			"toile_d_araignee", "immobilisation_de_personne", "terreur", "lenteur", "boule_de_feu", "fletrissement", "cone_de_froid",
+			"immobilisation_de_monstre", "desintegration", "doigt_de_mort", "mot_de_pouvoir_etourdissant", "explosion_solaire", "nuee_de_meteores"],
 		"features": {
 			1: "Sorts basés sur l'Intelligence ; tours de magie illimités. Armure du mage : sans armure, CA 13 + DEX.",
 			2: "Sculpteur de sorts : ses sorts de zone épargnent ses alliés.",
@@ -136,7 +136,7 @@ const CLASSES := {
 		"weapon_prof": ["simple"],
 		"unarmored": 10,
 		"saves": ["wis", "cha"],
-		"spell_ability": "wis", "spells": ["flamme_sacree", "soins", "mot_de_guerison", "priere_de_guerison",
+		"spell_ability": "wis", "spells": ["flamme_sacree", "injonction", "soins", "mot_de_guerison", "priere_de_guerison",
 			"immobilisation_de_personne", "restauration_partielle", "esprits_gardiens",
 			"retour_a_la_vie", "mot_de_guerison_de_groupe", "soins_de_groupe", "colonne_de_flamme", "guerison", "mise_a_mal",
 			"tempete_de_feu", "explosion_solaire", "guerison_de_groupe"],
@@ -274,17 +274,39 @@ const CONDITIONS := {
 		"name": "Aveuglé", "icon": "A", "color": "#f0f0f0",
 		"desc": "Désavantage à ses jets d'attaque. Les attaques contre lui ont l'avantage.",
 	},
+	"endormi": {
+		"name": "Endormi", "icon": "Z", "color": "#8fb8ff",
+		"desc": "Inconscient : ne peut ni bouger ni agir. Rate d'office ses jets de sauvegarde de Force et de Dextérité. Les attaques contre lui ont l'avantage ; au contact, chaque coup qui touche est un critique. Se réveille s'il subit des dégâts.",
+	},
+	"etourdi": {
+		"name": "Étourdi", "icon": "S", "color": "#ff9ad0",
+		"desc": "Ne peut ni bouger ni agir. Rate d'office ses jets de sauvegarde de Force et de Dextérité. Les attaques contre lui ont l'avantage.",
+	},
+	"ralenti": {
+		"name": "Ralenti", "icon": "R", "color": "#7fd6d6",
+		"desc": "Déplacement divisé par deux, -2 à la CA et aux jets de sauvegarde de Dextérité, pas de réaction, une seule attaque par tour.",
+	},
 }
 ## États qui donnent le désavantage aux attaques de la créature qui les subit.
 const COND_ATTACK_DIS := ["empoisonne", "effraye", "a_terre", "entrave", "aveugle"]
+## États qui empêchent de bouger et d'agir (tour passé, JS de Force et de Dextérité ratés d'office,
+## attaques contre la créature avec l'avantage).
+const COND_INCAPACITATED := ["paralyse", "endormi", "etourdi"]
+## États qui rendent critique tout coup porté au contact.
+const COND_MELEE_CRIT := ["paralyse", "endormi"]
 
 ## kind : attack (jet d'attaque de sort, « rays » rayons), auto (touche toujours), save (jet de
 ##        sauvegarde, une cible), area (zone autour du lanceur), blast (zone autour de la cible),
-##        heal (soin d'un allié), heal_all (soin des alliés à portée), revive (relève un héros mort),
-##        cure (met fin aux états « cures » d'un allié).
+##        sleep (endort les ennemis autour de la cible, des plus faibles aux plus forts, dans la
+##        limite d'une réserve de PV « dice »), heal (soin d'un allié), heal_all (soin des alliés à
+##        portée), revive (relève un héros mort), cure (met fin aux états « cures » d'un allié).
 ## cond : état infligé si la cible rate son JS (ou est touchée, pour « attack ») :
-##        id, save (JS pour s'en libérer à la fin de chacun de ses tours si repeat), rounds (durée max).
-## only : cibles permises (humanoid, not_undead). Sans « dice », le sort n'inflige pas de dégâts.
+##        id, save (JS pour s'en libérer à la fin de chacun de ses tours si repeat), rounds (durée max),
+##        flee (effrayé : fuit au lieu d'agir), skip (à terre : perd son prochain tour).
+## only : cibles permises (humanoid, not_undead, no_charm : ni mort-vivant ni créature artificielle).
+## no_save : l'état s'applique sans JS initial. max_hp : sans effet sur une cible qui a plus de PV.
+## max_targets : nombre maximal de cibles d'une zone (les plus proches du centre).
+## Sans « dice », le sort n'inflige pas de dégâts.
 ## cost : niveau du sort = emplacements consommés (0 = tour de magie, dont les dés augmentent aux
 ## niveaux 5, 11 et 17). learn : niveau du personnage pour l'apprendre. range/radius en cases.
 ## Les sorts de zone ne touchent que les ennemis (Sculpteur de sorts, simplification).
@@ -306,6 +328,11 @@ const SPELLS := {
 		"name": "Mains brûlantes", "kind": "area", "cost": 1, "learn": 1, "range": 0, "radius": 2, "save": "dex", "dice": "3d6",
 		"desc": "Ennemis à 2 cases ou moins : JS de Dextérité, 3d6 dégâts de feu (moitié si réussi).",
 	},
+	"sommeil": {
+		"name": "Sommeil", "kind": "sleep", "cost": 1, "learn": 1, "range": 18, "radius": 2, "dice": "5d8",
+		"cond": {"id": "endormi", "rounds": 10},
+		"desc": "Sans jet de sauvegarde : lancez 5d8. Les ennemis à 2 cases de la cible s'endorment, du plus faible (PV restants) au plus fort, tant que leurs PV ne dépassent pas ce total, qui diminue d'autant à chacun. Ils dorment 10 rounds ou jusqu'à ce qu'ils subissent des dégâts. Sans effet sur les morts-vivants et les créatures artificielles.",
+	},
 	"rayon_ardent": {
 		"name": "Rayon ardent", "kind": "attack", "cost": 2, "learn": 3, "range": 24, "rays": 3, "dice": "2d6",
 		"desc": "Trois rayons de feu : une attaque de sort chacun, 2d6 dégâts de feu.",
@@ -324,6 +351,16 @@ const SPELLS := {
 		"name": "Immobilisation de monstre", "kind": "save", "cost": 5, "learn": 9, "range": 18, "save": "wis", "only": "not_undead",
 		"cond": {"id": "paralyse", "save": "wis", "rounds": 10, "repeat": true},
 		"desc": "Un monstre qui n'est pas un mort-vivant : JS de Sagesse ou paralysé. Nouveau JS à la fin de chacun de ses tours, 10 rounds au plus.",
+	},
+	"terreur": {
+		"name": "Terreur", "kind": "area", "cost": 3, "learn": 5, "range": 0, "radius": 3, "save": "wis",
+		"cond": {"id": "effraye", "save": "wis", "rounds": 10, "repeat": true, "flee": true},
+		"desc": "Ennemis à 3 cases ou moins : JS de Sagesse ou effrayés par le lanceur. Ils fuient au lieu d'agir, et retentent le JS à la fin de chacun de leurs tours (10 rounds au plus).",
+	},
+	"lenteur": {
+		"name": "Lenteur", "kind": "blast", "cost": 3, "learn": 5, "range": 24, "radius": 2, "save": "wis", "max_targets": 6,
+		"cond": {"id": "ralenti", "save": "wis", "rounds": 10, "repeat": true},
+		"desc": "Jusqu'à 6 ennemis à 2 cases de la cible : JS de Sagesse ou ralentis (déplacement divisé par deux, -2 à la CA et aux JS de Dextérité, pas de réaction, une seule attaque par tour). Nouveau JS à la fin de chacun de leurs tours, 10 rounds au plus.",
 	},
 	"boule_de_feu": {
 		"name": "Boule de feu", "kind": "blast", "cost": 3, "learn": 5, "range": 30, "radius": 2, "save": "dex", "dice": "8d6",
@@ -345,6 +382,12 @@ const SPELLS := {
 		"name": "Doigt de mort", "kind": "save", "cost": 7, "learn": 13, "range": 12, "save": "con", "dice": "7d8+30", "half": true,
 		"desc": "JS de Constitution : 7d8+30 dégâts nécrotiques (moitié si réussi).",
 	},
+	"mot_de_pouvoir_etourdissant": {
+		"name": "Mot de pouvoir étourdissant", "kind": "save", "cost": 8, "learn": 15, "range": 12, "save": "con",
+		"no_save": true, "max_hp": 150,
+		"cond": {"id": "etourdi", "save": "con", "rounds": 10, "repeat": true},
+		"desc": "Sans jet de sauvegarde : un ennemi qui a 150 PV ou moins est étourdi. Il retente un JS de Constitution à la fin de chacun de ses tours pour s'en libérer (10 rounds au plus).",
+	},
 	"explosion_solaire": {
 		"name": "Explosion solaire", "kind": "blast", "cost": 8, "learn": 15, "range": 30, "radius": 3, "save": "con", "dice": "12d6",
 		"cond": {"id": "aveugle", "save": "con", "rounds": 10, "repeat": true},
@@ -357,6 +400,11 @@ const SPELLS := {
 	"flamme_sacree": {
 		"name": "Flamme sacrée", "kind": "save", "cost": 0, "learn": 1, "range": 12, "save": "dex", "dice": "1d8",
 		"desc": "Tour de magie. JS de Dextérité ou 1d8 dégâts radiants (+1d8 aux niveaux 5, 11 et 17).",
+	},
+	"injonction": {
+		"name": "Injonction", "kind": "save", "cost": 1, "learn": 1, "range": 12, "save": "wis", "only": "not_undead",
+		"cond": {"id": "a_terre", "rounds": 0, "skip": true},
+		"desc": "« Rampe ! » : un ennemi qui n'est pas un mort-vivant fait un JS de Sagesse ou se jette à terre et perd son prochain tour.",
 	},
 	"soins": {
 		"name": "Soins", "kind": "heal", "cost": 1, "learn": 1, "range": 1, "dice": "1d8",
