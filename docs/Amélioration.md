@@ -21,9 +21,9 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 
 | N° | Amélioration | Priorité | Statut | Notes |
 |---|---|---|---|---|
-| C1 | **États** (empoisonné, paralysé, effrayé, à terre, entravé…) appliqués par les sorts et les monstres (araignée qui empoisonne, goule qui paralyse, sort d'Immobilisation) | 1 | 🧪 À tester | PR n°3 fusionnée : 6 états, 5 nouveaux sorts, loup / goule / dragon. À essayer depuis Godot (F5) |
-| C2 | **Attaques d'opportunité** : quitter le contact d'un ennemi provoque une attaque | 1 | 🔨 Fait | Branche `attaques-opportunite` : réaction, Se désengager (Ruse du roublard), avertissement dans le panneau du tour |
-| C3 | **Nouvelles classes simples** : paladin, rôdeur, barbare | 1 | 🔨 Fait | Branche `classes-simples` : capacités jusqu'au niveau 20, demi-lanceurs, 3 figurines |
+| C1 | **États** (empoisonné, paralysé, effrayé, à terre, entravé…) appliqués par les sorts et les monstres (araignée qui empoisonne, goule qui paralyse, sort d'Immobilisation) | 1 | 🧪 À tester | `2026.12.03.2` : 6 états, 5 nouveaux sorts, loup / goule / dragon |
+| C2 | **Attaques d'opportunité** : quitter le contact d'un ennemi provoque une attaque | 1 | 🧪 À tester | `2026.12.03.2` : réaction, Se désengager (Ruse du roublard), avertissement dans le panneau du tour |
+| C3 | **Nouvelles classes simples** : paladin, rôdeur, barbare | 1 | 🧪 À tester | `2026.12.03.2` : capacités jusqu'au niveau 20, demi-lanceurs, 3 figurines |
 | C4 | **Nouvelles classes à sorts** : druide, barde, ensorceleur (et les autres classes du SRD) | 3 | ⬜ À faire | Demandent de nouveaux sorts |
 | C5 | **Souffle des dragons** | 2 | ⬜ À faire | Aujourd'hui absent (simplification) |
 | C6 | **Sorts de contrôle** (Immobilisation, Sommeil, Toile d'araignée…) | 2 | ⬜ À faire | Immobilisation et Toile d'araignée arrivent avec C1 ; reste Sommeil… |
@@ -45,13 +45,13 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 
 | N° | Amélioration | Priorité | Statut | Notes |
 |---|---|---|---|---|
-| F1 | **Animations** : déplacement fluide des figurines, chiffres de dégâts, éclair au critique | 1 | 🔨 Fait | Branche `animations` : figurines et caméra qui glissent, chiffres de dégâts / soins / ratés, éclair et secousse au critique |
+| F1 | **Animations** : déplacement fluide des figurines, chiffres de dégâts, éclair au critique | 1 | 🧪 À tester | `2026.12.03.2` : figurines et caméra qui glissent, chiffres de dégâts / soins / ratés, éclair et secousse au critique |
 | F2 | **Tutoriel** pour la première expédition | 2 | ⬜ À faire | |
 | F3 | **Jeu à la souris seule** amélioré | 2 | ⬜ À faire | |
 | F4 | **Manette** | 3 | ⬜ À faire | |
 | F5 | **Version anglaise** | 2 | ⬜ À faire | Élargit le public (GitHub, itch.io) |
 | F6 | **Version Linux** | 3 | ⬜ À faire | |
-| F7 | **Bulle de survol** près de la figurine survolée, au lieu d'une ligne dans le panneau de droite | 1 | 🔨 Fait | Branche `survol-bulle` : sous la figurine, au-dessus faute de place en bas ; masquée quand la souris quitte la carte |
+| F7 | **Bulle de survol** près de la figurine survolée, au lieu d'une ligne dans le panneau de droite | 1 | 🧪 À tester | `2026.12.03.2` : sous la figurine, au-dessus faute de place en bas ; masquée quand la souris quitte la carte |
 
 ## 4. Projet et diffusion
 
@@ -60,7 +60,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 | D1 | **Tests automatiques sur GitHub** (Actions) à chaque pull request | 1 | ⬜ À faire | Résultat visible avant validation |
 | D2 | **Publication automatique** des versions (export + zip) | 2 | ⬜ À faire | Dépend de D1 |
 | D3 | **Publication sur itch.io** | 2 | ⬜ À faire | |
-| D4 | **Mise à jour automatique** au lancement : message, téléchargement, remplacement de l'exécutable, redémarrage | 1 | 🔨 Fait | Branche `maj-auto` : vérifie la dernière release GitHub, empreinte SHA-256 contrôlée, sauvegardes conservées ; active à partir de la version qui suivra la 2026.12.03.1 |
+| D4 | **Mise à jour automatique** au lancement : message, téléchargement, remplacement de l'exécutable, redémarrage | 1 | 🧪 À tester | `2026.12.03.2` : vérifie la dernière release GitHub, empreinte SHA-256 contrôlée, sauvegardes conservées ; se verra à la publication de la version suivante |
 
 ## 5. Multijoueur
 
