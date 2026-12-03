@@ -29,8 +29,8 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
 
 ## Principe
 
-1. **La guilde** (menu « Héros et équipement ») : vos héros sont permanents. Recrutez-en jusqu'à 12 : race (humain, elfe, nain, halfelin), classe (guerrier, roublard, magicien, clerc, barbare, paladin, rôdeur), caractéristiques au **4d6 en gardant les 3 meilleurs** ou au tableau standard. Chaque recrue arrive avec l'équipement de base de sa classe. La fiche de chaque héros montre sa figurine, ses statistiques et son équipement (arme, arme à distance, armure, bouclier, amulette), que l'on change depuis le **coffre commun**. Le **marchand** vend armes, armures et potions aux prix du SRD et rachète à moitié prix. Les maîtrises de classe sont respectées (un magicien ne porte ni armure ni bouclier, une arme à deux mains exclut le bouclier).
-2. **Nouvelle expédition** : choisissez 1 à 4 héros vivants. Les potions de la guilde partent avec eux. Le donjon s'adapte au niveau du groupe : sa **profondeur** (1 à 20) vaut le plus grand de l'étage et du niveau de référence du groupe, et fixe les monstres rencontrés, le seigneur du donjon, l'or et la qualité du butin (+1, +2 dès la profondeur 4, +3 dès 11). On choisit la **difficulté** au départ :
+1. **La guilde** (menu « Héros et équipement ») : vos héros sont permanents. Recrutez-en jusqu'à 12 : race (humain, elfe, nain, halfelin), classe (guerrier, roublard, magicien, clerc, barbare, paladin, rôdeur), caractéristiques au **4d6 en gardant les 3 meilleurs** ou au tableau standard. Chaque recrue arrive avec l'équipement de base de sa classe. La fiche de chaque héros montre sa figurine, ses statistiques et son équipement (arme, arme à distance, armure, bouclier, amulette, anneau, cape, baguette), que l'on change depuis le **coffre commun**. Le **marchand** vend armes, armures, potions et parchemins aux prix du SRD et rachète à moitié prix. Les maîtrises de classe sont respectées (un magicien ne porte ni armure ni bouclier, une arme à deux mains exclut le bouclier).
+2. **Nouvelle expédition** : choisissez 1 à 4 héros vivants. Les potions et les parchemins de la guilde partent avec eux. Le donjon s'adapte au niveau du groupe : sa **profondeur** (1 à 20) vaut le plus grand de l'étage et du niveau de référence du groupe, et fixe les monstres rencontrés, le seigneur du donjon, l'or et la qualité du butin (+1, +2 dès la profondeur 4, +3 dès 11). On choisit la **difficulté** au départ :
 
    | | Facile | Normal | Difficile |
    |---|---|---|---|
@@ -41,9 +41,21 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
    | Bonus maximum des objets | selon la profondeur | selon la profondeur | un cran de plus (jusqu'à +3) |
 
    Exemple avec un héros de niveau 6 et un de niveau 1 : profondeur 1 en facile, 4 en normal, 6 en difficile. La difficulté est enregistrée avec la partie (les anciennes sauvegardes sont en normal).
-3. **Exploration** d'un donjon de 5 étages générés aléatoirement : brouillard de guerre, coffres (or, potions, armes et protections enchantées), escalier vers l'étage suivant, **repos long** une fois par étage (risque d'embuscade). Les objets trouvés vont dans le **sac du groupe** (touche I) : on peut les équiper aussitôt sur un héros, hors combat ; l'objet remplacé retourne dans le sac.
+3. **Exploration** d'un donjon de 5 étages générés aléatoirement : brouillard de guerre, coffres (or, potions, parchemins, armes et protections enchantées, objets magiques), escalier vers l'étage suivant, **repos long** une fois par étage (risque d'embuscade). Les objets trouvés vont dans le **sac du groupe** (touche I) : on peut les équiper aussitôt sur un héros, hors combat ; l'objet remplacé retourne dans le sac.
+   **Objets magiques** (trouvés dans les coffres, de plus en plus puissants avec la profondeur ; une image chacun) :
+
+   | Objet | Effet |
+   |---|---|
+   | Anneau / cape de protection | +1 à la CA et à tous les jets de sauvegarde (cumulables) |
+   | Anneau de liberté d'action | Ni paralysé, ni entravé, ni ralenti |
+   | Anneau de régénération | 1d6 PV au début de chacun de ses tours de combat |
+   | Cape de déplacement | Attaques contre lui avec le désavantage jusqu'à ce qu'il soit touché ; l'illusion revient à son tour |
+   | Baguette de projectiles magiques | Projectile magique, utilisable par tous |
+   | Baguettes de toile d'araignée / de boules de feu | Toile d'araignée / Boule de feu, DD 15, réservées aux lanceurs de sorts |
+
+   Les baguettes ont 7 charges (une par utilisation, une action), rechargées à chaque repos long. Les **parchemins** (Sommeil, Soins, Boule de feu, Retour à la vie) sont des consommables du groupe, comme les potions : un héros dont la classe connaît le sort le lit sans dépenser d'emplacement (menu **Objets magiques ▾** en combat, ou avec les sorts hors combat), avec son propre DD.
 4. **Combat** dès qu'un monstre vous repère : initiative (d20 + DEX), puis à chaque tour **déplacement** (vitesse en cases), une **action** (attaque, sort, foncer, esquiver, potion) et une **action bonus** selon la classe. Les figurines glissent d'une case à l'autre (les monstres jouent l'un après l'autre, une fois le précédent arrivé), la caméra suit en douceur, et chaque coup affiche son résultat au-dessus de la cible : dégâts, soins en vert, « raté », et un éclair avec une petite secousse sur les coups critiques.
-5. Au **5e étage**, le seigneur du donjon : un ogre au début, puis minotaure, troll, géants, hydre, golems, dragons rouges et enfin un balor à la profondeur 20. **Victoire** : les héros rentrent à la guilde avec leurs PX, niveaux et équipement ; l'or, le butin trouvé dans les coffres et les potions restantes vont au coffre commun. **Défaite** : tout le groupe meurt (il reste dans la liste des héros, marqué mort) et son équipement est perdu.
+5. Au **5e étage**, le seigneur du donjon : un ogre au début, puis minotaure, troll, géants, hydre, golems, dragons rouges et enfin un balor à la profondeur 20. **Victoire** : les héros rentrent à la guilde avec leurs PX, niveaux et équipement ; l'or, le butin trouvé dans les coffres, les potions et les parchemins restants vont au coffre commun. **Défaite** : tout le groupe meurt (il reste dans la liste des héros, marqué mort) et son équipement est perdu.
 
 ### Règles reprises du SRD
 
@@ -152,7 +164,7 @@ scripts/
 tests/                  tests sans affichage
 assets/minis/           figurines (une par classe de héros et par type de monstre)
 assets/decor/           textures du sol, des murs, de l'escalier et des coffres
-assets/items/           icônes des objets (armes, armures, bouclier, amulette, potion)
+assets/items/           icônes des objets (armes, armures, bouclier, amulette, anneaux, capes, baguettes, parchemins, potion)
 assets/sons/            bruitages (WAV)
 assets/musiques/        musiques d'ambiance en boucle (OGG)
 tools/gen_minis.py      script de génération des figurines (ComfyUI local + rembg)

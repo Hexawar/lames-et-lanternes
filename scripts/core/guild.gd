@@ -11,6 +11,8 @@ var heroes: Array = []      # Creature (uid > 0)
 var stash: Array = []       # objets {"id", "bonus"}
 var gold: int = START_GOLD
 var potions: int = START_POTIONS
+## Parchemins : clé d'objet (parchemin_...) -> nombre. Ils partent tous avec le groupe, comme les potions.
+var scrolls: Dictionary = {}
 var next_uid: int = 1
 
 
@@ -75,6 +77,8 @@ func buy(item_id: String) -> String:
 	gold -= price
 	if item_id == "potion":
 		potions += 1
+	elif GameData.ITEMS[item_id]["slot"] == "parchemin":
+		scrolls[item_id] = int(scrolls.get(item_id, 0)) + 1
 	else:
 		stash.append({"id": item_id, "bonus": 0})
 	return ""
@@ -93,7 +97,30 @@ func to_dict() -> Dictionary:
 	var hs: Array = []
 	for h in heroes:
 		hs.append(h.to_dict())
-	return {"heroes": hs, "stash": stash.duplicate(true), "gold": gold, "potions": potions, "next_uid": next_uid}
+	return {"heroes": hs, "stash": stash.duplicate(true), "gold": gold, "potions": potions, "scrolls": scrolls.duplicate(), "next_uid": next_uid}
+
+
+## Parchemins en texte (« 2 × Parchemin de soins, 1 × ... »), "aucun" s'il n'y en a pas.
+static func scrolls_text(bag: Dictionary) -> String:
+	var parts: Array = []
+	for id in GameData.scroll_ids():
+		if int(bag.get(id, 0)) > 0:
+			parts.append("%d × %s" % [int(bag[id]), GameData.ITEMS[id]["name"]])
+	return ", ".join(parts) if not parts.is_empty() else "aucun"
+
+
+## Nombre total de parchemins.
+static func scrolls_count(bag: Dictionary) -> int:
+	var n := 0
+	for id in bag:
+		n += int(bag[id])
+	return n
+
+
+## Ajoute les parchemins de from dans into.
+static func add_scrolls(into: Dictionary, from: Dictionary) -> void:
+	for id in from:
+		into[id] = int(into.get(id, 0)) + int(from[id])
 
 
 static func from_dict(d: Dictionary) -> Guild:
@@ -103,5 +130,6 @@ static func from_dict(d: Dictionary) -> Guild:
 	g.stash = (d.get("stash", []) as Array).duplicate(true)
 	g.gold = d.get("gold", START_GOLD)
 	g.potions = d.get("potions", START_POTIONS)
+	g.scrolls = (d.get("scrolls", {}) as Dictionary).duplicate()
 	g.next_uid = d.get("next_uid", 1)
 	return g

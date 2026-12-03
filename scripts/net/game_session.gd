@@ -75,8 +75,11 @@ func start_expedition(uids: Array, seed_value: int = 0, difficulty: String = "no
 		party.append(c)
 	var pots := guild.potions
 	guild.potions = 0
+	var scrolls := guild.scrolls
+	guild.scrolls = {}
 	save_guild()
 	new_game(party, seed_value, pots, difficulty)
+	state.scrolls = scrolls
 
 
 ## Reporte le résultat de l'expédition dans la guilde (une seule fois).
@@ -107,6 +110,7 @@ func finish_expedition() -> String:
 	if state.victory:
 		guild.gold += state.gold
 		guild.potions += state.potions
+		Guild.add_scrolls(guild.scrolls, state.scrolls)
 		guild.stash.append_array(state.loot)
 		lines.append("Rapporté au coffre : %d po, %d objet(s), %d potion(s)." % [state.gold, state.loot.size(), state.potions])
 	else:

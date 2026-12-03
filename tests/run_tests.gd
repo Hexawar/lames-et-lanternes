@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_test_difficulty()
 	_test_conditions()
 	_test_control_spells()
+	_test_magic_items()
 	_test_opportunity()
 	_test_new_classes()
 	for diff in GameData.DIFFICULTY_ORDER:
@@ -316,6 +317,117 @@ func _test_conditions() -> void:
 	fighter.conditions["aveugle"] = {"rounds": 5}
 	s._end_combat()
 	check(s.creatures.all(func(c): return c.conditions.is_empty()), "les états prennent fin avec le combat")
+
+
+func _test_magic_items() -> void:
+	print("- Objets magiques")
+	for id in GameData.ITEMS:
+		check(FileAccess.file_exists("res://assets/items/%s.png" % id), "image de l'objet %s" % id)
+	var party := _leveled_party(9)
+	var fighter: Creature = party[0]
+	var cleric: Creature = party[1]
+	var rogue: Creature = party[2]
+	var wizard: Creature = party[3]
+	# Anneau et cape de protection : +1 CA et JS chacun
+	var ac := rogue.ac()
+	var sv := rogue.save_mod("wis")
+	rogue.equip_item(GameData.new_item("anneau_protection"))
+	rogue.equip_item(GameData.new_item("cape_protection"))
+	check(rogue.ac() == ac + 2 and rogue.save_mod("wis") == sv + 2, "anneau et cape de protection : CA et JS +2")
+	check(GameData.item_stats(GameData.new_item("cape_protection")) == "CA +1, JS +1", "description de la cape de protection")
+	# Parchemins : pas dans l'équipement, lus selon la classe
+	check(rogue.cannot_equip_reason(GameData.new_item("parchemin_soins")) != "", "un parchemin ne s'équipe pas")
+	check(GameData.can_use("clerc", "parchemin_soins") and not GameData.can_use("magicien", "parchemin_soins")
+		and GameData.can_use("magicien", "parchemin_boule_de_feu"), "parchemins lus par les classes qui connaissent le sort")
+	check(not GameData.can_use("guerrier", "baguette_toile") and GameData.can_use("guerrier", "baguette_projectiles")
+		and GameData.can_use("paladin", "baguette_toile"), "baguettes de lanceur de sorts")
+	var s := GameState.new()
+	s.setup_new_game(party, 21)
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	var cells: Array = s._cells_near(wizard.pos, 4)
+	wizard.pos = cells[0]
+	cleric.pos = cells[1]
+	fighter.pos = cells[2]
+	rogue.pos = cells[3]
+	var near := _free_cells(s, wizard.pos, 3)
+	var orc := s._spawn("orc", near[near.size() - 1])
+	orc.awake = true
+	orc.hp = 300
+	# Anneau de liberté d'action
+	fighter.equip_item(GameData.new_item("anneau_liberte"))
+	check(s.immunity(fighter, "paralyse") != "" and s.immunity(fighter, "ralenti") != "" and s.immunity(fighter, "empoisonne") == "",
+		"anneau de liberté d'action : ni paralysé ni ralenti")
+	check(not s.inflict(fighter, {"id": "entrave", "save": "str"}, 99, "str", orc), "anneau de liberté d'action : pas entravé")
+	# Anneau de régénération
+	cleric.equip_item(GameData.new_item("anneau_regeneration"))
+	cleric.hp = 5
+	s._start_of_turn(cleric)
+	check(cleric.hp > 5 and cleric.hp <= 11, "anneau de régénération : 1d6 PV au début du tour (%d)" % cleric.hp)
+	# Baguette de boules de feu : une charge, ni emplacement ni Évocation, DD 15
+	wizard.equip_item(GameData.new_item("baguette_boules_de_feu"))
+	_caster_turn(s, wizard)
+	var slots := wizard.slots
+	check(s.apply_action({"type": "wand", "target": orc.id, "actor": wizard.id}), "baguette de boules de feu utilisée")
+	check(int(wizard.equipment["baguette"]["charges"]) == 6 and wizard.slots == slots and s._dc_override == -1, "une charge dépensée, aucun emplacement")
+	check(not s.apply_action({"type": "wand", "target": orc.id, "actor": wizard.id}), "une seule action par tour")
+	wizard.equipment["baguette"]["charges"] = 0
+	_caster_turn(s, wizard)
+	check(not s.apply_action({"type": "wand", "target": orc.id, "actor": wizard.id}), "baguette vide")
+	wizard.restore_features()
+	check(int(wizard.equipment["baguette"]["charges"]) == 7, "les charges reviennent au repos")
+	# Baguette de projectiles magiques : utilisable par le guerrier
+	fighter.equip_item(GameData.new_item("baguette_projectiles"))
+	_caster_turn(s, fighter)
+	var hp := orc.hp
+	check(s.apply_action({"type": "wand", "target": orc.id, "actor": fighter.id}) and orc.hp < hp, "le guerrier tire des projectiles magiques avec sa baguette")
+	# Cape de déplacement : l'illusion tombe au premier coup, revient à son tour
+	rogue.equip_item(GameData.new_item("cape_deplacement"))
+	rogue.hp = 999
+	rogue.max_hp = 999
+	var broken := false
+	for i in 60:
+		orc.action_used = false
+		orc.attacks_left = 0
+		var before := rogue.hp
+		s._perform_attack(orc, rogue, s._melee_attack(orc))
+		if rogue.hp < before:
+			broken = rogue.displacement_broken
+			break
+	check(broken, "cape de déplacement : dissipée quand il est touché")
+	s._start_of_turn(rogue)
+	check(not rogue.displacement_broken, "cape de déplacement : rétablie au début de son tour")
+	# Parchemins : lus hors combat, consommés
+	s.mode = GameState.EXPLORE
+	s.scrolls = {"parchemin_soins": 1}
+	fighter.hp = 1
+	fighter.pos = _free_cells(s, cleric.pos, 1)[0]   # Soins : au contact
+	check(not s.apply_action({"type": "scroll", "item": "parchemin_soins", "target": fighter.id, "actor": wizard.id}), "le magicien ne lit pas un parchemin de soins")
+	slots = cleric.slots
+	check(s.apply_action({"type": "scroll", "item": "parchemin_soins", "target": fighter.id, "actor": cleric.id}) and fighter.hp > 1,
+		"le clerc lit le parchemin de soins")
+	check(s.scrolls.is_empty() and cleric.slots == slots, "parchemin consommé, sans emplacement")
+	check(not s.apply_action({"type": "scroll", "item": "parchemin_soins", "target": fighter.id, "actor": cleric.id}), "plus de parchemin")
+	s.scrolls = {"parchemin_boule_de_feu": 2}
+	var restored := GameState.from_dict(str_to_var(var_to_str(s.to_dict())))
+	check(int(restored.scrolls.get("parchemin_boule_de_feu", 0)) == 2, "les parchemins sont sauvegardés")
+	check(int(restored.get_creature(wizard.id).equipment["baguette"]["charges"]) == 7, "les charges de la baguette sont sauvegardées")
+	# Butin : objets merveilleux selon la profondeur, jamais de parchemin dans le sac
+	s.depth = 1
+	for i in 200:
+		var it := s._random_item(true)
+		check(GameData.ITEMS[it["id"]]["slot"] != "parchemin" and s.depth >= int(GameData.ITEMS[it["id"]].get("min_depth", 1)), "objet de butin permis : %s" % it["id"])
+		check(int(GameData.ITEMS[s._random_scroll()].get("min_depth", 1)) <= 1, "parchemin de l'étage 1")
+	s.depth = 12
+	var kinds := {}
+	for i in 400:
+		kinds[s._random_item(true)["id"]] = true
+	check(kinds.has("anneau_regeneration") and kinds.has("baguette_boules_de_feu") and kinds.has("cape_deplacement"), "objets merveilleux trouvés en profondeur")
+	# Guilde : achat de parchemins, sauvegarde
+	var g := Guild.new()
+	g.gold = 1000
+	check(g.buy("parchemin_sommeil") == "" and int(g.scrolls.get("parchemin_sommeil", 0)) == 1 and g.stash.is_empty(), "achat d'un parchemin")
+	check(int(Guild.from_dict(g.to_dict()).scrolls.get("parchemin_sommeil", 0)) == 1, "parchemins de la guilde sauvegardés")
+	check(Guild.scrolls_text(g.scrolls) == "1 × Parchemin de sommeil", "texte des parchemins")
 
 
 ## Combat où c joue en premier (puis les monstres), action et déplacement disponibles.

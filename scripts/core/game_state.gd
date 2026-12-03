@@ -35,6 +35,10 @@ var turn_index: int = 0
 var round_num: int = 0
 var gold: int = 0
 var potions: int = 3
+## Parchemins du groupe : clé d'objet (parchemin_...) -> nombre.
+var scrolls: Dictionary = {}
+## DD imposé par une baguette pendant qu'elle lance son sort (-1 : DD du lanceur).
+var _dc_override := -1
 var chests: Array = []          # {pos: Vector2i, opened: bool}
 var log_lines: Array = []
 var log_total: int = 0          # nombre total de lignes écrites depuis le début
@@ -560,6 +564,11 @@ func _start_of_turn(c: Creature) -> void:
 		say("[color=%s]%s régénère 10 PV (%d/%d).[/color]" % [C_FIGHT, c.name, c.hp, c.max_hp])
 	if c.is_hero and c.cls == "guerrier" and c.level >= 18 and c.hp < c.max_hp / 2:
 		_heal(c, 5 + c.mod("con"), "%s (Survivant)" % c.name)
+	c.displacement_broken = false
+	var regen = c.gear_property("regen")
+	if regen != null and c.hp < c.max_hp:
+		var r := dice.roll(str(regen))
+		_heal(c, int(r["total"]), "%s (anneau de régénération) : %s" % [c.name, r["text"]])
 
 
 func _announce_turn(c: Creature) -> void:
@@ -754,6 +763,9 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 	var dis: bool = cm["dis"]
 	if tgt.dodging:
 		dis = true
+	var displaced: bool = tgt.gear_property("displacement") != null and not tgt.displacement_broken and tgt.is_conscious()
+	if displaced:
+		dis = true
 	if atk["range"] > 1 and _enemy_adjacent(att):
 		dis = true
 	if att.traits.has("pack") and _ally_adjacent(tgt, att):
@@ -790,6 +802,9 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 		_fx({"t": "miss", "id": tgt.id, "pos": tgt.pos})
 		return true
 	sfx("critique" if crit else "touche")
+	if displaced:
+		tgt.displacement_broken = true
+		line += " — [color=%s]l'illusion de sa cape se dissipe[/color]" % C_MISS
 	var dmg := dice.roll(atk["dice"], crit, int(atk["dmg_mod"]))
 	var amount: int = maxi(1, dmg["total"])
 	var dtext: String = dmg["text"]
@@ -1038,6 +1053,9 @@ func _provoke(c: Creature, from: Vector2i, to: Vector2i) -> bool:
 
 ## Pourquoi t ne peut pas subir cet état ("" s'il le peut).
 func immunity(t: Creature, cond_id: String) -> String:
+	var ring = t.gear_with("immune")
+	if ring != null and (GameData.ITEMS[ring["id"]]["immune"] as Array).has(cond_id):
+		return "%s est protégé par son %s." % [t.name, GameData.ITEMS[ring["id"]]["name"].to_lower()]
 	if cond_id == "effraye" and t.is_hero:
 		var pal := _paladin_aura(t, 10)
 		if pal != null:
@@ -1365,6 +1383,10 @@ func apply_action(a: Dictionary) -> bool:
 			ok = _act_spell(str(a.get("spell", "")), int(a.get("target", -1)), int(a.get("actor", -1)), peer)
 		"potion":
 			ok = _act_potion(int(a.get("target", -1)), int(a.get("actor", -1)), peer)
+		"scroll":
+			ok = _act_scroll(str(a.get("item", "")), int(a.get("target", -1)), int(a.get("actor", -1)), peer)
+		"wand":
+			ok = _act_wand(int(a.get("target", -1)), int(a.get("actor", -1)), peer)
 		"dodge":
 			ok = _act_dodge(peer)
 		"dash":
@@ -1409,8 +1431,8 @@ func _action_sound(t: String, a: Dictionary) -> void:
 		"move":
 			if mode == EXPLORE:
 				sfx("pas")
-		"spell":
-			var kind: String = GameData.SPELLS.get(str(a.get("spell", "")), {}).get("kind", "")
+		"spell", "scroll", "wand":
+			var kind: String = GameData.SPELLS.get(_action_spell(a), {}).get("kind", "")
 			match kind:
 				"heal", "heal_all":
 					sfx("soin")
@@ -1432,6 +1454,20 @@ func _action_sound(t: String, a: Dictionary) -> void:
 			sfx("escalier")
 		"equip", "unequip":
 			sfx("equiper")
+
+
+## Sort lancé par une action "spell", "scroll" ou "wand" ("" sinon).
+func _action_spell(a: Dictionary) -> String:
+	match str(a.get("type", "")):
+		"spell":
+			return str(a.get("spell", ""))
+		"scroll":
+			return str(GameData.ITEMS.get(str(a.get("item", "")), {}).get("spell", ""))
+		"wand":
+			var c := get_creature(int(a.get("actor", -1)))
+			if c != null and c.equipment.get("baguette") != null:
+				return str(GameData.ITEMS[c.equipment["baguette"]["id"]]["spell"])
+	return ""
 
 
 ## Le héros dont c'est le tour, s'il appartient bien au joueur qui envoie l'action.
@@ -1543,9 +1579,13 @@ func _loot(c: Creature) -> void:
 	gold += g
 	var msg := "%s ouvre un coffre : %d pièces d'or" % [c.name, g]
 	var r := dice.rng.randf()
-	if r < 0.35:
+	if r < 0.30:
 		potions += 1
 		msg += " et une potion de soins"
+	elif r < 0.42:
+		var sid := _random_scroll()
+		scrolls[sid] = int(scrolls.get(sid, 0)) + 1
+		msg += " et un %s (%s)" % [GameData.ITEMS[sid]["name"].to_lower(), ", ".join(GameData.scroll_classes(sid))]
 	elif r < 0.85:
 		var it := _random_item(r >= 0.85 - float(diff_rule("magic")))
 		loot.append(it)
@@ -1553,13 +1593,29 @@ func _loot(c: Creature) -> void:
 	say("[color=%s]%s.[/color]" % [C_GOLD, msg])
 
 
-## Objet aléatoire : équipement ordinaire, ou magique (+1, +2 dans les profondeurs).
+## Parchemin aléatoire parmi ceux qu'on trouve à cette profondeur.
+func _random_scroll() -> String:
+	var ids: Array = GameData.scroll_ids().filter(func(id): return depth >= int(GameData.ITEMS[id].get("min_depth", 1)))
+	return ids[dice.rng.randi_range(0, ids.size() - 1)]
+
+
+## Objet aléatoire : équipement ordinaire, ou magique (+1, +2 dans les profondeurs), ou objet
+## merveilleux (amulette, anneau, cape, baguette) selon la profondeur.
 func _random_item(magic: bool) -> Dictionary:
-	if magic and dice.rng.randf() < 0.2:
-		return {"id": "amulette", "bonus": dice.rng.randi_range(0, _max_bonus() - 1)}
+	if magic and dice.rng.randf() < 0.35:
+		var wondrous: Array = []
+		for id in GameData.ITEMS:
+			var d: Dictionary = GameData.ITEMS[id]
+			if d.get("wondrous", false) and depth >= int(d.get("min_depth", 1)):
+				wondrous.append(id)
+		var wid: String = wondrous[dice.rng.randi_range(0, wondrous.size() - 1)]
+		if wid == "amulette":
+			return {"id": "amulette", "bonus": dice.rng.randi_range(0, _max_bonus() - 1)}
+		return GameData.new_item(wid)
 	var ids: Array = []
 	for id in GameData.ITEMS:
-		if GameData.ITEMS[id].get("shop", true) and (magic or int(GameData.ITEMS[id]["price"]) <= 100 * depth):
+		var d: Dictionary = GameData.ITEMS[id]
+		if d.get("shop", true) and d["slot"] != "parchemin" and (magic or int(d["price"]) <= 100 * depth):
 			ids.append(id)
 	var id: String = ids[dice.rng.randi_range(0, ids.size() - 1)]
 	var bonus := 0
@@ -1597,13 +1653,15 @@ func _valid_enemy_target(c: Creature, t: Creature, max_range: int) -> bool:
 	return true
 
 
-func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> bool:
+## source : "" (sort connu, emplacements), "scroll" (parchemin) ou "wand" (baguette) : ni
+## emplacement ni limite par repos, pas d'Évocation renforcée.
+func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, source: String = "") -> bool:
 	if not GameData.SPELLS.has(spell_id):
 		return false
 	var sp: Dictionary = GameData.SPELLS[spell_id]
 	var kind: String = sp["kind"]
 	var c: Creature = _turn_hero(peer) if mode == COMBAT else _explore_actor(actor_id)
-	if c == null or not c.spells().has(spell_id):
+	if c == null or (source == "" and not c.spells().has(spell_id)):
 		return false
 	var supportive := kind == "heal" or kind == "heal_all" or kind == "revive" or kind == "cure"
 	if mode == EXPLORE and not supportive:
@@ -1612,8 +1670,9 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> b
 	if mode == COMBAT and sp.get("explore_only", false):
 		say("%s demande trop de temps pour être lancé en plein combat." % sp["name"])
 		return false
-	var cost := c.spell_cost(spell_id)
-	if GameData.is_arcanum(spell_id) and c.uses_left(spell_id) <= 0:
+	var cost := c.spell_cost(spell_id) if source == "" else 0
+	var arcanum := source == "" and GameData.is_arcanum(spell_id)
+	if arcanum and c.uses_left(spell_id) <= 0:
 		say("%s a déjà lancé %s depuis le dernier repos." % [c.name, sp["name"]])
 		return false
 	if c.slots < cost:
@@ -1633,8 +1692,12 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> b
 	if int(sp["cost"]) == 0:
 		dice_expr = GameData.cantrip_dice(dice_expr, c.level)
 	# Évocation renforcée (magicien 10+) : + INT aux dégâts des sorts.
-	var dmg_bonus := c.spell_mod() if c.cls == "magicien" and c.level >= 10 else 0
+	var dmg_bonus := c.spell_mod() if c.cls == "magicien" and c.level >= 10 and source == "" else 0
 	var head := "%s lance [b]%s[/b]" % [c.name, sp["name"]]
+	if source == "scroll":
+		head = "%s lit un parchemin : [b]%s[/b]" % [c.name, sp["name"]]
+	elif source == "wand":
+		head = "%s brandit sa baguette : [b]%s[/b]" % [c.name, sp["name"]]
 	match kind:
 		"heal":
 			if t == null or not t.is_hero or t.dead:
@@ -1716,16 +1779,16 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> b
 			if not sp.has("dice") and sp.get("no_save", false):
 				# Sans jet de sauvegarde (Mot de pouvoir étourdissant).
 				say("%s sur %s — [color=%s]%s ![/color]" % [head, t.name, C_GOOD, GameData.CONDITIONS[cond["id"]]["name"]])
-				_set_cond(t, cond, c.spell_dc(), save_ab, c)
+				_set_cond(t, cond, _spell_dc(c), save_ab, c)
 			elif not sp.has("dice"):
 				# Sort sans dégâts : seulement l'état (Immobilisation...).
-				var svc := saving_throw(t, save_ab, c.spell_dc(), cond["id"])
-				var lab := "%s sur %s : %s contre DD %d" % [head, t.name, svc["text"], c.spell_dc()]
+				var svc := saving_throw(t, save_ab, _spell_dc(c), cond["id"])
+				var lab := "%s sur %s : %s contre DD %d" % [head, t.name, svc["text"], _spell_dc(c)]
 				if svc["ok"]:
 					say("%s — [color=%s]réussi, aucun effet[/color]" % [lab, C_MISS])
 				else:
 					say("%s — [color=%s]raté : %s ![/color]" % [lab, C_GOOD, GameData.CONDITIONS[cond["id"]]["name"]])
-					_set_cond(t, cond, c.spell_dc(), save_ab, c)
+					_set_cond(t, cond, _spell_dc(c), save_ab, c)
 			else:
 				_save_spell_damage(c, t, sp, head, dice_expr, dmg_bonus)
 		"area", "blast":
@@ -1745,7 +1808,7 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> b
 		_:
 			return false
 	c.slots -= cost
-	if GameData.is_arcanum(spell_id):
+	if arcanum:
 		c.uses[spell_id] = c.uses_left(spell_id) - 1
 	if mode == COMBAT:
 		if is_bonus:
@@ -1755,13 +1818,60 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> b
 	return true
 
 
+## DD des sorts de c, ou DD fixe de la baguette qu'il utilise.
+func _spell_dc(c: Creature) -> int:
+	return _dc_override if _dc_override > 0 else c.spell_dc()
+
+
+## Lit un parchemin (clé d'objet) : lance son sort sans emplacement, puis le parchemin disparaît.
+func _act_scroll(item_id: String, target_id: int, actor_id: int, peer: int) -> bool:
+	if not GameData.ITEMS.has(item_id) or GameData.ITEMS[item_id]["slot"] != "parchemin":
+		return false
+	var c: Creature = _turn_hero(peer) if mode == COMBAT else _explore_actor(actor_id)
+	if c == null:
+		return false
+	if int(scrolls.get(item_id, 0)) <= 0:
+		say("Le groupe n'a plus de %s." % GameData.ITEMS[item_id]["name"].to_lower())
+		return false
+	if not GameData.can_use(c.cls, item_id):
+		say("Seul un %s peut lire ce parchemin." % " ou un ".join(GameData.scroll_classes(item_id)))
+		return false
+	if not _act_spell(GameData.ITEMS[item_id]["spell"], target_id, c.id, peer, "scroll"):
+		return false
+	scrolls[item_id] = int(scrolls[item_id]) - 1
+	if int(scrolls[item_id]) <= 0:
+		scrolls.erase(item_id)
+	return true
+
+
+## Utilise la baguette du héros : lance son sort (une charge, DD de la baguette s'il en a un).
+func _act_wand(target_id: int, actor_id: int, peer: int) -> bool:
+	var c: Creature = _turn_hero(peer) if mode == COMBAT else _explore_actor(actor_id)
+	if c == null:
+		return false
+	var wand = c.equipment.get("baguette")
+	if wand == null:
+		say("%s n'a pas de baguette." % c.name)
+		return false
+	var d: Dictionary = GameData.ITEMS[wand["id"]]
+	if int(wand.get("charges", d["charges"])) <= 0:
+		say("La %s de %s n'a plus de charge (reposez-vous)." % [d["name"].to_lower(), c.name])
+		return false
+	_dc_override = int(d.get("dc", -1))
+	var ok := _act_spell(d["spell"], target_id, c.id, peer, "wand")
+	_dc_override = -1
+	if ok:
+		wand["charges"] = int(wand.get("charges", d["charges"])) - 1
+	return ok
+
+
 ## Sort à une cible qui inflige des dégâts : JS pour moitié (half) ou pour rien.
 func _save_spell_damage(c: Creature, t: Creature, sp: Dictionary, head: String, dice_expr: String, dmg_bonus: int) -> void:
 	var save_ab: String = sp["save"]
-	var svr := saving_throw(t, save_ab, c.spell_dc())
+	var svr := saving_throw(t, save_ab, _spell_dc(c))
 	var dmg := dice.roll(dice_expr, false, dmg_bonus)
 	var full: int = maxi(1, dmg["total"])
-	var label := "%s sur %s : %s contre DD %d" % [head, t.name, svr["text"], c.spell_dc()]
+	var label := "%s sur %s : %s contre DD %d" % [head, t.name, svr["text"], _spell_dc(c)]
 	if svr["ok"]:
 		if sp.get("half", false):
 			say("%s — [color=%s]réussi, moitié des dégâts[/color] : %d" % [label, C_MISS, full / 2])
@@ -1794,7 +1904,7 @@ func _area_spell(c: Creature, t: Creature, sp: Dictionary, kind: String, head: S
 		victims.sort_custom(func(a, b): return GameData.dist(center, a.pos) < GameData.dist(center, b.pos))
 		victims = victims.slice(0, int(sp["max_targets"]))
 	var save_ab: String = sp["save"]
-	var dc := c.spell_dc()
+	var dc := _spell_dc(c)
 	var cond: Dictionary = sp.get("cond", {})
 	var cname: String = GameData.CONDITIONS[cond["id"]]["name"] if not cond.is_empty() else ""
 	var has_dmg := sp.has("dice")
@@ -1847,7 +1957,7 @@ func _spell_attack(c: Creature, t: Creature, head: String, dice_expr: String, dm
 	_damage(t, maxi(1, dmg["total"]), crit)
 	var cond: Dictionary = sp.get("cond", {})
 	if not cond.is_empty() and t.is_conscious():
-		inflict(t, cond, c.spell_dc(), str(cond["save"]), c)
+		inflict(t, cond, _spell_dc(c), str(cond["save"]), c)
 
 
 ## Ennemi visible le plus proche à portée (rayons suivants quand la cible est tombée).
@@ -2285,7 +2395,7 @@ func to_dict() -> Dictionary:
 		"floor_num": floor_num, "dungeon": dungeon.to_dict(), "creatures": cs,
 		"hero_ids": hero_ids.duplicate(), "next_id": next_id, "mode": mode,
 		"order": order.duplicate(), "turn_index": turn_index, "round_num": round_num,
-		"gold": gold, "potions": potions, "chests": chests.duplicate(true),
+		"gold": gold, "potions": potions, "scrolls": scrolls.duplicate(), "chests": chests.duplicate(true),
 		"log_lines": log_lines.slice(-80), "pending_xp": pending_xp,
 		"rested_this_floor": rested_this_floor, "game_over": game_over,
 		"victory": victory, "boss_killed": boss_killed,
@@ -2311,6 +2421,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.round_num = d["round_num"]
 	s.gold = d["gold"]
 	s.potions = d["potions"]
+	s.scrolls = (d.get("scrolls", {}) as Dictionary).duplicate()
 	s.chests = (d["chests"] as Array).duplicate(true)
 	s.log_lines = (d["log_lines"] as Array).duplicate()
 	s.log_total = s.log_lines.size()

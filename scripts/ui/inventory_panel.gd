@@ -45,6 +45,7 @@ func _ready() -> void:
 	header = Label.new()
 	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
+	header.mouse_filter = Control.MOUSE_FILTER_PASS   # bulle d'aide : détail des parchemins
 	top.add_child(header)
 	var close := Button.new()
 	close.text = "Fermer [I / Échap]"
@@ -136,7 +137,8 @@ func _hero() -> Creature:
 
 func refresh() -> void:
 	var s: GameState = Session.state
-	header.text = "Or trouvé : %d po   ·   Potions : %d   ·   Le butin rejoint le coffre de la guilde en cas de victoire." % [s.gold, s.potions]
+	header.text = "Or trouvé : %d po   ·   Potions : %d   ·   Parchemins : %d   ·   Le butin rejoint le coffre de la guilde en cas de victoire." % [s.gold, s.potions, Guild.scrolls_count(s.scrolls)]
+	header.tooltip_text = "Parchemins du groupe : %s." % Guild.scrolls_text(s.scrolls)
 	hero_list.clear()
 	_hero_ids.clear()
 	for h in s.living_heroes():
