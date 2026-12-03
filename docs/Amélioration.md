@@ -1,0 +1,79 @@
+# Améliorations de Lames & Lanternes
+
+Pistes d'amélioration du jeu et suivi de leur avancement.
+
+## Suivi
+
+Chaque amélioration passe par quatre statuts :
+
+| Statut | Signification |
+|---|---|
+| ⬜ À faire | Pas encore commencée. |
+| 🔨 Fait | Développée, tests automatiques passés, pas encore dans une version jouable. |
+| 🧪 À tester | Disponible dans une version à lancer : en attente du test en jeu. |
+| ✅ Validé | Testée en jeu et approuvée. |
+
+Priorité : **1** = à faire en premier (meilleur rapport impact / effort), **2** = ensuite, **3** = plus tard.
+
+Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dans **Notes** la version concernée (par exemple `2026.12.04.0`) ou le lien de la pull request.
+
+## 1. Contenu de jeu
+
+| N° | Amélioration | Priorité | Statut | Notes |
+|---|---|---|---|---|
+| C1 | **États** (empoisonné, paralysé, effrayé, à terre, entravé…) appliqués par les sorts et les monstres (araignée qui empoisonne, goule qui paralyse, sort d'Immobilisation) | 1 | ⬜ À faire | Combats plus tactiques |
+| C2 | **Attaques d'opportunité** : quitter le contact d'un ennemi provoque une attaque | 1 | ⬜ À faire | Le placement devient important |
+| C3 | **Nouvelles classes simples** : paladin, rôdeur, barbare | 1 | ⬜ À faire | S'intègrent au système actuel |
+| C4 | **Nouvelles classes à sorts** : druide, barde, ensorceleur (et les autres classes du SRD) | 3 | ⬜ À faire | Demandent de nouveaux sorts |
+| C5 | **Souffle des dragons** | 2 | ⬜ À faire | Aujourd'hui absent (simplification) |
+| C6 | **Sorts de contrôle** (Immobilisation, Sommeil, Toile d'araignée…) | 2 | ⬜ À faire | Dépend de C1 |
+| C7 | **Thèmes de donjon** (crypte, caverne, forteresse naine…) avec décor et monstres propres | 2 | ⬜ À faire | |
+| C8 | **Pièges et portes secrètes** | 2 | ⬜ À faire | |
+| C9 | **Salles spéciales et événements à choix** (autel, fontaine, prisonnier à libérer…) | 2 | ⬜ À faire | |
+| C10 | **Nouveaux objets** : parchemins, baguettes, anneaux, capes | 2 | ⬜ À faire | |
+| C11 | **Objets uniques** avec un effet propre (pas seulement +1/+2/+3) | 3 | ⬜ À faire | |
+
+## 2. Progression à long terme
+
+| N° | Amélioration | Priorité | Statut | Notes |
+|---|---|---|---|---|
+| P1 | **Améliorations de la guilde** : forge, temple (résurrection contre de l'or), bibliothèque | 2 | ⬜ À faire | Donne un usage à l'or accumulé |
+| P2 | **Quêtes et campagne** : suite de donjons avec un fil conducteur, ou contrats | 3 | ⬜ À faire | |
+| P3 | **Succès et statistiques** : monstres vaincus, plus grande profondeur, héros tombés | 3 | ⬜ À faire | |
+
+## 3. Confort et finition
+
+| N° | Amélioration | Priorité | Statut | Notes |
+|---|---|---|---|---|
+| F1 | **Animations** : déplacement fluide des figurines, chiffres de dégâts, éclair au critique | 1 | ⬜ À faire | Gros gain de lisibilité |
+| F2 | **Tutoriel** pour la première expédition | 2 | ⬜ À faire | |
+| F3 | **Jeu à la souris seule** amélioré | 2 | ⬜ À faire | |
+| F4 | **Manette** | 3 | ⬜ À faire | |
+| F5 | **Version anglaise** | 2 | ⬜ À faire | Élargit le public (GitHub, itch.io) |
+| F6 | **Version Linux** | 3 | ⬜ À faire | |
+
+## 4. Projet et diffusion
+
+| N° | Amélioration | Priorité | Statut | Notes |
+|---|---|---|---|---|
+| D1 | **Tests automatiques sur GitHub** (Actions) à chaque pull request | 1 | ⬜ À faire | Résultat visible avant validation |
+| D2 | **Publication automatique** des versions (export + zip) | 2 | ⬜ À faire | Dépend de D1 |
+| D3 | **Publication sur itch.io** | 2 | ⬜ À faire | |
+
+## 5. Multijoueur
+
+| N° | Amélioration | Priorité | Statut | Notes |
+|---|---|---|---|---|
+| M1 | **Couche réseau** : un joueur héberge (ENet), les autres envoient leurs actions | 3 | ⬜ À faire | Fondations prêtes : propriétaire des héros, état sérialisable, dés reproductibles |
+| M2 | **Salon de partie** : créer / rejoindre, choix des héros de chaque joueur | 3 | ⬜ À faire | Dépend de M1 |
+
+## Déjà réalisé
+
+| Amélioration | Statut | Notes |
+|---|---|---|
+| Trois difficultés (facile, normal, difficile) avec récompenses ajustées | 🧪 À tester | `2026.12.03.0` : tableau validé, pas encore testé en jeu |
+| Bruitages et musiques générés par IA, réglages du son (menu et pause) | ✅ Validé | `2026.12.03.0` |
+| Écran Réglages dans le menu principal | ✅ Validé | `2026.12.03.0` |
+| Nouveau nom, logo et icône « Lames & Lanternes » | ✅ Validé | `2026.12.03.0` |
+| Publication GitHub : sources, page web, version Windows | ✅ Validé | `2026.12.03.0` |
+| Retrait de la marque D&D des textes, licence des règles précisée | ✅ Validé | `2026.12.03.1`, PR n°1 |
