@@ -4,6 +4,7 @@ extends Control
 signal new_game_pressed
 signal guild_pressed
 signal settings_pressed
+signal news_pressed
 signal continue_pressed
 signal load_slot_requested(slot: String)
 signal quit_pressed
@@ -60,6 +61,7 @@ func _ready() -> void:
 	load_btn.disabled = cont.disabled
 	_button(box, "Héros et équipement", func(): guild_pressed.emit())
 	_button(box, "Réglages", func(): settings_pressed.emit())
+	_button(box, "Nouveautés", func(): news_pressed.emit())
 	var multi := _button(box, "Multijoueur (bientôt)", func(): pass)
 	multi.disabled = true
 	_button(box, "Quitter", func(): quit_pressed.emit())

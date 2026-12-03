@@ -1,6 +1,6 @@
 # Versions de Lames & Lanternes
 
-Notes de chaque version publiée, de la plus récente à la plus ancienne.
+Notes de chaque version publiée, de la plus récente à la plus ancienne. **Elles sont lues par les joueurs** : le jeu les affiche dans sa fenêtre « Nouveautés » (après une mise à jour et depuis l'écran d'accueil). Les écrire pour eux, pas pour les développeurs. Seules les sections `## AAAA.MM.JJ.x` sont affichées, ce préambule ne l'est pas ; dans le texte, `**gras**` et les listes `- ` sont rendus.
 
 **Pour publier une version** : dans la pull request de version, passer `application/config/version` (project.godot) au nouveau numéro `AAAA.MM.JJ.x` et ajouter ici sa section `## AAAA.MM.JJ.x` (liste des changements pour les joueurs). À la fusion, une fois les tests passés sur `main`, le workflow « Publier » exporte le jeu, construit le zip et crée la release : son texte est l'en-tête d'installation, puis cette section, puis l'empreinte SHA-256 du zip.
 

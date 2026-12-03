@@ -31,6 +31,27 @@ func _run() -> void:
 	var rel := {"assets": [{"name": "notes.txt"}, {"name": "LamesEtLanternes-2026.12.04.0-windows.zip", "size": 5}]}
 	check(Upd.pick_asset(rel).get("size", 0) == 5 and Upd.pick_asset({}).is_empty(), "zip Windows choisi dans la release")
 	check(not Upd.can_self_update(), "pas de mise à jour hors jeu exporté (l'exécutable est Godot)")
+
+	# --- nouveautés : notes des versions, versions sautées, version déjà vue (fichier de test)
+	var News = load("res://scripts/ui/news.gd")
+	News.seen_path = "user://test_nouveautes.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(News.seen_path))
+	var secs := [{"version": "2026.12.03.2", "texte": "- C"}, {"version": "2026.12.05.0", "texte": "- **A**"}, {"version": "2026.12.04.0", "texte": "- B"}]
+	var between: Array = News.sections_between(secs, "2026.12.03.2", "2026.12.05.0")
+	check(between.size() == 2, "nouveautés des versions sautées (2 sur 3)")
+	var bb: String = News.to_bbcode("- **Rage** [E] `x`")
+	check(bb.contains("[b]Rage[/b]") and bb.contains("[ul") and bb.ends_with("[/ul]") and bb.contains("[lb]E]") and not bb.contains("`"), "notes converties pour l'affichage")
+	var real: Array = News.load_sections()
+	var cur: String = Upd.current_version()
+	check(real.size() >= 3 and real[0]["version"] == cur and not (real[0]["texte"] as String).is_empty(), "notes de la version %s intégrées au jeu" % cur)
+	check(Upd.is_newer(real[0]["version"], real[1]["version"]), "notes triées de la plus récente à la plus ancienne")
+	check(News.sections_at_startup(false).is_empty() and News.last_seen() == cur, "nouveau joueur : rien à présenter, version retenue")
+	check(News.sections_at_startup(true).is_empty(), "version déjà vue : rien à présenter")
+	News.mark_seen("2026.12.03.0")
+	check(News.sections_at_startup(true).size() == real.filter(func(s): return Upd.is_newer(s["version"], "2026.12.03.0") and not Upd.is_newer(s["version"], cur)).size() and News.last_seen() == cur, "toutes les versions parues depuis la dernière vue")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(News.seen_path))
+	check(News.sections_at_startup(true, "2026.12.03.1").size() == 1, "joueur sans fichier venant d'une mise à jour : versions depuis --depuis")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(News.seen_path))
 	var session = root.get_node("Session")
 	session.save_dir = "user://sauvegardes_test/"
 	session.guild_path = "user://guilde_test.txt"
@@ -64,6 +85,17 @@ func _run() -> void:
 	check(main._screen.get_script().resource_path.ends_with("menu_screen.gd"), "retour au menu principal")
 	var ver_label = main._screen.find_child("Version", true, false)
 	check(ver_label != null and ver_label.text.contains(str(ProjectSettings.get_setting("application/config/version"))), "numéro de version affiché sur l'écran d'accueil")
+	var news_btn: Button = null
+	for b in main._screen.find_children("*", "Button", true, false):
+		if b.text == "Nouveautés":
+			news_btn = b
+	check(news_btn != null, "bouton Nouveautés sur l'écran d'accueil")
+	news_btn.pressed.emit()
+	await _frames(2)
+	var news_win = main.get_children().filter(func(c): return c.get_script() == load("res://scripts/ui/news.gd"))
+	check(news_win.size() == 1 and news_win[0]._text.text.contains("Version "), "fenêtre Nouveautés ouverte avec les notes")
+	news_win[0]._close()
+	await _frames(2)
 
 	# --- recrutement de deux héros
 	main.show_creation("guild")

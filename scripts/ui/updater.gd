@@ -7,6 +7,7 @@ extends Control
 ## Sans réseau, ou si GitHub ne répond pas, le jeu démarre normalement sans rien afficher.
 
 signal finished   # plus rien à faire : jeu à jour, hors ligne, ou échec signalé et refermé
+## Après le redémarrage, la fenêtre « Nouveautés » (news.gd) annonce la mise à jour terminée.
 
 const API_URL := "https://api.github.com/repos/Hexawar/lames-et-lanternes/releases/latest"
 const ASSET_SUFFIX := "-windows.zip"
@@ -143,18 +144,6 @@ func check() -> void:
 		_close()
 
 
-## Message affiché au premier lancement qui suit une mise à jour réussie.
-func show_done(tag: String) -> void:
-	visible = true
-	_title.text = "Mise à jour terminée"
-	_text.text = "Lames & Lanternes est maintenant en version %s. Vos héros et vos sauvegardes sont conservés." % tag
-	_bar.visible = false
-	_status.visible = false
-	_btn.text = "Jouer"
-	_btn.visible = true
-	_btn.grab_focus()
-
-
 func _on_release(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	_http.request_completed.disconnect(_on_release)
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
@@ -283,9 +272,10 @@ func _restart() -> void:
 	var args := Array(OS.get_cmdline_args())
 	args.append("--")
 	for a in OS.get_cmdline_user_args():
-		if not a.begins_with("--apres-maj="):
+		if not a.begins_with("--apres-maj=") and not a.begins_with("--depuis="):
 			args.append(a)
 	args.append("--apres-maj=" + _tag)
+	args.append("--depuis=" + current_version())   # pour présenter les nouveautés de chaque version sautée
 	OS.create_process(OS.get_executable_path(), PackedStringArray(args))
 	get_tree().quit()
 

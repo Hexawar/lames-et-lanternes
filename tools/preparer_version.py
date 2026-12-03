@@ -3,7 +3,7 @@
 Sous-commandes :
   version                 affiche la version du projet (application/config/version), après contrôle du format
   presets                 recopie cette version dans export_presets.cfg (version de fichier et de produit Windows)
-  notes                   vérifie que docs/Versions.md contient la section de cette version
+  notes                   vérifie que data/versions.md contient la section de cette version
   paquet EXE DOSSIER      construit DOSSIER/LamesEtLanternes-<version>-windows.zip (exécutable, LISEZMOI, licence)
                           et DOSSIER/notes.md (texte de la release), puis affiche le nom du zip et son SHA-256
 
@@ -55,10 +55,10 @@ def version_windows(v):
 
 
 def section_notes(v):
-    texte = lire("docs/Versions.md")
+    texte = lire("data/versions.md")
     m = re.search(rf"^## {re.escape(v)}[ \t]*\n(.*?)(?=^## |\Z)", texte, re.M | re.S)
     if not m or not m.group(1).strip():
-        erreur(f"docs/Versions.md n'a pas de section « ## {v} » : ajoutez les notes de cette version")
+        erreur(f"data/versions.md n'a pas de section « ## {v} » : ajoutez les notes de cette version")
     return m.group(1).strip()
 
 
