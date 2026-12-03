@@ -905,12 +905,23 @@ func _refresh_target(s: GameState) -> void:
 	var a := s.get_creature(ally_id)
 	if a != null:
 		lines.append("[b]Allié sélectionné[/b] : %s (soins, potion)" % a.name)
-	if s.dungeon.in_bounds(hover_tile) and s.visible_tiles.has(hover_tile):
-		var h := s.creature_at(hover_tile)
-		if h != null and h.id != target_id:
-			var hc := "" if h.conditions.is_empty() else " — " + GameData.cond_bbcode(h.conditions)
-			lines.append("[color=#9a9aa8]Survol : %s — PV %d/%d, CA %d[/color]%s" % [h.name, h.hp, h.max_hp, h.ac(), hc])
 	target_label.text = "\n".join(lines)
+	# Créature survolée : bulle posée près de sa figurine sur la carte (plus dans ce panneau).
+	var h: Creature = null
+	if s.dungeon.in_bounds(hover_tile) and s.visible_tiles.has(hover_tile):
+		h = s.creature_at(hover_tile)
+	map_view.show_creature_info(-1 if h == null else h.id, "" if h == null else _hover_text(h))
+
+
+## Texte de la bulle de survol : nom, classe et niveau (héros), PV, CA et états.
+func _hover_text(h: Creature) -> String:
+	var t := "[b][color=%s]%s[/color][/b]" % [h.color, h.name]
+	if h.is_hero:
+		t += " — %s, niv. %d" % [h.class_label(), h.level]
+	t += "\nPV %d/%d · CA %d" % [h.hp, h.max_hp, h.ac()]
+	if not h.conditions.is_empty():
+		t += "\n" + GameData.cond_bbcode(h.conditions)
+	return t
 
 
 ## Coupe un texte de bulle d'aide en lignes d'environ width caractères (Godot ne les coupe pas).

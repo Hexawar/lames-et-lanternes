@@ -103,6 +103,7 @@ Quitter le contact d'un ennemi (s'éloigner d'une case adjacente à lui vers une
 | Flèches / ZQSD / pavé numérique (7-9-1-3 en diagonale) | Se déplacer ; vers un monstre = attaque au contact |
 | Clic gauche | Cibler un monstre (deux clics = attaquer), choisir un allié à soigner, se déplacer vers une case |
 | Clic droit | Examiner |
+| Survol d'une figurine | Bulle sous la figurine (au-dessus en bas de carte) : nom, PV, CA, états ; classe et niveau pour un héros |
 | Molette | Zoom sur la carte |
 | F | Attaquer la cible |
 | 1 à 9, 0 | Sorts du héros actif, dans l'ordre du menu **Sorts ▾** (le bouton ouvre la liste avec coûts et descriptions) |

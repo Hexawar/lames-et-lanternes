@@ -139,6 +139,16 @@ func _run() -> void:
 	await _frames(2)
 	check(game0._modal == null, "fenêtre du sac refermée")
 
+	# --- survol d'une figurine : bulle posée sur la carte, près de la créature
+	var hov: Creature = session.state.heroes()[0]
+	game0._on_tile_hovered(hov.pos)
+	await _frames(2)
+	check(game0.map_view.creature_info_visible(), "bulle de survol affichée près de la figurine")
+	check(not game0.target_label.text.contains("Survol"), "plus de ligne de survol dans le panneau latéral")
+	game0._on_tile_hovered(Vector2i(-1, -1))
+	await _frames(1)
+	check(not game0.map_view.creature_info_visible(), "bulle masquée hors des figurines")
+
 	# --- panneau latéral : menu des sorts, journal toujours visible
 	var mage: Creature = session.state.heroes()[1]
 	game0._open_spell_menu(mage, mage.spells())

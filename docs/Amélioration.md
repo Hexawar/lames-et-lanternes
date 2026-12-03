@@ -51,6 +51,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 | F4 | **Manette** | 3 | ⬜ À faire | |
 | F5 | **Version anglaise** | 2 | ⬜ À faire | Élargit le public (GitHub, itch.io) |
 | F6 | **Version Linux** | 3 | ⬜ À faire | |
+| F7 | **Bulle de survol** près de la figurine survolée, au lieu d'une ligne dans le panneau de droite | 1 | 🔨 Fait | Branche `survol-bulle` : sous la figurine, au-dessus faute de place en bas ; masquée quand la souris quitte la carte |
 
 ## 4. Projet et diffusion
 
