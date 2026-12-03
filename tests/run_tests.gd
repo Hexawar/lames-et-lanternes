@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_test_sounds()
 	_test_difficulty()
 	_test_conditions()
+	_test_control_spells()
 	_test_opportunity()
 	_test_new_classes()
 	for diff in GameData.DIFFICULTY_ORDER:
@@ -313,6 +314,147 @@ func _test_conditions() -> void:
 	check(s.living_heroes().all(func(h): return not h.has_cond("effraye") or int(h.conditions["effraye"]["src"]) == dragon.id),
 		"les héros effrayés le sont par le dragon")
 	fighter.conditions["aveugle"] = {"rounds": 5}
+	s._end_combat()
+	check(s.creatures.all(func(c): return c.conditions.is_empty()), "les états prennent fin avec le combat")
+
+
+## Combat où c joue en premier (puis les monstres), action et déplacement disponibles.
+func _caster_turn(s: GameState, c: Creature) -> void:
+	s.mode = GameState.COMBAT
+	s.order = [c.id]
+	for m in s.monsters():
+		s.order.append(m.id)
+	s.turn_index = 0
+	s._reset_turn(c)
+	s.update_visibility()
+
+
+## Cases libres (sans créature) à maxd cases ou moins de center, en vue de center.
+func _free_cells(s: GameState, center: Vector2i, maxd: int) -> Array:
+	var out: Array = []
+	for p in s._cells_near(center, 80):
+		if p != center and GameData.dist(p, center) <= maxd and s.creature_at(p) == null and s.dungeon.line_clear(center, p):
+			out.append(p)
+	return out
+
+
+func _test_control_spells() -> void:
+	print("- Sorts de contrôle")
+	var low := _party(4)
+	check(low[3].spells().has("sommeil") and low[1].spells().has("injonction"), "Sommeil (magicien) et Injonction (clerc) dès le niveau 1")
+	var party := _leveled_party(15)
+	var fighter: Creature = party[0]
+	var cleric: Creature = party[1]
+	var rogue: Creature = party[2]
+	var wizard: Creature = party[3]
+	check(["terreur", "lenteur", "mot_de_pouvoir_etourdissant"].all(func(id): return wizard.spells().has(id)),
+		"le magicien de niveau 15 connaît Terreur, Lenteur et Mot de pouvoir étourdissant")
+	var s := GameState.new()
+	s.setup_new_game(party, 11)
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	var cells: Array = s._cells_near(wizard.pos, 4)
+	wizard.pos = cells[0]
+	cleric.pos = cells[1]
+	fighter.pos = cells[2]
+	rogue.pos = cells[3]
+	# DD des sorts hors d'atteinte : les monstres ratent toujours leurs JS.
+	wizard.abilities["int"] = 40
+	cleric.abilities["wis"] = 40
+	var near := _free_cells(s, wizard.pos, 3)
+	check(near.size() >= 6, "assez de place autour du magicien (%d cases)" % near.size())
+
+	# Sommeil : du plus faible au plus fort, ni morts-vivants ni créatures artificielles
+	var center: Vector2i = near[near.size() - 1]
+	var around := _free_cells(s, center, 2)
+	var k1 := s._spawn("kobold", center)
+	var k2 := s._spawn("kobold", around[0])
+	var k3 := s._spawn("kobold", around[1])
+	var skel := s._spawn("squelette", around[2])
+	for m in [k1, k2, k3, skel]:
+		m.awake = true
+	k1.hp = 2
+	k2.hp = 1
+	k3.hp = 1
+	skel.hp = 1
+	var cands := s.sleep_candidates(center, 2)
+	check(cands.size() == 3 and not cands.has(skel) and int(cands[2].hp) == 2, "Sommeil : 3 kobolds candidats, du plus faible au plus fort, pas le squelette")
+	_caster_turn(s, wizard)
+	var slots := wizard.slots
+	check(s.apply_action({"type": "spell", "spell": "sommeil", "target": k1.id, "actor": wizard.id}) and wizard.slots == slots - 1,
+		"Sommeil lancé (1 emplacement)")
+	check(k1.has_cond("endormi") and k2.has_cond("endormi") and k3.has_cond("endormi") and not skel.has_cond("endormi"),
+		"les kobolds s'endorment (5d8 ≥ 5 PV), pas le squelette")
+	check(k1.is_incapacitated() and not s.saving_throw(k1, "dex", 1)["ok"] and s._cond_modifiers(rogue, k1, 1)["adv"],
+		"endormi : JS de Dextérité raté d'office, attaques contre lui avec l'avantage")
+	# Son tour est passé ; il se réveille s'il subit des dégâts
+	s.order = [wizard.id, k2.id, fighter.id]
+	s.turn_index = 0
+	s._next_turn()
+	check(s.current_actor() == fighter and int(k2.conditions.get("endormi", {}).get("rounds", 0)) == 9, "le kobold endormi passe son tour (encore 9 rounds)")
+	k1.hp = 10
+	s._damage(k1, 1)
+	check(not k1.has_cond("endormi") and k1.hp == 9, "un dormeur blessé se réveille")
+	var golem := s._spawn("golem_pierre", s._cells_near(center, 30)[29])
+	check(s.immunity(golem, "endormi") != "" and s.immunity(skel, "endormi") != "", "golem et mort-vivant ne dorment pas")
+	for m in [k1, k2, k3, skel, golem]:
+		s.creatures.erase(m)
+
+	# Injonction : à terre, perd son prochain tour, puis se relève
+	var orc := s._spawn("orc", near[0])
+	orc.awake = true
+	var zombie := s._spawn("zombie", near[1])
+	zombie.awake = true
+	_caster_turn(s, cleric)
+	check(not s.apply_action({"type": "spell", "spell": "injonction", "target": zombie.id, "actor": cleric.id}), "Injonction sans effet sur un mort-vivant")
+	check(s.apply_action({"type": "spell", "spell": "injonction", "target": orc.id, "actor": cleric.id}) and orc.has_cond("a_terre"),
+		"Injonction : l'orc se jette à terre")
+	s.order = [cleric.id, orc.id, fighter.id]
+	s.turn_index = 0
+	s._next_turn()
+	check(s.current_actor() == fighter and orc.has_cond("a_terre") and not orc.conditions["a_terre"].has("skip"), "l'orc perd son tour, toujours à terre")
+	s._reset_turn(orc)
+	s._start_of_turn(orc)
+	check(not orc.has_cond("a_terre"), "au tour suivant, il se relève")
+	s.creatures.erase(zombie)
+
+	# Terreur : fuit au lieu d'agir ; le golem n'a pas peur
+	orc.pos = near[0]
+	orc.hp = 500
+	golem = s._spawn("golem_pierre", near[1])
+	golem.awake = true
+	_caster_turn(s, wizard)
+	check(s.apply_action({"type": "spell", "spell": "terreur", "target": -1, "actor": wizard.id}), "Terreur lancée")
+	check(orc.has_cond("effraye") and s.is_fleeing(orc) and not golem.has_cond("effraye"), "l'orc est terrifié, pas le golem")
+	var before := GameData.dist(orc.pos, wizard.pos)
+	s.order = [wizard.id, orc.id, fighter.id]
+	s.turn_index = 0
+	s._next_turn()
+	check(s.current_actor() == fighter and GameData.dist(orc.pos, wizard.pos) > before, "l'orc s'enfuit loin du magicien au lieu d'agir")
+	var restored := GameState.from_dict(str_to_var(var_to_str(s.to_dict())))
+	check(restored.is_fleeing(restored.get_creature(orc.id)), "la fuite est sauvegardée")
+	s.creatures.erase(golem)
+
+	# Lenteur : CA -2, une seule attaque, demi-déplacement, pas de réaction
+	orc.conditions.clear()
+	orc.pos = near[0]
+	var ogre := s._spawn("ettin", near[1])
+	ogre.awake = true
+	var ac := ogre.ac()
+	_caster_turn(s, wizard)
+	check(s.apply_action({"type": "spell", "spell": "lenteur", "target": ogre.id, "actor": wizard.id}) and ogre.has_cond("ralenti"), "Lenteur : l'ettin est ralenti")
+	s._reset_turn(ogre)
+	check(ogre.ac() == ac - 2 and ogre.num_attacks() == 1 and ogre.moves_left == maxi(1, ogre.speed / 2) and ogre.reaction_used,
+		"ralenti : CA -2, une attaque, demi-déplacement, pas de réaction")
+	check(not s.threatening(wizard, wizard.pos).has(ogre), "ralenti : pas d'attaque d'opportunité")
+
+	# Mot de pouvoir étourdissant : sans JS, 150 PV au plus ; une fois par repos
+	_caster_turn(s, wizard)
+	ogre.hp = 151
+	check(not s.apply_action({"type": "spell", "spell": "mot_de_pouvoir_etourdissant", "target": ogre.id, "actor": wizard.id}), "sans effet au-delà de 150 PV")
+	ogre.hp = 150
+	check(s.apply_action({"type": "spell", "spell": "mot_de_pouvoir_etourdissant", "target": ogre.id, "actor": wizard.id}) and ogre.has_cond("etourdi"),
+		"Mot de pouvoir étourdissant : l'ettin est étourdi")
+	check(ogre.is_incapacitated() and wizard.uses_left("mot_de_pouvoir_etourdissant") == 0, "étourdi : ne peut pas agir ; sort utilisé jusqu'au repos")
 	s._end_combat()
 	check(s.creatures.all(func(c): return c.conditions.is_empty()), "les états prennent fin avec le combat")
 

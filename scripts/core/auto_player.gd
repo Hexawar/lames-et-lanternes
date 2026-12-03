@@ -55,6 +55,18 @@ static func _control_worth_it(s: GameState, sp: Dictionary, t: Creature) -> bool
 	return t.boss or t.hp >= 25
 
 
+## Sommeil vaut-il la peine autour de t : au moins deux ennemis endormis avec un jet moyen ?
+static func _sleep_worth_it(s: GameState, sp: Dictionary, t: Creature) -> bool:
+	var pool := 22   # moyenne de 5d8
+	var asleep := 0
+	for m in s.sleep_candidates(t.pos, int(sp["radius"])):
+		if m.hp > pool:
+			break
+		pool -= m.hp
+		asleep += 1
+	return asleep >= 2
+
+
 static func _dead_hero(s: GameState) -> Creature:
 	for h in s.heroes():
 		if h.dead:
@@ -119,6 +131,8 @@ static func _combat_action(s: GameState) -> Dictionary:
 				continue
 			# Sorts sans dégâts (Immobilisation, Toile) : seulement sur une cible coriace et sensible.
 			if not sp.has("dice") and not _control_worth_it(s, sp, t):
+				continue
+			if kind == "sleep" and not _sleep_worth_it(s, sp, t):
 				continue
 			var cost := c.spell_cost(sp_id)
 			if c.cls == "clerc" and cost > 0 and c.slots - cost < 3:
