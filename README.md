@@ -1,0 +1,168 @@
+# Lames & Lanternes
+
+<img src="assets/icon.png" width="128" alt="Logo L&L">
+
+Jeu de rôle en donjon, au tour par tour, inspiré de **Donjons et Dragons 5e** (règles du SRD 5.1, simplifiées).
+Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et **figurines** façon jeu de plateau (socle bleu = héros, rouge = monstres). Version actuelle : `2026.12.03.0`.
+
+![Capture](docs/capture_jeu.png)
+
+## Lancer le jeu
+
+**Pour jouer** : téléchargez le `.zip` de la [dernière version](https://github.com/Hexawar/lames-et-lanternes/releases/latest) (Windows), décompressez-le et lancez `LamesEtLanternes.exe`. Présentation du jeu : <https://hexawar.github.io/lames-et-lanternes/>.
+
+**Depuis les sources** :
+- Ouvrir le dossier dans [Godot 4.7](https://godotengine.org/download/), puis F5.
+- Ou en ligne de commande :
+  ```
+  Godot_v4.7.2-stable_win64.exe --path <dossier du projet>
+  ```
+- Mode démo (groupe de 4 héros prêt, joué automatiquement) : ajouter `-- --demo --autoplay`. Pour un groupe de haut niveau équipé en conséquence : `-- --demo --demo-niveau=15` (sans `--autoplay` pour le jouer soi-même).
+
+## Principe
+
+1. **La guilde** (menu « Héros et équipement ») : vos héros sont permanents. Recrutez-en jusqu'à 12 : race (humain, elfe, nain, halfelin), classe (guerrier, roublard, magicien, clerc), caractéristiques au **4d6 en gardant les 3 meilleurs** ou au tableau standard. Chaque recrue arrive avec l'équipement de base de sa classe. La fiche de chaque héros montre sa figurine, ses statistiques et son équipement (arme, arme à distance, armure, bouclier, amulette), que l'on change depuis le **coffre commun**. Le **marchand** vend armes, armures et potions aux prix du SRD et rachète à moitié prix. Les maîtrises de classe sont respectées (un magicien ne porte ni armure ni bouclier, une arme à deux mains exclut le bouclier).
+2. **Nouvelle expédition** : choisissez 1 à 4 héros vivants. Les potions de la guilde partent avec eux. Le donjon s'adapte au niveau du groupe : sa **profondeur** (1 à 20) vaut le plus grand de l'étage et du niveau de référence du groupe, et fixe les monstres rencontrés, le seigneur du donjon, l'or et la qualité du butin (+1, +2 dès la profondeur 4, +3 dès 11). On choisit la **difficulté** au départ :
+
+   | | Facile | Normal | Difficile |
+   |---|---|---|---|
+   | Niveau de référence | héros le plus faible | niveau moyen (arrondi) | héros le plus fort |
+   | Taille des rencontres | × 0,75 | × 1 | × 1,3 |
+   | Or des coffres / PX des monstres | × 0,75 / × 0,75 | × 1 / × 1 | × 1,5 / × 1,25 |
+   | Coffres avec un objet magique | 15 % | 25 % | 40 % |
+   | Bonus maximum des objets | selon la profondeur | selon la profondeur | un cran de plus (jusqu'à +3) |
+
+   Exemple avec un héros de niveau 6 et un de niveau 1 : profondeur 1 en facile, 4 en normal, 6 en difficile. La difficulté est enregistrée avec la partie (les anciennes sauvegardes sont en normal).
+3. **Exploration** d'un donjon de 5 étages générés aléatoirement : brouillard de guerre, coffres (or, potions, armes et protections enchantées), escalier vers l'étage suivant, **repos long** une fois par étage (risque d'embuscade). Les objets trouvés vont dans le **sac du groupe** (touche I) : on peut les équiper aussitôt sur un héros, hors combat ; l'objet remplacé retourne dans le sac.
+4. **Combat** dès qu'un monstre vous repère : initiative (d20 + DEX), puis à chaque tour **déplacement** (vitesse en cases), une **action** (attaque, sort, foncer, esquiver, potion) et une **action bonus** selon la classe.
+5. Au **5e étage**, le seigneur du donjon : un ogre au début, puis minotaure, troll, géants, hydre, golems, dragons rouges et enfin un balor à la profondeur 20. **Victoire** : les héros rentrent à la guilde avec leurs PX, niveaux et équipement ; l'or, le butin trouvé dans les coffres et les potions restantes vont au coffre commun. **Défaite** : tout le groupe meurt (il reste dans la liste des héros, marqué mort) et son équipement est perdu.
+
+### Règles 5e reprises
+
+Jets d'attaque d20 + bonus contre la CA, coups critiques sur 20 (dés doublés) et échecs critiques sur 1, avantage/désavantage, jets de sauvegarde contre le DD des sorts, tours de magie illimités et emplacements de sorts, **jets contre la mort** (à terre à 0 PV, 3 réussites = stabilisé, 3 échecs = mort), tactique de meute (rats, kobolds, loups), attaques multiples et régénération (troll) des monstres, morts-vivants, PX et montée **jusqu'au niveau 20** (table du SRD), bonus de maîtrise de +2 à +6, améliorations de caractéristique (+2 aux niveaux 4, 8, 12, 16, 19, plus 6 et 14 pour le guerrier, 10 pour le roublard).
+
+Règles maison pour la progression : les PX des monstres sont **doublés**, et chaque nouvel étage est une **étape** : en arrivant à l'étage N, chaque héros survivant atteint au moins le niveau N.
+
+Simplifications : grille où les diagonales coûtent 1 case, pas d'attaque d'opportunité, on peut traverser la case d'un allié (échange de place). Les emplacements de sorts forment une **réserve unique** : un sort de niveau N coûte N emplacements (2 au niveau 1, 45 au niveau 20) et les sorts de niveau 6 à 9 ne se lancent qu'une fois chacun par repos. Les sorts de zone n'atteignent que les ennemis. Pas de souffle pour les dragons.
+
+### Progression jusqu'au niveau 20
+
+| Classe | Capacités | Sorts |
+|---|---|---|
+| Guerrier | Second souffle (1) · **Fougue** : une action de plus, une fois par repos (2 ; deux fois au 17) · Critique sur 19-20 (3), 18-20 (15) · 2 attaques (5), 3 (11), 4 (20) · Survivant : régénère sous la moitié de ses PV (18) | — |
+| Roublard | Attaque sournoise 1d6 à 10d6 · Ruse (2) · **Esquive instinctive** : moitié des dégâts d'une attaque par round (5) · Insaisissable : jamais d'avantage contre lui (18) · Coup de chance (20) | — |
+| Magicien | Sculpteur de sorts (2) · Évocation renforcée : + INT aux dégâts (10) · Arcanes supérieurs (11) · Maîtrise des sorts : Projectile magique et Rayon ardent gratuits (18) | Trait de feu, Projectile magique, Mains brûlantes (1) · Rayon ardent (3) · Boule de feu (5) · Flétrissement (7) · Cône de froid (9) · Désintégration (11) · Doigt de mort (13) · Explosion solaire (15) · Nuée de météores (17) |
+| Clerc | Disciple de la vie : soins renforcés (1) · **Renvoi des morts-vivants** (2) puis destruction (5) · Frappe divine 1d8 (8), 2d8 (14) · Miracles (11) · Guérison suprême : soins au maximum (17) | Flamme sacrée, Soins, Mot de guérison (1) · Prière de guérison (3, hors combat) · Esprits gardiens, **Retour à la vie**, Mot de guérison de groupe (5) · Soins de groupe, Colonne de flamme (9) · Guérison, Mise à mal (11) · Tempête de feu (13) · Explosion solaire (15) · Guérison de groupe (17) |
+
+Les tours de magie gagnent un dé aux niveaux 5, 11 et 17. **Retour à la vie** ramène un héros mort pendant l'expédition (avec 1 PV). La fiche d'un héros, dans la guilde, liste ses capacités et le prochain palier à débloquer.
+
+![Groupe de niveau 18 contre un géant du feu et un golem de pierre](docs/capture_niveau18.png)
+
+## Sauvegardes
+
+- 5 emplacements au choix (menu pause ou F5, hors combat), plus une **sauvegarde automatique** à chaque nouvel étage et en revenant au menu.
+- Menu principal : « Continuer la partie » reprend la sauvegarde la plus récente, « Charger une partie » affiche toutes les sauvegardes (groupe, étage, niveau, or, date), avec suppression possible.
+- En cas de défaite, seule la sauvegarde automatique est effacée : vos emplacements manuels restent disponibles pour retenter.
+- Fichiers : `%APPDATA%\Godot\app_userdata\Lames & Lanternes\sauvegardes\`, la guilde dans `guilde.txt` au même endroit. Les tests utilisent un dossier séparé.
+
+## Commandes
+
+| Touche | Effet |
+|---|---|
+| Flèches / ZQSD / pavé numérique (7-9-1-3 en diagonale) | Se déplacer ; vers un monstre = attaque au contact |
+| Clic gauche | Cibler un monstre (deux clics = attaquer), choisir un allié à soigner, se déplacer vers une case |
+| Clic droit | Examiner |
+| Molette | Zoom sur la carte |
+| F | Attaquer la cible |
+| 1 à 9, 0 | Sorts du héros actif, dans l'ordre du menu **Sorts ▾** (le bouton ouvre la liste avec coûts et descriptions) |
+| B | Action bonus (second souffle / ruse) |
+| C | Fougue (guerrier, après avoir utilisé son action) |
+| T | Renvoi des morts-vivants (clerc) |
+| G / V | Foncer / Esquiver |
+| P | Potion |
+| I | Sac du groupe : équiper le butin trouvé (hors combat) |
+| Tab | Cible suivante (combat) / changer de chef (exploration) |
+| Espace | Fin du tour |
+| R / Entrée | Repos long / descendre l'escalier |
+| F5 / F9 | Sauvegarder / charger une partie |
+| Échap | Menu pause : reprendre, sauvegarder, charger, volumes du son, retour au menu principal |
+| M | Couper / rétablir le son |
+| F1 | Aide des commandes |
+
+## Architecture
+
+```
+scripts/
+  data/game_data.gd     races, classes, sorts, monstres, tables de règles
+  core/dice.gd          dés à graine reproductible ("2d6+3", critiques, 4d6)
+  core/creature.gd      héros et monstres (données pures, sérialisables)
+  core/dungeon.gd       génération des étages, ligne de vue, champ de vision
+  core/guild.gd         la guilde : héros permanents, coffre commun, or, potions, marchand
+  core/game_state.gd    état autoritaire : apply_action(), combat, IA des monstres, sauvegarde
+  core/auto_player.gd   joueur automatique (tests et démo)
+  net/game_session.gd   autoload « Session » : seul point d'entrée de l'interface vers l'état
+  ui/sons.gd            autoload « Sons » : bruitages, musiques en fondu enchaîné, volumes
+  ui/                   menu, création de personnages, écran de jeu, rendu de la carte
+tests/                  tests sans affichage
+assets/minis/           figurines (une par classe de héros et par type de monstre)
+assets/decor/           textures du sol, des murs, de l'escalier et des coffres
+assets/items/           icônes des objets (armes, armures, bouclier, amulette, potion)
+assets/sons/            bruitages (WAV)
+assets/musiques/        musiques d'ambiance en boucle (OGG)
+tools/gen_minis.py      script de génération des figurines (ComfyUI local + rembg)
+tools/gen_sons.py       script de génération des bruitages et musiques (ComfyUI local)
+tools/gen_logos.py      script de génération du logo
+```
+
+Toute la logique est **séparée de l'affichage** : l'interface n'envoie que des actions (`{"type": "attack", "target": 12}`) à `Session.submit()`, qui les fait valider et appliquer par `GameState`.
+
+### Vers le multijoueur
+
+Les fondations sont prêtes :
+- chaque héros a un propriétaire (`Creature.owner_peer`) et `GameState` refuse une action envoyée par un autre joueur que celui dont c'est le tour ;
+- l'état complet se sérialise (`to_dict()` / `from_dict()`) et les dés sont à graine : une même suite d'actions redonne exactement la même partie (vérifié par les tests) ;
+- prochaine étape : dans `game_session.gd`, l'hôte (ENet) exécute `apply_action()` et l'IA des monstres ; les clients envoient leurs actions par RPC et reçoivent l'état ou les lignes du journal.
+
+## Figurines
+
+Les 30 figurines de `assets/minis/`, le décor de `assets/decor/` et les icônes de `assets/items/` ont été générés sur le serveur ComfyUI local (Flux schnell), puis détourées avec rembg. Pour en ajouter ou en refaire une, lancez ComfyUI et exécutez :
+
+```
+<dossier ComfyUI>\venv\Scripts\python.exe tools\gen_minis.py <dossier_sortie> <clé1,clé2|all|decor|objets> [graines]
+```
+
+Copiez ensuite le fichier `<clé>.png` dans `assets/minis/`. La clé est le nom de la classe ou du monstre, comme dans `game_data.gd`. Sans image, le jeu affiche un pion rond marqué d'une lettre.
+
+## Son
+
+Les 22 bruitages de `assets/sons/` et les musiques de `assets/musiques/` ont été générés en local avec ComfyUI : **Stable Audio Open 1.0** pour les bruitages (licence Stability AI Community), **ACE-Step** pour les musiques (Apache 2.0). La partie déclenche les bruitages (`GameState.sfx()`, transmis par `Session.sounds_played`) ; l'autoload `Sons` les joue et enchaîne la musique du menu, de l'exploration et du combat. Volumes et coupure se règlent dans l'écran **Réglages** du menu principal ou dans le menu pause (enregistrés dans `user://reglages.cfg`). Un fichier absent est simplement ignoré.
+
+Pour refaire un son (ComfyUI lancé avec `--fp32-vae --disable-dynamic-vram`, nécessaires au décodeur d'ACE-Step sur certaines cartes graphiques) :
+
+```
+<dossier ComfyUI>\venv\Scripts\python.exe tools\gen_sons.py <dossier_sortie> <clé1,clé2|bruitages|musiques> [graines]
+```
+
+## Tests
+
+```
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, sauvegarde, 3 × 40 parties simulées (une série par difficulté) + 24 à haut niveau
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/diag.gd -- 3 4 # journal d'une partie (graine, nb de héros)
+```
+
+## Licence des règles
+
+Ce jeu reprend du contenu du System Reference Document 5.1 (« SRD 5.1 ») de Wizards of the Coast LLC, disponible sur https://dnd.wizards.com/resources/systems-reference-document. Le SRD 5.1 est sous licence Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/legalcode).
+
+## Licence et crédits
+
+- **Code source** : GNU General Public License v3 (voir [LICENSE](LICENSE)). Vous pouvez étudier, modifier et redistribuer le jeu, à condition de publier vos modifications sous la même licence.
+- **Images** (figurines, décor, objets, logo) : générées localement avec FLUX.1 [schnell] (Black Forest Labs, Apache 2.0) via ComfyUI, détourées avec rembg.
+- **Bruitages** : générés avec Stable Audio Open 1.0 — Powered by Stability AI (Stability AI Community License).
+- **Musiques** : générées avec ACE-Step (Apache 2.0).
+- **Règles** : SRD 5.1 de Wizards of the Coast, CC-BY-4.0 (voir ci-dessus). « Lames & Lanternes » n'est ni affilié à Wizards of the Coast ni approuvé par eux.
+
+## Contribuer
+
+Les propositions sont les bienvenues sous forme de *pull request* : la branche `main` est protégée et chaque modification est relue et validée par l'auteur avant d'être intégrée.

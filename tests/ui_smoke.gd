@@ -1,0 +1,212 @@
+extends SceneTree
+## Test de fumée de l'interface : guilde (recrutement, équipement, marchand), choix du groupe,
+## expédition, pause, sauvegarde/chargement, retour victorieux et défaite.
+##   Godot --headless --path . -s tests/ui_smoke.gd
+## Utilise une guilde et un dossier de sauvegarde dédiés : les données du joueur ne sont pas touchées.
+
+var fails := 0
+
+
+func _initialize() -> void:
+	_run()
+
+
+func check(cond: bool, msg: String) -> void:
+	print(("  ok   " if cond else "  ÉCHEC ") + msg)
+	if not cond:
+		fails += 1
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _run() -> void:
+	var session = root.get_node("Session")
+	session.save_dir = "user://sauvegardes_test/"
+	session.guild_path = "user://guilde_test.txt"
+	for slot in session.SLOTS:
+		session.delete_save(slot)
+	if FileAccess.file_exists(session.guild_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(session.guild_path))
+	session.load_guild()
+	check(session.guild.heroes.is_empty() and session.guild.gold == Guild.START_GOLD, "guilde neuve")
+
+	var main: Control = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	await _frames(2)
+
+	# --- écran Réglages (fichier de réglages dédié : ceux du joueur ne sont pas touchés)
+	var sons = root.get_node("Sons")
+	var real_settings: String = sons.settings_path
+	var vol_before: float = sons.music_volume
+	sons.settings_path = "user://reglages_test.cfg"
+	main.show_settings()
+	await _frames(2)
+	var sliders: Array = main._screen.find_children("*", "HSlider", true, false)
+	check(sliders.size() == 2, "écran Réglages : 2 curseurs de volume")
+	sliders[0].value = 0.25
+	check(is_equal_approx(sons.music_volume, 0.25), "le curseur règle le volume de la musique")
+	sons.music_volume = vol_before
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(sons.settings_path))
+	sons.settings_path = real_settings
+	main._screen.back_requested.emit()
+	await _frames(2)
+	check(main._screen.get_script().resource_path.ends_with("menu_screen.gd"), "retour au menu principal")
+
+	# --- recrutement de deux héros
+	main.show_creation("guild")
+	await _frames(2)
+	var cs = main._screen
+	cs.class_opt.select(0)   # guerrier
+	cs._refresh()
+	cs._add_hero()
+	cs.class_opt.select(2)   # magicien
+	cs._refresh()
+	cs._add_hero()
+	check(session.guild.heroes.size() == 2, "2 héros recrutés dans la guilde")
+	var fighter: Creature = session.guild.heroes[0]
+	check(fighter.equipment.has("arme") and fighter.equipment["armure"]["id"] == "cotte_mailles", "équipement de base du guerrier")
+	check(fighter.ac() == 18, "CA du guerrier équipé = 18")
+	cs.back_requested.emit()
+	await _frames(2)
+
+	# --- écran de la guilde : retirer / équiper / acheter / vendre
+	var gs = main._screen
+	check(gs.get_script().resource_path.ends_with("guild_screen.gd"), "retour à l'écran de la guilde")
+	gs.selected_uid = fighter.uid
+	gs._on_unequip("bouclier")
+	check(fighter.ac() == 16 and session.guild.stash.size() == 1, "bouclier retiré vers le coffre (CA 16)")
+	gs.stash_list.select(0)
+	gs._on_equip()
+	check(fighter.ac() == 18 and session.guild.stash.is_empty(), "bouclier rééquipé")
+	session.guild.gold = 1000
+	var shop_idx: int = gs._shop_ids.find("epee_deux_mains")
+	gs.shop_list.select(shop_idx)
+	gs._on_buy()
+	check(session.guild.gold == 950 and session.guild.stash.size() == 1, "achat d'une épée à deux mains (50 po)")
+	gs.stash_list.select(0)
+	gs._on_equip()
+	check(fighter.equipment["arme"]["id"] == "epee_deux_mains" and not fighter.equipment.has("bouclier"), "arme à deux mains : le bouclier retourne au coffre")
+	var wizard: Creature = session.guild.heroes[1]
+	gs.selected_uid = wizard.uid
+	gs.refresh()
+	var idx := -1
+	for i in session.guild.stash.size():
+		if session.guild.stash[i]["id"] == "bouclier":
+			idx = i
+	gs.stash_list.select(idx)
+	gs._on_equip()
+	check(not wizard.equipment.has("bouclier"), "le magicien ne peut pas porter de bouclier")
+	var gold_before: int = session.guild.gold
+	gs.stash_list.select(0)
+	gs._on_sell()
+	check(session.guild.gold > gold_before, "vente d'un objet au marchand")
+	gs.shop_list.select(0)
+	gs._on_buy()
+	check(session.guild.potions == Guild.START_POTIONS + 1, "achat d'une potion")
+	gs.back_requested.emit()
+	await _frames(2)
+
+	# --- choix du groupe et départ
+	main.show_party()
+	await _frames(2)
+	var ps = main._screen
+	check(ps.selected().size() == 2, "groupe pré-sélectionné (2 héros)")
+	ps._start()
+	await _frames(15)
+	check(main._screen.get_script().resource_path.ends_with("game_screen.gd"), "expédition lancée")
+	check(session.guild.potions == 0 and session.state.potions == Guild.START_POTIONS + 1, "les potions partent avec le groupe")
+	check(session.state.heroes()[0].uid == fighter.uid, "les héros de l'expédition sont liés à la guilde")
+
+	# --- sac du groupe : équiper un objet trouvé
+	var game0 = main._screen
+	session.state.mode = GameState.EXPLORE
+	session.state.loot.append({"id": "dague", "bonus": 2})
+	game0._open_inventory()
+	await _frames(3)
+	var inv = game0._modal
+	check(inv != null and inv.has_method("refresh"), "fenêtre du sac ouverte")
+	inv.selected_id = session.state.heroes()[1].id   # le magicien
+	inv.refresh()
+	inv.bag_list.select(session.state.loot.size() - 1)
+	inv._on_equip()
+	await _frames(2)
+	check(session.state.heroes()[1].equipment["arme"]["id"] == "dague", "le magicien équipe la Dague +2 depuis le sac")
+	check(session.state.loot[session.state.loot.size() - 1]["id"] == "baton", "le bâton retourne dans le sac")
+	inv._close()
+	await _frames(2)
+	check(game0._modal == null, "fenêtre du sac refermée")
+
+	# --- panneau latéral : menu des sorts, journal toujours visible
+	var mage: Creature = session.state.heroes()[1]
+	game0._open_spell_menu(mage, mage.spells())
+	await _frames(2)
+	check(game0._spell_menu.item_count == mage.spells().size() and game0._spell_menu.visible, "menu des sorts ouvert (%d sorts)" % game0._spell_menu.item_count)
+	game0._spell_menu.hide()
+	check(game0.actions_scroll.custom_minimum_size.y <= game0.ACTIONS_MAX_H, "zone des actions limitée en hauteur")
+	check(game0.log_box.size.y >= game0.LOG_MIN_H - 1, "journal visible (%d px)" % game0.log_box.size.y)
+
+	# --- sauvegarde / chargement (fenêtre)
+	var game = main._screen
+	game._open_panel("save")
+	await _frames(2)
+	game._modal._do_save("2")
+	await _frames(2)
+	check(not session.list_saves()[2]["meta"].is_empty(), "sauvegarde dans l'emplacement 2")
+	session.state.gold += 999
+	game._open_panel("load")
+	await _frames(2)
+	game._modal.load_requested.emit("2")
+	await _frames(10)
+	check(session.state.gold == 0, "chargement de l'emplacement 2")
+
+	# --- retour victorieux : butin, or, PX, équipement rapportés
+	var gold_start: int = session.guild.gold
+	var st: GameState = session.state
+	st.gold = 321
+	st.loot.append({"id": "rapiere", "bonus": 1})
+	st.heroes()[0].xp = 400
+	st.heroes()[0].level = 2
+	st.victory = true
+	st.say("victoire simulée")
+	session.state_changed.emit()
+	await _frames(3)
+	check(st.settled, "expédition clôturée")
+	check(fighter.level == 2 and fighter.xp == 400, "les héros gardent leurs PX et niveaux")
+	check(session.guild.gold == gold_start + 321, "l'or rapporté arrive au coffre")
+	var has_rapier := false
+	for it in session.guild.stash:
+		if it["id"] == "rapiere" and it["bonus"] == 1:
+			has_rapier = true
+	check(has_rapier, "le butin (Rapière +1) arrive au coffre")
+	check(session.guild.potions == Guild.START_POTIONS + 1, "les potions restantes reviennent")
+	var gold_after: int = session.guild.gold
+	session.finish_expedition()
+	check(session.guild.gold == gold_after, "le butin n'est rapporté qu'une fois")
+
+	# --- défaite : le groupe meurt, l'équipement est perdu
+	main.show_party()
+	await _frames(2)
+	main._screen._start()
+	await _frames(10)
+	st = session.state
+	st.game_over = true
+	st.say("défaite simulée")
+	session.state_changed.emit()
+	await _frames(3)
+	check(fighter.dead and wizard.dead, "défaite : les héros sont morts dans la guilde")
+	check(fighter.equipment.is_empty(), "défaite : l'équipement est perdu")
+	check(session.guild.living().is_empty(), "plus aucun héros disponible")
+
+	# rechargement de la guilde depuis le disque
+	var g2 := Guild.from_dict(str_to_var(FileAccess.get_file_as_string(session.guild_path)))
+	check(g2.heroes.size() == 2 and g2.heroes[0].dead, "guilde relue depuis le disque")
+
+	for slot in session.SLOTS:
+		session.delete_save(slot)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(session.save_dir))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(session.guild_path))
+	print("==== %s ====" % ("INTERFACE OK" if fails == 0 else "%d ÉCHEC(S)" % fails))
+	quit(1 if fails > 0 else 0)

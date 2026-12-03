@@ -1,0 +1,190 @@
+extends Control
+## Racine : gère le thème et l'enchaînement des écrans (menu, création, jeu).
+## Arguments de ligne de commande (après « -- ») utiles au développement :
+##   --demo              lance directement une partie avec un groupe de 4 héros
+##   --autoplay          le joueur automatique joue la partie
+##   --screenshot=CHEMIN enregistre une capture puis quitte (--shot-delay=SECONDES)
+
+const MenuScreen := preload("res://scripts/ui/menu_screen.gd")
+const CreationScreen := preload("res://scripts/ui/creation_screen.gd")
+const GameScreen := preload("res://scripts/ui/game_screen.gd")
+const PartyScreen := preload("res://scripts/ui/party_screen.gd")
+const GuildScreen := preload("res://scripts/ui/guild_screen.gd")
+const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
+
+var _screen: Control = null
+var _args: PackedStringArray
+
+
+func _ready() -> void:
+	theme = _make_theme()
+	var bg := ColorRect.new()
+	bg.color = Color(0.06, 0.06, 0.08)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	_args = OS.get_cmdline_user_args()
+	if _args.has("--demo"):
+		_start_demo()
+	else:
+		show_menu()
+	for a in _args:
+		if a.begins_with("--screenshot="):
+			_take_screenshot(a.substr(13))
+
+
+func _make_theme() -> Theme:
+	var t := Theme.new()
+	var f := SystemFont.new()
+	f.font_names = PackedStringArray(["Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"])
+	var fb := SystemFont.new()
+	fb.font_names = f.font_names
+	fb.font_weight = 700
+	t.default_font = f
+	t.default_font_size = 16
+	t.set_font("bold_font", "RichTextLabel", fb)
+	t.set_font("font", "Button", fb)
+	# Bulles d'aide opaques et encadrées : lisibles par-dessus la carte et le journal.
+	var tip := StyleBoxFlat.new()
+	tip.bg_color = Color(0.13, 0.13, 0.17)
+	tip.border_color = Color("#ffd75e")
+	tip.set_border_width_all(1)
+	tip.set_corner_radius_all(4)
+	tip.set_content_margin_all(10)
+	tip.shadow_color = Color(0, 0, 0, 0.6)
+	tip.shadow_size = 6
+	t.set_stylebox("panel", "TooltipPanel", tip)
+	t.set_color("font_color", "TooltipLabel", Color(0.93, 0.93, 0.96))
+	t.set_font_size("font_size", "TooltipLabel", 15)
+	# Cases à cocher bien visibles sur fond sombre : cadre doré, coche sombre sur fond doré.
+	for state in [["unchecked", "case_vide"], ["checked", "case_cochee"], ["unchecked_disabled", "case_vide_inactive"], ["checked_disabled", "case_cochee_inactive"]]:
+		t.set_icon(state[0], "CheckBox", load("res://assets/ui/%s.png" % state[1]))
+	t.set_constant("h_separation", "CheckBox", 8)
+	return t
+
+
+func _switch(screen: Control) -> void:
+	if _screen != null:
+		_screen.queue_free()
+	_screen = screen
+	add_child(screen)
+	if not screen is GameScreen:
+		Sons.play_music("menu")   # l'écran de jeu choisit lui-même exploration ou combat
+
+
+func show_menu() -> void:
+	var s := MenuScreen.new()
+	s.new_game_pressed.connect(show_party)
+	s.guild_pressed.connect(show_guild)
+	s.settings_pressed.connect(show_settings)
+	s.continue_pressed.connect(_on_continue)
+	s.load_slot_requested.connect(_on_load_slot)
+	s.quit_pressed.connect(func(): get_tree().quit())
+	_switch(s)
+
+
+## return_to : écran à rouvrir après le recrutement ("party", "guild" ou "menu").
+func show_creation(return_to: String = "menu") -> void:
+	var s := CreationScreen.new()
+	s.back_requested.connect(func(): _go(return_to))
+	_switch(s)
+
+
+func show_party() -> void:
+	var s := PartyScreen.new()
+	s.start_requested.connect(_on_start)
+	s.recruit_requested.connect(func(): show_creation("party"))
+	s.back_requested.connect(show_menu)
+	_switch(s)
+
+
+func show_settings() -> void:
+	var s := SettingsScreen.new()
+	s.back_requested.connect(show_menu)
+	_switch(s)
+
+
+func show_guild() -> void:
+	var s := GuildScreen.new()
+	s.back_requested.connect(show_menu)
+	s.recruit_requested.connect(func(): show_creation("guild"))
+	_switch(s)
+
+
+func _go(screen: String) -> void:
+	match screen:
+		"party":
+			show_party()
+		"guild":
+			show_guild()
+		_:
+			show_menu()
+
+
+func show_game(autoplay: bool = false) -> void:
+	var s := GameScreen.new()
+	s.autoplay = autoplay
+	s.menu_requested.connect(show_menu)
+	s.load_slot_requested.connect(_on_load_slot)
+	_switch(s)
+
+
+func _on_start(uids: Array, difficulty: String = "normal") -> void:
+	Session.start_expedition(uids, 0, difficulty)
+	show_game()
+
+
+func _on_continue() -> void:
+	if Session.load_game():
+		show_game()
+
+
+func _on_load_slot(slot: String) -> void:
+	if Session.load_game(slot):
+		show_game()
+
+
+func _start_demo() -> void:
+	# Guilde de démonstration séparée : la vraie guilde du joueur n'est pas touchée.
+	Session.guild_path = "user://guilde_demo.txt"
+	Session.guild = Guild.new()
+	var specs := [["Brak", "nain", "guerrier"], ["Lia", "elfe", "magicien"], ["Sœur Agathe", "humain", "clerc"], ["Pépin", "halfelin", "roublard"]]
+	var level := 1
+	for a in _args:
+		if a.begins_with("--demo-niveau="):
+			level = clampi(a.substr(14).to_int(), 1, GameData.MAX_LEVEL)
+	var uids: Array = []
+	var leveler := GameState.new()
+	for sp in specs:
+		var h := Creature.make_hero(sp[0], sp[1], sp[2], GameData.assign_scores(sp[2], GameData.STANDARD_ARRAY))
+		if level > 1:
+			leveler.gain_xp(h, GameData.XP_THRESHOLDS[level - 1])
+			_demo_gear(h, level)
+		Session.guild.recruit(h)
+		uids.append(h.uid)
+	Session.start_expedition(uids, 7)
+	show_game(_args.has("--autoplay"))
+
+
+## Démo de haut niveau : meilleure armure et bonus magiques selon le niveau (+1 au 5, +2 au 11, +3 au 17).
+func _demo_gear(h: Creature, level: int) -> void:
+	var bonus := 3 if level >= 17 else (2 if level >= 11 else (1 if level >= 5 else 0))
+	var better := {"guerrier": "harnois", "clerc": "demi_plate", "roublard": "cuir_cloute"}
+	if level >= 5 and better.has(h.cls):
+		h.equipment["armure"] = {"id": better[h.cls], "bonus": 0}
+	for slot in ["arme", "distance", "armure"]:
+		if h.equipment.has(slot):
+			h.equipment[slot]["bonus"] = bonus
+	if level >= 8:
+		h.equipment["amulette"] = {"id": "amulette", "bonus": bonus - 1}
+
+
+func _take_screenshot(path: String) -> void:
+	var delay := 3.0
+	for a in _args:
+		if a.begins_with("--shot-delay="):
+			delay = a.substr(13).to_float()
+	await get_tree().create_timer(delay).timeout
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(path)
+	get_tree().quit()

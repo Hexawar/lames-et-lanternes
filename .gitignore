@@ -1,0 +1,12 @@
+# Cache et imports régénérés par Godot
+.godot/
+# Exports (exécutables) : publiés dans les releases GitHub, pas dans les sources
+export/
+*.exe
+*.pck
+*.zip
+# Divers
+*.tmp
+.DS_Store
+Thumbs.db
+.claude/

@@ -1,0 +1,152 @@
+class_name AutoPlayer
+extends RefCounted
+## Joueur automatique très simple. Sert aux tests (parties simulées) et au mode démo.
+## Il ne fait que proposer une action : c'est GameState qui la valide.
+
+
+static func next_action(s: GameState) -> Dictionary:
+	if s.mode == GameState.COMBAT:
+		return _combat_action(s)
+	return _explore_action(s)
+
+
+static func _nearest_monster(s: GameState, c: Creature) -> Creature:
+	var best: Creature = null
+	var best_d := 9999
+	for m in s.monsters():
+		if not m.awake:
+			continue
+		# Les monstres visibles passent en priorité (pénalité pour ceux dans le noir).
+		var d := GameData.dist(c.pos, m.pos) + (0 if s.visible_tiles.has(m.pos) else 20)
+		if d < best_d:
+			best = m
+			best_d = d
+	return best
+
+
+static func _most_wounded(s: GameState) -> Creature:
+	var best: Creature = null
+	var best_ratio := 1.0
+	for h in s.living_heroes():
+		var ratio: float = float(h.hp) / h.max_hp
+		if ratio < best_ratio:
+			best = h
+			best_ratio = ratio
+	return best
+
+
+static func _can_cast(c: Creature, sp_id: String) -> bool:
+	var sp: Dictionary = GameData.SPELLS[sp_id]
+	if c.slots < c.spell_cost(sp_id):
+		return false
+	if GameData.is_arcanum(sp_id) and c.uses_left(sp_id) <= 0:
+		return false
+	if sp.get("explore_only", false):
+		return false
+	var is_bonus: bool = sp.get("bonus", false)
+	return not c.bonus_used if is_bonus else not c.action_used
+
+
+static func _dead_hero(s: GameState) -> Creature:
+	for h in s.heroes():
+		if h.dead:
+			return h
+	return null
+
+
+static func _combat_action(s: GameState) -> Dictionary:
+	var c := s.current_actor()
+	if c == null or not c.is_hero:
+		return {"type": "end_turn"}
+	var t := _nearest_monster(s, c)
+	var hurt := _most_wounded(s)
+	# 0. Relever un allié mort
+	var dead := _dead_hero(s)
+	if dead != null and c.spells().has("retour_a_la_vie") and _can_cast(c, "retour_a_la_vie"):
+		return {"type": "spell", "spell": "retour_a_la_vie", "target": dead.id, "actor": c.id}
+	# 1. Soigner un allié en danger (soin de groupe si plusieurs sont blessés)
+	if hurt != null and hurt.hp <= hurt.max_hp / 3:
+		var spells := c.spells()
+		spells.reverse()   # les sorts les plus puissants d'abord
+		for sp_id in spells:
+			var sp: Dictionary = GameData.SPELLS[sp_id]
+			if not _can_cast(c, sp_id):
+				continue
+			if sp["kind"] == "heal" and GameData.dist(c.pos, hurt.pos) <= int(sp["range"]):
+				return {"type": "spell", "spell": sp_id, "target": hurt.id, "actor": c.id}
+			if sp["kind"] == "heal_all" and GameData.dist(c.pos, hurt.pos) <= int(sp["range"]):
+				return {"type": "spell", "spell": sp_id, "target": -1, "actor": c.id}
+		if s.potions > 0 and not c.action_used and GameData.dist(c.pos, hurt.pos) <= 1:
+			return {"type": "potion", "target": hurt.id, "actor": c.id}
+	if c.cls == "guerrier" and c.second_wind_ready and not c.bonus_used and c.hp <= c.max_hp / 2:
+		return {"type": "second_wind", "actor": c.id}
+	if t == null:
+		return {"type": "end_turn"}
+	var d := GameData.dist(c.pos, t.pos)
+	var visible := s.visible_tiles.has(t.pos)
+	# Renvoi des morts-vivants
+	if c.uses_left("channel") > 0 and not c.action_used and t.is_undead() and d <= 6:
+		return {"type": "turn_undead"}
+	# 2. Sorts offensifs (du plus puissant au plus faible, en gardant de quoi soigner)
+	if not c.action_used and visible:
+		var spells := c.spells()
+		spells.reverse()
+		for sp_id in spells:
+			var sp: Dictionary = GameData.SPELLS[sp_id]
+			var kind: String = sp["kind"]
+			if kind in ["heal", "heal_all", "revive"] or not _can_cast(c, sp_id):
+				continue
+			var cost := c.spell_cost(sp_id)
+			if c.cls == "clerc" and cost > 0 and c.slots - cost < 3:
+				continue
+			# Gros sorts réservés aux cibles qui en valent la peine.
+			if cost >= 3 and t.hp < 10 * cost and not t.boss:
+				continue
+			if kind == "area":
+				if d <= int(sp["radius"]) and c.slots > cost:
+					return {"type": "spell", "spell": sp_id, "target": -1, "actor": c.id}
+				continue
+			if d <= int(sp["range"]) and s.dungeon.line_clear(c.pos, t.pos):
+				return {"type": "spell", "spell": sp_id, "target": t.id, "actor": c.id}
+	# 3. Attaque avec une arme
+	if (not c.action_used or c.attacks_left > 0) and not s.best_attack(c, t).is_empty():
+		return {"type": "attack", "target": t.id}
+	# Fougue : une seconde action quand l'ennemi est au contact
+	if c.uses_left("surge") > 0 and c.action_used and c.attacks_left == 0 and d <= 1 and (t.boss or t.hp > 20):
+		return {"type": "surge"}
+	# 4. Se rapprocher
+	if c.moves_left > 0 and d > 1:
+		var path := s.find_path(c.pos, t.pos, false, false, c.team)
+		if path.size() > 1:
+			return {"type": "move", "dir": path[0] - c.pos}
+	return {"type": "end_turn"}
+
+
+static func _explore_action(s: GameState) -> Dictionary:
+	var lead := s.leader()
+	if lead == null:
+		return {}
+	var hurt := _most_wounded(s)
+	var dead := _dead_hero(s)
+	if dead != null:
+		for h in s.living_heroes():
+			if h.spells().has("retour_a_la_vie") and h.slots >= 3:
+				return {"type": "spell", "spell": "retour_a_la_vie", "target": dead.id, "actor": h.id}
+	if hurt != null and float(hurt.hp) / hurt.max_hp < 0.5:
+		if not s.rested_this_floor:
+			return {"type": "rest"}
+		if s.potions > 1 and GameData.dist(lead.pos, hurt.pos) <= 1:
+			return {"type": "potion", "target": hurt.id, "actor": lead.id}
+	if s.party_on_stairs():
+		return {"type": "descend"}
+	var goal: Vector2i = s.dungeon.stairs
+	if goal.x < 0:
+		for m in s.monsters():
+			if m.boss:
+				goal = m.pos
+	if goal.x < 0:
+		return {}
+	var path := s.find_path(lead.pos, goal, true)
+	if path.is_empty():
+		return {}
+	return {"type": "move", "dir": path[0] - lead.pos}

@@ -1,0 +1,250 @@
+extends Node
+## Autoload « Session » : point de passage unique entre l'interface et l'état du jeu.
+##
+## Solo : les actions sont appliquées directement sur l'état local.
+## Multijoueur (étape suivante) : chaque joueur aura un identifiant réseau (peer) et
+## contrôlera ses propres héros (Creature.owner_peer). Les clients enverront leurs
+## actions à l'hôte via RPC ; seul l'hôte exécutera GameState.apply_action() et l'IA
+## des monstres, puis diffusera l'état (GameState.to_dict()) ou les lignes de journal.
+
+signal state_changed
+signal log_added(lines: Array)
+signal sounds_played(ids: Array)
+
+## Dossier des sauvegardes (les tests en utilisent un autre pour ne jamais toucher à celles du joueur).
+var save_dir := "user://sauvegardes/"
+const OLD_SAVE_PATH := "user://sauvegarde.txt"
+const SLOTS := ["auto", "1", "2", "3", "4", "5"]
+
+var state: GameState = null
+var guild: Guild = null
+## Fichier de la guilde (les tests en utilisent un autre).
+var guild_path := "user://guilde.txt"
+var local_peer: int = 1
+var _seen_log: int = 0
+
+
+## Dernière difficulté choisie (proposée par défaut à l'expédition suivante).
+var last_difficulty: String = "normal"
+
+func new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, difficulty: String = "normal") -> void:
+	for h in heroes:
+		h.owner_peer = local_peer
+	state = GameState.new()
+	state.setup_new_game(heroes, seed_value, start_potions, difficulty)
+	_seen_log = state.log_total
+
+
+# ---------------------------------------------------------------- guilde
+
+func load_guild() -> Guild:
+	if FileAccess.file_exists(guild_path):
+		var data = str_to_var(FileAccess.get_file_as_string(guild_path))
+		if typeof(data) == TYPE_DICTIONARY:
+			guild = Guild.from_dict(data)
+			return guild
+	guild = Guild.new()
+	return guild
+
+
+func save_guild() -> bool:
+	if guild == null:
+		return false
+	var f := FileAccess.open(guild_path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(var_to_str(guild.to_dict()))
+	f.close()
+	return true
+
+
+## Part en expédition avec les héros choisis (copies : la guilde n'est mise à jour qu'au retour).
+## Toutes les potions de la guilde partent avec le groupe.
+func start_expedition(uids: Array, seed_value: int = 0, difficulty: String = "normal") -> void:
+	var party: Array = []
+	for uid in uids:
+		var h := guild.hero(uid)
+		if h == null or h.dead:
+			continue
+		var c := Creature.from_dict(h.to_dict())
+		c.hp = c.max_hp
+		c.slots = c.slots_max
+		c.restore_features()
+		party.append(c)
+	var pots := guild.potions
+	guild.potions = 0
+	save_guild()
+	new_game(party, seed_value, pots, difficulty)
+
+
+## Reporte le résultat de l'expédition dans la guilde (une seule fois).
+## Victoire : les héros gardent PX, niveaux et équipement ; l'or, le butin et les potions restantes
+## vont au coffre. Défaite : tout le groupe meurt et son équipement reste dans le donjon.
+func finish_expedition() -> String:
+	if state == null or state.settled or not (state.victory or state.game_over):
+		return ""
+	if guild == null:
+		load_guild()
+	state.settled = true
+	var lines: Array = []
+	for c in state.heroes():
+		var h := guild.hero(c.uid)
+		if h == null:
+			# héros d'une partie lancée avant la guilde : il rejoint la guilde
+			h = Creature.from_dict(c.to_dict())
+			guild.recruit(h)
+		for prop in ["level", "xp", "max_hp", "abilities", "slots_max", "equipment"]:
+			var v = c.get(prop)
+			h.set(prop, v.duplicate(true) if v is Dictionary else v)
+		h.dead = c.dead or state.game_over
+		h.hp = h.max_hp
+		h.slots = h.slots_max
+		if state.game_over:
+			h.equipment = {}
+		lines.append("%s : %s, niveau %d" % [h.name, "mort" if h.dead else "de retour", h.level])
+	if state.victory:
+		guild.gold += state.gold
+		guild.potions += state.potions
+		guild.stash.append_array(state.loot)
+		lines.append("Rapporté au coffre : %d po, %d objet(s), %d potion(s)." % [state.gold, state.loot.size(), state.potions])
+	else:
+		lines.append("L'or, le butin et l'équipement du groupe sont perdus dans le donjon.")
+	save_guild()
+	delete_save("auto")
+	return "\n".join(lines)
+
+
+func submit(action: Dictionary) -> bool:
+	if state == null:
+		return false
+	action["peer"] = local_peer
+	var ok := state.apply_action(action)
+	_flush()
+	return ok
+
+
+func step_ai() -> void:
+	if state == null or not state.is_ai_turn():
+		return
+	state.run_ai_turn()
+	_flush()
+
+
+func _flush() -> void:
+	var new_count := state.log_total - _seen_log
+	if new_count > 0:
+		var n := mini(new_count, state.log_lines.size())
+		log_added.emit(state.log_lines.slice(state.log_lines.size() - n))
+		_seen_log = state.log_total
+	if not state.sounds.is_empty():
+		sounds_played.emit(state.sounds.duplicate())
+		state.sounds.clear()
+	state_changed.emit()
+
+
+# ---------------------------------------------------------------- sauvegardes
+# Emplacements : "auto" (sauvegarde automatique) et "1" à "5" (choisis par le joueur).
+# Chaque fichier contient {"meta": résumé affichable, "state": GameState.to_dict()}.
+
+func slot_path(slot: String) -> String:
+	return save_dir + "partie_%s.txt" % slot
+
+
+func _migrate_old_save() -> void:
+	# Ancienne sauvegarde unique (premières versions) -> sauvegarde automatique.
+	if save_dir == "user://sauvegardes/" and FileAccess.file_exists(OLD_SAVE_PATH) and not FileAccess.file_exists(slot_path("auto")):
+		var data = str_to_var(FileAccess.get_file_as_string(OLD_SAVE_PATH))
+		if typeof(data) == TYPE_DICTIONARY:
+			var st := GameState.from_dict(data)
+			_write(slot_path("auto"), {"meta": _meta_for(st), "state": data})
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(OLD_SAVE_PATH))
+
+
+func _meta_for(st: GameState) -> Dictionary:
+	var names: Array = []
+	var lvl := 1
+	for h in st.heroes():
+		names.append(h.name if not h.dead else h.name + " †")
+		lvl = maxi(lvl, h.level)
+	return {
+		"date": Time.get_datetime_string_from_system(false, true),
+		"unix": Time.get_unix_time_from_system(),
+		"floor": st.floor_num, "party": names, "level": lvl, "gold": st.gold, "difficulty": st.difficulty,
+	}
+
+
+func _write(path: String, data: Dictionary) -> bool:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(save_dir))
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(var_to_str(data))
+	f.close()
+	return true
+
+
+func _read(slot: String) -> Dictionary:
+	var path := slot_path(slot)
+	if not FileAccess.file_exists(path):
+		return {}
+	var data = str_to_var(FileAccess.get_file_as_string(path))
+	if typeof(data) != TYPE_DICTIONARY or not data.has("state"):
+		return {}
+	return data
+
+
+## Liste des emplacements : [{slot, label, meta (vide si libre)}], la sauvegarde auto en premier.
+func list_saves() -> Array:
+	_migrate_old_save()
+	var out: Array = []
+	for slot in SLOTS:
+		var data := _read(slot)
+		out.append({
+			"slot": slot,
+			"label": "Sauvegarde automatique" if slot == "auto" else "Emplacement %s" % slot,
+			"meta": data.get("meta", {}),
+		})
+	return out
+
+
+func has_save() -> bool:
+	return latest_slot() != ""
+
+
+## Emplacement de la sauvegarde la plus récente ("" s'il n'y en a aucune).
+func latest_slot() -> String:
+	var best := ""
+	var best_t := -1.0
+	for s in list_saves():
+		var meta: Dictionary = s["meta"]
+		if not meta.is_empty() and float(meta.get("unix", 0)) > best_t:
+			best_t = float(meta.get("unix", 0))
+			best = s["slot"]
+	return best
+
+
+func save_game(slot: String = "auto") -> bool:
+	if state == null:
+		return false
+	return _write(slot_path(slot), {"meta": _meta_for(state), "state": state.to_dict()})
+
+
+func _ready() -> void:
+	load_guild()
+
+
+func load_game(slot: String = "") -> bool:
+	if slot == "":
+		slot = latest_slot()
+	var data := _read(slot)
+	if data.is_empty():
+		return false
+	state = GameState.from_dict(data["state"])
+	_seen_log = state.log_total
+	return true
+
+
+func delete_save(slot: String = "auto") -> void:
+	var path := slot_path(slot)
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

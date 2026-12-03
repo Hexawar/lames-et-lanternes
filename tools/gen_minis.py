@@ -1,0 +1,209 @@
+"""Génère des figurines via ComfyUI (Flux schnell GGUF) puis les détoure avec rembg.
+
+Usage : python gen_minis.py <dossier_sortie> <cle1,cle2,...|all|decor|objets> [graines]
+  all   : les 13 figurines (héros et monstres)
+  decor : textures de sol, mur, escalier et coffres
+"""
+import json
+import sys
+import time
+import urllib.request
+import urllib.parse
+from pathlib import Path
+
+SERVER = "http://127.0.0.1:8188"
+
+STYLE = ("Hand-painted 28mm fantasy tabletop miniature figurine, photographed in a studio, "
+         "single figure standing on a small round black plastic base, full body visible from head to base, "
+         "three-quarter front view, centered, plain light grey background, soft even lighting, sharp focus, "
+         "vivid acrylic paint job with strong readable colors. ")
+
+SUBJECTS = {
+    # héros : couleurs reprises de l'interface (rouge, vert, bleu, or)
+    "guerrier": "A sturdy fighter in steel chainmail and a bright red tabard, holding a longsword and a round red shield.",
+    "roublard": "A nimble rogue in dark leather armor with a bright green hooded cloak, holding a rapier, a short bow on the back.",
+    "magicien": "A wizard in long bright blue robes with a pointed blue hat, holding a wooden staff with a glowing orb.",
+    "clerc": "A cleric in silver scale armor with a golden yellow surcoat bearing a sun symbol, holding a mace and a shield.",
+    # monstres
+    "rat": "A giant rat the size of a dog, brown fur, long naked tail, red eyes, crouching and snarling.",
+    "kobold": "A kobold, a small reptilian humanoid with orange-brown scales and a dog-like snout, holding a dagger and a sling.",
+    "gobelin": "A goblin, a small green-skinned humanoid with long pointed ears, ragged leather armor, holding a curved scimitar.",
+    "squelette": "An undead skeleton warrior made of pale bones, wearing a rusty helmet, holding a short sword.",
+    "zombie": "A shambling zombie with grey-green rotting skin and torn peasant clothes, arms reaching forward.",
+    "loup": "A grey wolf, snarling, standing on four legs, side view.",
+    "orc": "A muscular orc warrior with grey-green skin, tusks, crude black armor, holding a huge two-handed greataxe.",
+    "gobelours": "A bugbear, a tall hairy goblinoid with brown fur, bear-like face and yellow eyes, holding a spiked morningstar.",
+    "ogre": "A huge fat ogre brute with dull tan skin, wearing a loincloth, holding an enormous wooden club, menacing.",
+    # monstres des niveaux 6 à 20
+    "goule": "A ghoul, a gaunt hunched undead humanoid with pale grey-green skin, long sharp claws and a fanged grin.",
+    "necrophage": "A wight, an undead warrior in dark corroded armor and a tattered black cloak, glowing pale blue eyes, holding a longsword.",
+    "ours_hibou": "An owlbear monster: the massive furry body of a brown grizzly bear standing on its hind legs, with the feathered head and hooked beak of a great horned owl, big bear paws with claws.",
+    "minotaure": "A minotaur, a huge muscular bull-headed humanoid with reddish-brown fur and big horns, holding a massive greataxe.",
+    "ettin": "An ettin, a hulking giant with two separate ugly heads side by side on its broad shoulders, dirty tan skin, crude furs, holding a battleaxe in each hand.",
+    "troll": "A troll, a tall lanky green-skinned monster with long arms, warty rubbery skin, long claws and a long nose.",
+    "geant_collines": "A hill giant, an enormous dim-witted brute with tan skin, wearing crude hides, holding a tree trunk as a club.",
+    "geant_givre": "A frost giant, a towering warrior with pale icy blue skin, a white braided beard, fur and iron armor, holding a greataxe.",
+    "hydre": "A hydra, a big green scaly reptile with five long snake-like necks and snapping dragon heads.",
+    "geant_feu": "A fire giant, a towering warrior with coal-black skin and a flaming orange beard, heavy dark iron armor, holding a greatsword.",
+    "golem_pierre": "A stone golem, a massive humanoid construct carved from grey stone blocks, glowing runes on its chest.",
+    "jeune_dragon_rouge": "A young red dragon, crimson scales, wings half spread, horns, standing on four legs and roaring.",
+    "geant_tempetes": "A storm giant, a majestic towering giant with pale violet-blue skin, long silver hair, a bronze breastplate, holding a greatsword crackling with lightning.",
+    "ver_pourpre": "A purple worm, a gigantic segmented purple worm rearing up from the ground, a huge round mouth full of teeth.",
+    "golem_fer": "An iron golem, a massive humanoid armored construct made of dark riveted iron plates, glowing furnace eyes.",
+    "dragon_rouge_adulte": "A huge ancient-looking adult red dragon, deep crimson scales, wings fully spread, long horns, breathing fire, very menacing.",
+    "balor": "A balor, a towering demon with dark red skin, huge bat wings, wreathed in flames, holding a flaming sword and a fiery whip.",
+}
+
+
+# Décor : textures de case vues du dessus (pas de détourage) et accessoires façon figurine (détourés).
+TILE_STYLE = ("Top-down orthographic view, square tabletop dungeon map tile, hand-painted fantasy game texture, "
+              "flat even lighting, no shadows from the side, fills the whole frame edge to edge, no border, no text. ")
+
+TILES = {
+    "sol": "Old dungeon floor made of four large worn grey flagstones with dark mortar lines, small cracks, a little dust.",
+    "mur": "Solid mass of dark rough natural cave rock seen from above, uneven craggy dark grey-brown stone surface, no bricks, no tiles, no frame, no pattern grid.",
+    "escalier": "A stone staircase going down into darkness, steps receding from bottom to top, dark hole at the top, grey stone frame.",
+}
+
+PROPS = {
+    "coffre": "A sturdy wooden treasure chest with iron bands and a golden lock, lid closed, standing on the ground, no base.",
+    "coffre_ouvert": "A wooden treasure chest with iron bands, lid wide open, empty inside, standing on the ground, no base.",
+}
+
+
+# Objets générés debout puis couchés en diagonale (angle en degrés, sens antihoraire).
+ROTATE = {"arc_court": -40, "arc_long": -40, "dague": 140, "epee_deux_mains": 140, "masse": -40}
+# Images retenues (graines) : arbalete 34, arc_court 45, arc_long 42, dague 42 (tournée de 180°),
+# epee_deux_mains 41, masse 41 ; epee_courte et epee_longue viennent du prompt epee_deux_mains, graines 43 et 51.
+
+# Objets (icônes de l'écran de gestion) : style accessoire de figurine, détourés.
+ITEMS = {
+    "dague": "A single small steel dagger standing perfectly vertical, point up, seen flat from the side: a short straight double-edged blade with a central ridge and a sharp symmetrical point, one small straight crossguard, a short leather-wrapped grip and a round steel pommel. Symmetrical, simple, correct shape, nothing else.",
+    "baton": "A long plain wooden quarterstaff, lying diagonally.",
+    "masse": "A single medieval flanged mace standing perfectly vertical, head up, seen flat from the side: a heavy steel head made of six vertical flanges arranged around the top of the shaft, a straight steel and wood handle, a leather-wrapped grip and a small round pommel at the bottom. Symmetrical, simple, correct shape, one-handed weapon, nothing else.",
+    "epee_courte": "A steel short sword with a simple crossguard, lying diagonally.",
+    "rapiere": "A slender steel rapier with an elegant swept golden hilt, lying diagonally.",
+    "epee_longue": "A steel longsword with a cross-shaped guard and leather grip, lying diagonally.",
+    "hache": "A one-handed steel battleaxe with a wooden haft, lying diagonally.",
+    "epee_deux_mains": "A single huge two-handed greatsword standing perfectly vertical, point up, seen flat from the side: one very long straight double-edged steel blade with a central fuller and a symmetrical point, one single wide straight crossguard, a long leather-wrapped grip for two hands and a round steel pommel. Symmetrical, simple, correct shape, only one sword, nothing else.",
+    "arc_court": "A single wooden short bow seen from the side, standing upright: one smoothly curved recurve wooden limb with a leather-wrapped grip in the middle, and one thick, clearly visible, taut bowstring running in a perfectly straight vertical line from the top tip to the bottom tip, the bow forming a D shape. No arrow, nothing else.",
+    "arbalete": "A single medieval crossbow lying flat on the ground, photographed straight from above (flat lay, top-down view), placed diagonally: the thick wooden stock runs straight from the lower left corner (shoulder butt) to the upper right; at the upper right end a thick curved steel bow is fixed across the stock at a right angle, its two arms curving slightly forward; the bowstring is drawn back in a V shape to a metal latch in the middle of the stock. No bolt. Simple, symmetrical, correct crossbow shape like a classic RPG inventory icon.",
+    "arc_long": "A single tall yew longbow seen from the side, standing upright: one long, gently curved wooden stave with a leather-wrapped grip in the middle, and one thick, clearly visible, taut bowstring running in a perfectly straight vertical line from the top tip to the bottom tip. No arrow, nothing else.",
+    "armure_cuir": "A brown leather armor vest on its own, front view.",
+    "cuir_cloute": "A brown studded leather armor vest with many metal rivets, front view.",
+    "chemise_mailles": "A short sleeveless chainmail vest armor made entirely of small interlocking steel rings, no fabric, front view.",
+    "armure_ecailles": "A scale mail armor coat made of overlapping steel scales, front view.",
+    "demi_plate": "A steel half plate armor breastplate with shoulder pauldrons, front view.",
+    "cotte_mailles": "A full steel chain mail hauberk with long sleeves, front view.",
+    "harnois": "A complete shiny steel full plate armor suit with helmet, front view.",
+    "bouclier": "A round wooden shield with a steel rim and boss, painted blue, front view.",
+    "amulette": "A golden amulet with a glowing blue gemstone on a gold chain.",
+    "potion": "A round glass potion bottle with a cork, filled with glowing red liquid.",
+}
+
+
+def workflow(prompt: str, seed: int, prefix: str) -> dict:
+    return {
+        "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "flux1-schnell-Q4_K_S.gguf"}},
+        "2": {"class_type": "DualCLIPLoader", "inputs": {"clip_name1": "t5xxl_fp8_e4m3fn.safetensors", "clip_name2": "clip_l.safetensors", "type": "flux"}},
+        "3": {"class_type": "VAELoader", "inputs": {"vae_name": "ae.safetensors"}},
+        "4": {"class_type": "CLIPTextEncode", "inputs": {"text": prompt, "clip": ["2", 0]}},
+        "5": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["4", 0]}},
+        "6": {"class_type": "EmptySD3LatentImage", "inputs": {"width": 1024, "height": 1024, "batch_size": 1}},
+        "7": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["6", 0],
+                                                    "seed": seed, "steps": 4, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}},
+        "8": {"class_type": "VAEDecode", "inputs": {"samples": ["7", 0], "vae": ["3", 0]}},
+        "9": {"class_type": "SaveImage", "inputs": {"images": ["8", 0], "filename_prefix": prefix}},
+    }
+
+
+def post(path: str, data: dict) -> dict:
+    req = urllib.request.Request(SERVER + path, data=json.dumps(data).encode(), headers={"Content-Type": "application/json"})
+    return json.loads(urllib.request.urlopen(req).read())
+
+
+def get(path: str):
+    return urllib.request.urlopen(SERVER + path).read()
+
+
+def prompt_for(key: str) -> str:
+    if key in TILES:
+        return TILE_STYLE + TILES[key]
+    if key in PROPS or key in ITEMS:
+        desc = PROPS.get(key) or ITEMS[key]
+        return STYLE.replace("single figure standing on a small round black plastic base, full body visible from head to base, ", "single prop, whole object visible, ").replace("Hand-painted 28mm fantasy tabletop miniature figurine", "Hand-painted fantasy game item") + desc
+    if key in PROPS:
+        return STYLE.replace("single figure standing on a small round black plastic base, full body visible from head to base, ", "single prop, whole object visible, ") + PROPS[key]
+    return STYLE + SUBJECTS[key]
+
+
+def generate(key: str, seed: int, out_dir: Path) -> Path:
+    pid = post("/prompt", {"prompt": workflow(prompt_for(key), seed, f"mini_{key}")})["prompt_id"]
+    while True:
+        hist = json.loads(get(f"/history/{pid}"))
+        if pid in hist:
+            break
+        time.sleep(1)
+    img = hist[pid]["outputs"]["9"]["images"][0]
+    q = urllib.parse.urlencode({"filename": img["filename"], "subfolder": img["subfolder"], "type": img["type"]})
+    raw = out_dir / f"{key}_s{seed}_raw.png"
+    raw.write_bytes(get(f"/view?{q}"))
+    return raw
+
+
+def tile_texture(raw: Path, final: Path) -> None:
+    from PIL import Image
+    im = Image.open(raw).convert("RGB")
+    w, h = im.size
+    m = int(min(w, h) * 0.04)  # on rogne un peu les bords (souvent plus sombres)
+    im.crop((m, m, w - m, h - m)).resize((128, 128), Image.LANCZOS).save(final)
+
+
+def cutout(raw: Path, final: Path, session, key: str = "") -> None:
+    from PIL import Image
+    from rembg import remove
+    im = Image.open(raw).convert("RGBA")
+    cut = remove(im, session=session)
+    bbox = cut.getchannel("A").point(lambda a: 255 if a > 20 else 0).getbbox()
+    if bbox:
+        cut = cut.crop(bbox)
+    if key in ROTATE:
+        # objet long et fin généré debout : on le couche en diagonale pour remplir l'icône
+        cut = cut.rotate(ROTATE[key], resample=Image.BICUBIC, expand=True)
+        cut = cut.crop(cut.getchannel("A").point(lambda a: 255 if a > 20 else 0).getbbox())
+    w, h = cut.size
+    side = max(w, h)
+    canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    # figurine posée en bas du carré (le socle touche le bas)
+    canvas.paste(cut, ((side - w) // 2, (side - h) // 2 if key in ROTATE else side - h), cut)
+    canvas.resize((128, 128), Image.LANCZOS).save(final)
+
+
+def main() -> None:
+    out_dir = Path(sys.argv[1])
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if sys.argv[2] == "all":
+        keys = list(SUBJECTS)
+    elif sys.argv[2] == "objets":
+        keys = list(ITEMS)
+    elif sys.argv[2] == "decor":
+        keys = list(TILES) + list(PROPS)
+    else:
+        keys = sys.argv[2].split(",")
+    seeds = [int(s) for s in sys.argv[3].split(",")] if len(sys.argv) > 3 else [1]
+    from rembg import new_session
+    session = new_session("isnet-general-use")
+    for key in keys:
+        for seed in seeds:
+            t0 = time.time()
+            raw = generate(key, seed, out_dir)
+            final = out_dir / (f"{key}.png" if len(seeds) == 1 else f"{key}_s{seed}.png")
+            if key in TILES:
+                tile_texture(raw, final)
+            else:
+                cutout(raw, final, session, key)
+            print(f"{key} graine {seed} : {time.time() - t0:.0f} s -> {final}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

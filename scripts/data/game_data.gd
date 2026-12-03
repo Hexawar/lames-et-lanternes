@@ -1,0 +1,635 @@
+class_name GameData
+extends RefCounted
+## Données de jeu (races, classes, sorts, monstres) et règles de base.
+## Inspiré du SRD 5.1 de D&D 5e (Wizards of the Coast, licence CC-BY-4.0), simplifié.
+
+const ABILITIES := ["str", "dex", "con", "int", "wis", "cha"]
+const ABILITY_SHORT := {"str": "FOR", "dex": "DEX", "con": "CON", "int": "INT", "wis": "SAG", "cha": "CHA"}
+const ABILITY_LONG := {
+	"str": "Force", "dex": "Dextérité", "con": "Constitution",
+	"int": "Intelligence", "wis": "Sagesse", "cha": "Charisme",
+}
+const STANDARD_ARRAY := [15, 14, 13, 12, 10, 8]
+
+## PX nécessaires pour atteindre le niveau suivant (index = niveau actuel).
+## Ex. : XP_THRESHOLDS[1] = 300 PX pour passer niveau 2 (table du SRD 5.1).
+const XP_THRESHOLDS := [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000,
+	100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000]
+## Règle maison : PX des monstres multipliés (en 5e, ils sont partagés entre tout le groupe,
+## ce qui rend la progression très lente).
+const XP_FACTOR := 2
+const MAX_LEVEL := 20
+## Étages d'une expédition (le dernier abrite le seigneur du donjon).
+const FLOORS := 5
+
+## Difficultés : la profondeur suit le héros le plus faible (facile), le niveau moyen (normal)
+## ou le héros le plus fort (difficile) ; récompenses en conséquence.
+##   encounter : taille des rencontres   gold / xp : or des coffres et PX des monstres
+##   magic : part des coffres qui contiennent un objet magique   bonus_step : cran de bonus en plus
+const DIFFICULTY_ORDER := ["facile", "normal", "difficile"]
+const DIFFICULTIES := {
+	"facile": {"name": "Facile", "depth": "min", "encounter": 0.75, "gold": 0.75, "xp": 0.75, "magic": 0.15, "bonus_step": 0,
+		"desc": "Le donjon s'adapte au héros le plus faible du groupe. Rencontres plus petites (×0,75), mais or et PX réduits (×0,75) et objets magiques plus rares (15 % des coffres)."},
+	"normal": {"name": "Normal", "depth": "avg", "encounter": 1.0, "gold": 1.0, "xp": 1.0, "magic": 0.25, "bonus_step": 0,
+		"desc": "Le donjon s'adapte au niveau moyen du groupe. Or, PX et objets magiques (25 % des coffres) normaux."},
+	"difficile": {"name": "Difficile", "depth": "max", "encounter": 1.3, "gold": 1.5, "xp": 1.25, "magic": 0.40, "bonus_step": 1,
+		"desc": "Le donjon s'adapte au héros le plus fort du groupe. Rencontres plus grandes (×1,3), mais or ×1,5, PX ×1,25, objets magiques plus fréquents (40 % des coffres) et un cran de bonus en plus (jusqu'à +3)."},
+}
+## Profondeur maximale du donjon : la difficulté suit le niveau du groupe jusqu'à 20.
+const MAX_DEPTH := 20
+## Budget de PX d'une rencontre « moyenne » par héros, selon la profondeur (Guide du maître 5e).
+const ENCOUNTER_XP := [50, 100, 150, 250, 500, 600, 750, 900, 1100, 1200,
+	1600, 2000, 2200, 2500, 2800, 3200, 3900, 4200, 4900, 5700]
+## Réserve d'emplacements de sorts selon le niveau du lanceur. Simplification : une seule réserve,
+## un sort de niveau N coûte N emplacements (environ la moitié du total de la 5e). Les sorts de
+## niveau 6 à 9 ne sont en plus utilisables qu'une fois chacun par repos.
+const SPELL_SLOTS := [2, 3, 4, 5, 8, 10, 12, 14, 18, 20, 24, 24, 27, 27, 31, 31, 36, 38, 41, 45]
+## Niveaux d'amélioration de caractéristique (+2 à la caractéristique principale, max 20).
+const ASI_LEVELS := [4, 8, 12, 16, 19]
+const ASI_EXTRA := {"guerrier": [6, 14], "roublard": [10]}
+
+const RACES := {
+	"humain": {
+		"name": "Humain", "bonus": {"str": 1, "dex": 1, "con": 1, "int": 1, "wis": 1, "cha": 1},
+		"speed": 6, "vision": 0,
+		"desc": "+1 à toutes les caractéristiques. Polyvalent.",
+	},
+	"elfe": {
+		"name": "Elfe", "bonus": {"dex": 2, "int": 1}, "speed": 6, "vision": 2,
+		"desc": "+2 DEX, +1 INT. Vision dans le noir (voit 2 cases plus loin).",
+	},
+	"nain": {
+		"name": "Nain", "bonus": {"con": 2, "wis": 1}, "speed": 5, "vision": 2, "hp_per_level": 1,
+		"desc": "+2 CON, +1 SAG. Robuste (+1 PV par niveau), vision dans le noir. Vitesse 5 cases.",
+	},
+	"halfelin": {
+		"name": "Halfelin", "bonus": {"dex": 2, "cha": 1}, "speed": 5, "vision": 0, "lucky": true,
+		"desc": "+2 DEX, +1 CHA. Chanceux : relance les 1 naturels au d20. Vitesse 5 cases.",
+	},
+}
+
+const CLASSES := {
+	"guerrier": {
+		"name": "Guerrier", "hit_die": 10, "color": "#e0574f",
+		"priority": ["str", "con", "dex", "wis", "cha", "int"],
+		"start_gear": ["cotte_mailles", "bouclier", "epee_longue", "arbalete"],
+		"armor_prof": ["legere", "intermediaire", "lourde", "bouclier"],
+		"weapon_prof": ["simple", "guerre"],
+		"unarmored": 10,
+		"spell_ability": "", "spells": [],
+		"features": {
+			1: "Second souffle : en action bonus, récupère 1d10 + niveau PV (une fois par repos).",
+			2: "Fougue : une action supplémentaire pendant son tour (une fois par repos, deux au niveau 17).",
+			3: "Critique amélioré : coup critique sur 19 ou 20.",
+			5: "Attaque supplémentaire : deux attaques par action.",
+			11: "Attaque supplémentaire : trois attaques par action.",
+			15: "Critique supérieur : coup critique sur 18, 19 ou 20.",
+			18: "Survivant : au début de son tour, s'il a moins de la moitié de ses PV, récupère 5 + CON PV.",
+			20: "Attaque supplémentaire : quatre attaques par action.",
+		},
+		"desc": "Maître des armes et des armures. Robuste et simple à jouer, idéal en première ligne.",
+	},
+	"roublard": {
+		"name": "Roublard", "hit_die": 8, "color": "#4fc46a",
+		"priority": ["dex", "con", "int", "wis", "cha", "str"],
+		"start_gear": ["armure_cuir", "rapiere", "arc_court"],
+		"armor_prof": ["legere"],
+		"weapon_prof": ["simple", "rapiere", "epee_courte", "epee_longue"],
+		"unarmored": 10,
+		"spell_ability": "", "spells": [],
+		"features": {
+			1: "Attaque sournoise : +1d6 par tranche de 2 niveaux, une fois par tour, avec une arme de finesse ou à distance si un allié est au contact de la cible (ou avec l'avantage).",
+			2: "Ruse : peut foncer (doubler son déplacement) en action bonus.",
+			5: "Esquive instinctive : divise par deux les dégâts de la première attaque qui le touche chaque round.",
+			18: "Insaisissable : les attaques contre lui n'ont jamais l'avantage.",
+			20: "Coup de chance : transforme une attaque ratée en coup réussi (une fois par repos).",
+		},
+		"desc": "Agile et sournois, il frappe très fort quand un allié occupe l'ennemi.",
+	},
+	"magicien": {
+		"name": "Magicien", "hit_die": 6, "color": "#5b8cff",
+		"priority": ["int", "con", "dex", "wis", "cha", "str"],
+		"start_gear": ["baton"],
+		"armor_prof": [],
+		"weapon_prof": ["dague", "baton", "arbalete"],
+		"unarmored": 13,
+		"spell_ability": "int", "spells": ["trait_de_feu", "projectile_magique", "mains_brulantes", "rayon_ardent", "boule_de_feu",
+			"fletrissement", "cone_de_froid", "desintegration", "doigt_de_mort", "explosion_solaire", "nuee_de_meteores"],
+		"features": {
+			1: "Sorts basés sur l'Intelligence ; tours de magie illimités. Armure du mage : sans armure, CA 13 + DEX.",
+			2: "Sculpteur de sorts : ses sorts de zone épargnent ses alliés.",
+			10: "Évocation renforcée : ajoute son modificateur d'Intelligence aux dégâts de ses sorts.",
+			11: "Arcanes supérieurs : sorts de niveau 6 à 9, chacun une fois par repos.",
+			18: "Maîtrise des sorts : Projectile magique et Rayon ardent ne coûtent plus d'emplacement.",
+		},
+		"desc": "Fragile, mais redoutable à distance grâce à ses sorts.",
+	},
+	"clerc": {
+		"name": "Clerc", "hit_die": 8, "color": "#f2c94c",
+		"priority": ["wis", "con", "str", "dex", "cha", "int"],
+		"start_gear": ["armure_ecailles", "bouclier", "masse"],
+		"armor_prof": ["legere", "intermediaire", "bouclier"],
+		"weapon_prof": ["simple"],
+		"unarmored": 10,
+		"spell_ability": "wis", "spells": ["flamme_sacree", "soins", "mot_de_guerison", "priere_de_guerison", "esprits_gardiens",
+			"retour_a_la_vie", "mot_de_guerison_de_groupe", "soins_de_groupe", "colonne_de_flamme", "guerison", "mise_a_mal",
+			"tempete_de_feu", "explosion_solaire", "guerison_de_groupe"],
+		"features": {
+			1: "Sorts basés sur la Sagesse. Disciple de la vie : ses soins rendent 2 + niveau du sort PV de plus.",
+			2: "Renvoi des morts-vivants : les morts-vivants proches qui ratent un JS de Sagesse fuient 3 rounds (une fois par repos).",
+			5: "Destruction des morts-vivants : le Renvoi détruit les morts-vivants faibles (puissance croissante avec le niveau).",
+			8: "Frappe divine : +1d8 dégâts radiants une fois par tour avec une arme (2d8 au niveau 14).",
+			11: "Miracles : sorts de niveau 6 à 9, chacun une fois par repos.",
+			17: "Guérison suprême : ses sorts de soins rendent toujours le maximum.",
+		},
+		"desc": "Guérisseur du groupe, solide au contact et soutenu par sa divinité.",
+	},
+}
+
+## Emplacements d'équipement d'un héros.
+const EQUIP_SLOTS := ["arme", "distance", "armure", "bouclier", "amulette"]
+const SLOT_NAMES := {
+	"arme": "Arme", "distance": "Arme à distance", "armure": "Armure",
+	"bouclier": "Bouclier", "amulette": "Amulette",
+}
+## Objets (SRD 5.1). cat : catégorie de maîtrise ; price en pièces d'or ; shop : vendu par le marchand.
+## Armes : dice, ability (str, dex ou finesse = la meilleure des deux), range en cases, two_handed.
+## Armures : base, dex_max (-1 = illimité, 0 = aucun). Bouclier / amulette : ac.
+const ITEMS := {
+	"dague": {"name": "Dague", "slot": "arme", "cat": "simple", "dice": "1d4", "ability": "finesse", "range": 1, "price": 2},
+	"baton": {"name": "Bâton", "slot": "arme", "cat": "simple", "dice": "1d6", "ability": "str", "range": 1, "price": 1},
+	"masse": {"name": "Masse d'armes", "slot": "arme", "cat": "simple", "dice": "1d6", "ability": "str", "range": 1, "price": 5},
+	"epee_courte": {"name": "Épée courte", "slot": "arme", "cat": "guerre", "dice": "1d6", "ability": "finesse", "range": 1, "price": 10},
+	"rapiere": {"name": "Rapière", "slot": "arme", "cat": "guerre", "dice": "1d8", "ability": "finesse", "range": 1, "price": 25},
+	"epee_longue": {"name": "Épée longue", "slot": "arme", "cat": "guerre", "dice": "1d8", "ability": "str", "range": 1, "price": 15},
+	"hache": {"name": "Hache d'armes", "slot": "arme", "cat": "guerre", "dice": "1d8", "ability": "str", "range": 1, "price": 10},
+	"epee_deux_mains": {"name": "Épée à deux mains", "slot": "arme", "cat": "guerre", "dice": "2d6", "ability": "str", "range": 1, "two_handed": true, "price": 50},
+	"arc_court": {"name": "Arc court", "slot": "distance", "cat": "simple", "dice": "1d6", "ability": "dex", "range": 16, "price": 25},
+	"arbalete": {"name": "Arbalète légère", "slot": "distance", "cat": "simple", "dice": "1d8", "ability": "dex", "range": 16, "price": 25},
+	"arc_long": {"name": "Arc long", "slot": "distance", "cat": "guerre", "dice": "1d8", "ability": "dex", "range": 30, "price": 50},
+	"armure_cuir": {"name": "Armure de cuir", "slot": "armure", "cat": "legere", "base": 11, "dex_max": -1, "price": 10},
+	"cuir_cloute": {"name": "Cuir clouté", "slot": "armure", "cat": "legere", "base": 12, "dex_max": -1, "price": 45},
+	"chemise_mailles": {"name": "Chemise de mailles", "slot": "armure", "cat": "intermediaire", "base": 13, "dex_max": 2, "price": 50},
+	"armure_ecailles": {"name": "Armure d'écailles", "slot": "armure", "cat": "intermediaire", "base": 14, "dex_max": 2, "price": 50},
+	"demi_plate": {"name": "Demi-plate", "slot": "armure", "cat": "intermediaire", "base": 15, "dex_max": 2, "price": 750},
+	"cotte_mailles": {"name": "Cotte de mailles", "slot": "armure", "cat": "lourde", "base": 16, "dex_max": 0, "price": 75},
+	"harnois": {"name": "Harnois", "slot": "armure", "cat": "lourde", "base": 18, "dex_max": 0, "price": 1500},
+	"bouclier": {"name": "Bouclier", "slot": "bouclier", "cat": "bouclier", "ac": 2, "price": 10},
+	"amulette": {"name": "Amulette de protection", "slot": "amulette", "cat": "", "ac": 1, "price": 400, "shop": false},
+}
+const POTION_PRICE := 50
+
+## kind : attack (jet d'attaque de sort, « rays » rayons), auto (touche toujours), save (jet de
+##        sauvegarde, une cible), area (zone autour du lanceur), blast (zone autour de la cible),
+##        heal (soin d'un allié), heal_all (soin des alliés à portée), revive (relève un héros mort).
+## cost : niveau du sort = emplacements consommés (0 = tour de magie, dont les dés augmentent aux
+## niveaux 5, 11 et 17). learn : niveau du personnage pour l'apprendre. range/radius en cases.
+## Les sorts de zone ne touchent que les ennemis (Sculpteur de sorts, simplification).
+const SPELLS := {
+	"trait_de_feu": {
+		"name": "Trait de feu", "kind": "attack", "cost": 0, "learn": 1, "range": 24, "dice": "1d10",
+		"desc": "Tour de magie. Attaque de sort à distance : 1d10 dégâts de feu (+1d10 aux niveaux 5, 11 et 17).",
+	},
+	"projectile_magique": {
+		"name": "Projectile magique", "kind": "auto", "cost": 1, "learn": 1, "range": 24, "darts": 3, "dice": "1d4+1",
+		"desc": "Trois fléchettes de force qui touchent automatiquement (1d4+1 chacune).",
+	},
+	"mains_brulantes": {
+		"name": "Mains brûlantes", "kind": "area", "cost": 1, "learn": 1, "range": 0, "radius": 2, "save": "dex", "dice": "3d6",
+		"desc": "Ennemis à 2 cases ou moins : JS de Dextérité, 3d6 dégâts de feu (moitié si réussi).",
+	},
+	"rayon_ardent": {
+		"name": "Rayon ardent", "kind": "attack", "cost": 2, "learn": 3, "range": 24, "rays": 3, "dice": "2d6",
+		"desc": "Trois rayons de feu : une attaque de sort chacun, 2d6 dégâts de feu.",
+	},
+	"boule_de_feu": {
+		"name": "Boule de feu", "kind": "blast", "cost": 3, "learn": 5, "range": 30, "radius": 2, "save": "dex", "dice": "8d6",
+		"desc": "Explose autour de la cible : ennemis à 2 cases, JS de Dextérité, 8d6 dégâts de feu (moitié si réussi).",
+	},
+	"fletrissement": {
+		"name": "Flétrissement", "kind": "save", "cost": 4, "learn": 7, "range": 6, "save": "con", "dice": "8d8", "half": true,
+		"desc": "JS de Constitution : 8d8 dégâts nécrotiques (moitié si réussi).",
+	},
+	"cone_de_froid": {
+		"name": "Cône de froid", "kind": "area", "cost": 5, "learn": 9, "range": 0, "radius": 3, "save": "con", "dice": "8d8",
+		"desc": "Ennemis à 3 cases ou moins : JS de Constitution, 8d8 dégâts de froid (moitié si réussi).",
+	},
+	"desintegration": {
+		"name": "Désintégration", "kind": "save", "cost": 6, "learn": 11, "range": 12, "save": "dex", "dice": "10d6+40",
+		"desc": "JS de Dextérité ou 10d6+40 dégâts de force.",
+	},
+	"doigt_de_mort": {
+		"name": "Doigt de mort", "kind": "save", "cost": 7, "learn": 13, "range": 12, "save": "con", "dice": "7d8+30", "half": true,
+		"desc": "JS de Constitution : 7d8+30 dégâts nécrotiques (moitié si réussi).",
+	},
+	"explosion_solaire": {
+		"name": "Explosion solaire", "kind": "blast", "cost": 8, "learn": 15, "range": 30, "radius": 3, "save": "con", "dice": "12d6",
+		"desc": "Lumière aveuglante autour de la cible : ennemis à 3 cases, JS de Constitution, 12d6 dégâts radiants (moitié si réussi).",
+	},
+	"nuee_de_meteores": {
+		"name": "Nuée de météores", "kind": "blast", "cost": 9, "learn": 17, "range": 60, "radius": 2, "save": "dex", "dice": "40d6",
+		"desc": "Pluie de feu : ennemis à 2 cases de la cible, JS de Dextérité, 40d6 dégâts (moitié si réussi).",
+	},
+	"flamme_sacree": {
+		"name": "Flamme sacrée", "kind": "save", "cost": 0, "learn": 1, "range": 12, "save": "dex", "dice": "1d8",
+		"desc": "Tour de magie. JS de Dextérité ou 1d8 dégâts radiants (+1d8 aux niveaux 5, 11 et 17).",
+	},
+	"soins": {
+		"name": "Soins", "kind": "heal", "cost": 1, "learn": 1, "range": 1, "dice": "1d8",
+		"desc": "Au contact : soigne 1d8 + modificateur de Sagesse.",
+	},
+	"mot_de_guerison": {
+		"name": "Mot de guérison", "kind": "heal", "cost": 1, "learn": 1, "range": 12, "bonus": true, "dice": "1d4",
+		"desc": "Action bonus, à distance : soigne 1d4 + modificateur de Sagesse.",
+	},
+	"priere_de_guerison": {
+		"name": "Prière de guérison", "kind": "heal_all", "cost": 2, "learn": 3, "range": 6, "dice": "2d8", "explore_only": true,
+		"desc": "Hors combat : les alliés à 6 cases récupèrent 2d8 + modificateur de Sagesse.",
+	},
+	"esprits_gardiens": {
+		"name": "Esprits gardiens", "kind": "area", "cost": 3, "learn": 5, "range": 0, "radius": 2, "save": "wis", "dice": "3d8",
+		"desc": "Ennemis à 2 cases ou moins : JS de Sagesse, 3d8 dégâts radiants (moitié si réussi).",
+	},
+	"retour_a_la_vie": {
+		"name": "Retour à la vie", "kind": "revive", "cost": 3, "learn": 5, "range": 99,
+		"desc": "Ramène à la vie un héros mort pendant l'expédition, avec 1 PV.",
+	},
+	"mot_de_guerison_de_groupe": {
+		"name": "Mot de guérison de groupe", "kind": "heal_all", "cost": 3, "learn": 5, "range": 12, "bonus": true, "dice": "1d4",
+		"desc": "Action bonus : les alliés à 12 cases récupèrent 1d4 + modificateur de Sagesse.",
+	},
+	"soins_de_groupe": {
+		"name": "Soins de groupe", "kind": "heal_all", "cost": 5, "learn": 9, "range": 12, "dice": "3d8",
+		"desc": "Les alliés à 12 cases récupèrent 3d8 + modificateur de Sagesse.",
+	},
+	"colonne_de_flamme": {
+		"name": "Colonne de flamme", "kind": "blast", "cost": 5, "learn": 9, "range": 12, "radius": 1, "save": "dex", "dice": "8d6",
+		"desc": "Ennemis à 1 case de la cible : JS de Dextérité, 8d6 dégâts de feu et radiants (moitié si réussi).",
+	},
+	"guerison": {
+		"name": "Guérison", "kind": "heal", "cost": 6, "learn": 11, "range": 12, "dice": "70",
+		"desc": "Un allié à 12 cases récupère 70 PV.",
+	},
+	"mise_a_mal": {
+		"name": "Mise à mal", "kind": "save", "cost": 6, "learn": 11, "range": 12, "save": "con", "dice": "14d6", "half": true,
+		"desc": "JS de Constitution : 14d6 dégâts nécrotiques (moitié si réussi).",
+	},
+	"tempete_de_feu": {
+		"name": "Tempête de feu", "kind": "blast", "cost": 7, "learn": 13, "range": 30, "radius": 3, "save": "dex", "dice": "7d10",
+		"desc": "Ennemis à 3 cases de la cible : JS de Dextérité, 7d10 dégâts de feu (moitié si réussi).",
+	},
+	"guerison_de_groupe": {
+		"name": "Guérison de groupe", "kind": "heal_all", "cost": 9, "learn": 17, "range": 12, "dice": "150",
+		"desc": "Les alliés à 12 cases récupèrent 150 PV.",
+	},
+}
+
+## Monstres (statistiques du SRD 5.1, simplifiées). dmg = bonus aux dégâts, range en cases
+## (1 = corps à corps), multi = attaques par tour, save = bonus à tous les jets de sauvegarde.
+## traits : pack (tactique de groupe), undead (mort-vivant), regen (régénère 10 PV par tour).
+const MONSTERS := {
+	"rat": {
+		"name": "Rat géant", "letter": "r", "color": "#a98a6a", "ac": 12, "hp": "2d6", "speed": 6, "dex": 15, "xp": 25,
+		"attacks": [{"name": "Morsure", "to_hit": 4, "dice": "1d4", "dmg": 2, "range": 1}], "traits": ["pack"],
+	},
+	"kobold": {
+		"name": "Kobold", "letter": "k", "color": "#d08a3c", "ac": 12, "hp": "2d6-2", "speed": 6, "dex": 15, "xp": 25,
+		"attacks": [
+			{"name": "Dague", "to_hit": 4, "dice": "1d4", "dmg": 2, "range": 1},
+			{"name": "Fronde", "to_hit": 4, "dice": "1d4", "dmg": 2, "range": 12},
+		], "traits": ["pack"],
+	},
+	"gobelin": {
+		"name": "Gobelin", "letter": "g", "color": "#6cc04a", "ac": 15, "hp": "2d6", "speed": 6, "dex": 14, "xp": 50,
+		"attacks": [
+			{"name": "Cimeterre", "to_hit": 4, "dice": "1d6", "dmg": 2, "range": 1},
+			{"name": "Arc court", "to_hit": 4, "dice": "1d6", "dmg": 2, "range": 16},
+		],
+	},
+	"squelette": {
+		"name": "Squelette", "letter": "s", "color": "#e6e2cf", "ac": 13, "hp": "2d8+4", "speed": 6, "dex": 14, "xp": 50,
+		"attacks": [
+			{"name": "Épée courte", "to_hit": 4, "dice": "1d6", "dmg": 2, "range": 1},
+			{"name": "Arc court", "to_hit": 4, "dice": "1d6", "dmg": 2, "range": 16},
+		], "traits": ["undead"],
+	},
+	"zombie": {
+		"name": "Zombie", "letter": "z", "color": "#7f9f6f", "ac": 8, "hp": "3d8+9", "speed": 4, "dex": 6, "xp": 50,
+		"attacks": [{"name": "Coup", "to_hit": 3, "dice": "1d6", "dmg": 1, "range": 1}], "traits": ["undead"],
+	},
+	"loup": {
+		"name": "Loup", "letter": "l", "color": "#9aa0b4", "ac": 13, "hp": "2d8+2", "speed": 8, "dex": 15, "xp": 50,
+		"attacks": [{"name": "Morsure", "to_hit": 4, "dice": "2d4", "dmg": 2, "range": 1}], "traits": ["pack"],
+	},
+	"orc": {
+		"name": "Orc", "letter": "o", "color": "#3fae8c", "ac": 13, "hp": "2d8+6", "speed": 6, "dex": 12, "xp": 100,
+		"attacks": [
+			{"name": "Hache à deux mains", "to_hit": 5, "dice": "1d12", "dmg": 3, "range": 1},
+			{"name": "Javeline", "to_hit": 5, "dice": "1d6", "dmg": 3, "range": 12},
+		],
+	},
+	"goule": {
+		"name": "Goule", "letter": "u", "color": "#8a9a7a", "ac": 12, "hp": "5d8", "speed": 6, "dex": 15, "xp": 200,
+		"attacks": [{"name": "Griffes", "to_hit": 4, "dice": "2d4", "dmg": 2, "range": 1}], "traits": ["undead"],
+	},
+	"gobelours": {
+		"name": "Gobelours", "letter": "b", "color": "#c8703a", "ac": 16, "hp": "5d8+5", "speed": 6, "dex": 14, "xp": 200,
+		"attacks": [{"name": "Morgenstern", "to_hit": 4, "dice": "2d8", "dmg": 2, "range": 1}],
+	},
+	"ogre": {
+		"name": "Ogre", "letter": "O", "color": "#e04848", "ac": 11, "hp": "7d10+21", "speed": 8, "dex": 8, "xp": 450,
+		"attacks": [{"name": "Massue", "to_hit": 6, "dice": "2d8", "dmg": 4, "range": 1}],
+	},
+	"necrophage": {
+		"name": "Nécrophage", "letter": "n", "color": "#7a7f9a", "ac": 14, "hp": "6d8+18", "speed": 6, "dex": 14, "xp": 700,
+		"multi": 2, "save": 1, "traits": ["undead"],
+		"attacks": [
+			{"name": "Épée longue", "to_hit": 4, "dice": "1d8", "dmg": 2, "range": 1},
+			{"name": "Arc long", "to_hit": 4, "dice": "1d8", "dmg": 2, "range": 30},
+		],
+	},
+	"ours_hibou": {
+		"name": "Ours-hibou", "letter": "h", "color": "#9a7a50", "ac": 13, "hp": "7d10+21", "speed": 8, "dex": 12, "xp": 700,
+		"multi": 2, "save": 1,
+		"attacks": [{"name": "Bec et griffes", "to_hit": 7, "dice": "1d12", "dmg": 5, "range": 1}],
+	},
+	"minotaure": {
+		"name": "Minotaure", "letter": "M", "color": "#a0522d", "ac": 14, "hp": "9d10+27", "speed": 8, "dex": 11, "xp": 700,
+		"save": 1,
+		"attacks": [{"name": "Hache à deux mains", "to_hit": 6, "dice": "2d12", "dmg": 4, "range": 1}],
+	},
+	"ettin": {
+		"name": "Ettin", "letter": "E", "color": "#b08060", "ac": 12, "hp": "10d10+30", "speed": 8, "dex": 8, "xp": 1100,
+		"multi": 2, "save": 2,
+		"attacks": [{"name": "Hache d'armes", "to_hit": 7, "dice": "2d8", "dmg": 5, "range": 1}],
+	},
+	"troll": {
+		"name": "Troll", "letter": "T", "color": "#5a9a5a", "ac": 15, "hp": "8d10+40", "speed": 6, "dex": 13, "xp": 1800,
+		"multi": 3, "save": 2, "traits": ["regen"],
+		"attacks": [{"name": "Griffes et morsure", "to_hit": 7, "dice": "1d10", "dmg": 4, "range": 1}],
+	},
+	"geant_collines": {
+		"name": "Géant des collines", "letter": "G", "color": "#c09a6a", "ac": 13, "hp": "10d12+40", "speed": 8, "dex": 8, "xp": 1800,
+		"multi": 2, "save": 2,
+		"attacks": [
+			{"name": "Massue", "to_hit": 8, "dice": "3d8", "dmg": 5, "range": 1},
+			{"name": "Rocher", "to_hit": 8, "dice": "3d10", "dmg": 5, "range": 12},
+		],
+	},
+	"geant_givre": {
+		"name": "Géant du givre", "letter": "G", "color": "#a8d8f0", "ac": 15, "hp": "12d12+60", "speed": 8, "dex": 9, "xp": 3900,
+		"multi": 2, "save": 5,
+		"attacks": [
+			{"name": "Hache à deux mains", "to_hit": 9, "dice": "3d12", "dmg": 6, "range": 1},
+			{"name": "Rocher", "to_hit": 9, "dice": "4d10", "dmg": 6, "range": 12},
+		],
+	},
+	"hydre": {
+		"name": "Hydre", "letter": "Y", "color": "#4a8a6a", "ac": 15, "hp": "15d12+75", "speed": 6, "dex": 12, "xp": 3900,
+		"multi": 5, "save": 3,
+		"attacks": [{"name": "Morsure", "to_hit": 8, "dice": "1d10", "dmg": 5, "range": 1}],
+	},
+	"geant_feu": {
+		"name": "Géant du feu", "letter": "G", "color": "#e0703a", "ac": 18, "hp": "13d12+78", "speed": 6, "dex": 9, "xp": 5000,
+		"multi": 2, "save": 6,
+		"attacks": [
+			{"name": "Épée à deux mains", "to_hit": 11, "dice": "6d6", "dmg": 7, "range": 1},
+			{"name": "Rocher", "to_hit": 11, "dice": "4d10", "dmg": 7, "range": 12},
+		],
+	},
+	"golem_pierre": {
+		"name": "Golem de pierre", "letter": "P", "color": "#9a9a90", "ac": 17, "hp": "17d10+85", "speed": 6, "dex": 9, "xp": 5900,
+		"multi": 2, "save": 5,
+		"attacks": [{"name": "Coup", "to_hit": 10, "dice": "3d8", "dmg": 6, "range": 1}],
+	},
+	"jeune_dragon_rouge": {
+		"name": "Jeune dragon rouge", "letter": "D", "color": "#d03030", "ac": 18, "hp": "17d10+85", "speed": 8, "dex": 10, "xp": 5900,
+		"multi": 3, "save": 6,
+		"attacks": [{"name": "Morsure et griffes", "to_hit": 10, "dice": "2d8", "dmg": 6, "range": 1}],
+	},
+	"geant_tempetes": {
+		"name": "Géant des tempêtes", "letter": "G", "color": "#7090e0", "ac": 16, "hp": "20d12+100", "speed": 10, "dex": 14, "xp": 10000,
+		"multi": 2, "save": 8,
+		"attacks": [
+			{"name": "Épée à deux mains", "to_hit": 14, "dice": "6d6", "dmg": 9, "range": 1},
+			{"name": "Rocher", "to_hit": 14, "dice": "4d12", "dmg": 9, "range": 24},
+		],
+	},
+	"ver_pourpre": {
+		"name": "Ver pourpre", "letter": "W", "color": "#9a40b0", "ac": 18, "hp": "15d20+90", "speed": 10, "dex": 7, "xp": 13000,
+		"multi": 2, "save": 6,
+		"attacks": [{"name": "Morsure", "to_hit": 9, "dice": "3d8", "dmg": 8, "range": 1}],
+	},
+	"golem_fer": {
+		"name": "Golem de fer", "letter": "F", "color": "#707a88", "ac": 20, "hp": "20d10+100", "speed": 6, "dex": 9, "xp": 15000,
+		"multi": 2, "save": 7,
+		"attacks": [{"name": "Coup", "to_hit": 13, "dice": "3d8", "dmg": 7, "range": 1}],
+	},
+	"dragon_rouge_adulte": {
+		"name": "Dragon rouge adulte", "letter": "D", "color": "#ff3020", "ac": 19, "hp": "19d12+133", "speed": 8, "dex": 10, "xp": 18000,
+		"multi": 3, "save": 9,
+		"attacks": [{"name": "Morsure et griffes", "to_hit": 14, "dice": "2d8", "dmg": 8, "range": 1}],
+	},
+	"balor": {
+		"name": "Balor", "letter": "B", "color": "#ff5010", "ac": 19, "hp": "21d12+136", "speed": 8, "dex": 15, "xp": 22000,
+		"multi": 2, "save": 10,
+		"attacks": [
+			{"name": "Épée longue", "to_hit": 14, "dice": "3d8", "dmg": 8, "range": 1},
+			{"name": "Fouet de feu", "to_hit": 14, "dice": "2d6", "dmg": 8, "range": 6},
+		],
+	},
+}
+
+## Monstres rencontrés selon la profondeur (1 à MAX_DEPTH).
+const DEPTH_MONSTERS := {
+	1: ["rat", "kobold", "gobelin"],
+	2: ["gobelin", "kobold", "squelette", "loup"],
+	3: ["squelette", "zombie", "loup", "orc"],
+	4: ["orc", "gobelours", "zombie", "loup", "goule"],
+	5: ["orc", "gobelours", "goule", "squelette"],
+	6: ["gobelours", "goule", "ogre", "orc"],
+	7: ["ogre", "ours_hibou", "necrophage", "goule"],
+	8: ["ours_hibou", "necrophage", "minotaure", "ogre"],
+	9: ["minotaure", "ettin", "necrophage", "ours_hibou"],
+	10: ["ettin", "troll", "minotaure"],
+	11: ["troll", "ettin", "geant_collines"],
+	12: ["troll", "geant_collines", "ettin"],
+	13: ["geant_collines", "troll", "geant_givre"],
+	14: ["troll", "geant_collines", "geant_givre"],
+	15: ["geant_givre", "hydre", "troll"],
+	16: ["geant_feu", "hydre", "geant_givre"],
+	17: ["golem_pierre", "geant_feu", "hydre"],
+	18: ["jeune_dragon_rouge", "golem_pierre", "geant_feu"],
+	19: ["geant_tempetes", "jeune_dragon_rouge", "golem_pierre"],
+	20: ["ver_pourpre", "geant_tempetes", "golem_fer", "jeune_dragon_rouge"],
+}
+## Seigneur du donjon (dernier étage) selon la profondeur.
+const DEPTH_BOSS := {
+	1: "ogre", 2: "ogre", 3: "ogre", 4: "ogre", 5: "ogre", 6: "minotaure", 7: "ettin", 8: "troll",
+	9: "troll", 10: "geant_collines", 11: "geant_givre", 12: "hydre", 13: "geant_feu", 14: "golem_pierre",
+	15: "jeune_dragon_rouge", 16: "geant_tempetes", 17: "ver_pourpre", 18: "golem_fer",
+	19: "dragon_rouge_adulte", 20: "balor",
+}
+
+const NAMES := {
+	"humain": ["Aldric", "Brenna", "Cédric", "Elara", "Gareth", "Maëlle", "Roland", "Sybille"],
+	"elfe": ["Aelar", "Elyndra", "Thalion", "Lia", "Faelar", "Naïlo", "Sariel"],
+	"nain": ["Borin", "Dagna", "Thorgar", "Helja", "Brottor", "Eldeth", "Rurik"],
+	"halfelin": ["Pépin", "Rosie", "Milo", "Lidda", "Merric", "Cora", "Fingo"],
+}
+
+
+static func ability_mod(score: int) -> int:
+	return floori((score - 10) / 2.0)
+
+
+## Distance en cases sur la grille (les diagonales comptent pour 1, comme en 5e).
+static func dist(a: Vector2i, b: Vector2i) -> int:
+	return maxi(absi(a.x - b.x), absi(a.y - b.y))
+
+
+static func signed(n: int) -> String:
+	return "+%d" % n if n >= 0 else "%d" % n
+
+
+## Multiplicateur de difficulté selon le nombre de monstres (Guide du maître 5e).
+static func group_multiplier(count: int) -> float:
+	if count <= 1:
+		return 1.0
+	if count == 2:
+		return 1.5
+	if count <= 6:
+		return 2.0
+	return 2.5
+
+
+static func slots_for(cls: String, level: int) -> int:
+	if not CLASSES.has(cls) or CLASSES[cls]["spell_ability"] == "":
+		return 0
+	return SPELL_SLOTS[clampi(level, 1, MAX_LEVEL) - 1]
+
+
+static func sneak_dice(level: int) -> int:
+	return ceili(level / 2.0)
+
+
+## Dés d'un tour de magie : +1 dé aux niveaux 5, 11 et 17 (1d10 -> 2d10 -> 3d10 -> 4d10).
+static func cantrip_dice(expr: String, level: int) -> String:
+	var tier := 1 + int(level >= 5) + int(level >= 11) + int(level >= 17)
+	var p := Dice.parse(expr)
+	if tier == 1 or int(p["count"]) == 0:
+		return expr
+	var out := "%dd%d" % [int(p["count"]) * tier, int(p["sides"])]
+	if int(p["mod"]) != 0:
+		out += signed(int(p["mod"]))
+	return out
+
+
+## Sort de niveau 6 à 9 : utilisable une fois par repos.
+static func is_arcanum(spell_id: String) -> bool:
+	return int(SPELLS[spell_id]["cost"]) >= 6
+
+
+## Coût effectif d'un sort (Maîtrise des sorts du magicien au niveau 18).
+static func spell_cost(cls: String, level: int, spell_id: String) -> int:
+	if cls == "magicien" and level >= 18 and (spell_id == "projectile_magique" or spell_id == "rayon_ardent"):
+		return 0
+	return int(SPELLS[spell_id]["cost"])
+
+
+## Capacités de classe acquises jusqu'à ce niveau (textes, dans l'ordre).
+static func features_for(cls: String, level: int) -> Array:
+	var out: Array = []
+	var f: Dictionary = CLASSES[cls]["features"]
+	var keys := f.keys()
+	keys.sort()
+	for k in keys:
+		if int(k) <= level:
+			out.append(f[k])
+	return out
+
+
+## Le niveau donne-t-il une amélioration de caractéristique ?
+static func is_asi_level(cls: String, level: int) -> bool:
+	return ASI_LEVELS.has(level) or (ASI_EXTRA.get(cls, []) as Array).has(level)
+
+
+## Puissance maximale (PX) des morts-vivants détruits par le Renvoi du clerc (0 = aucun).
+static func destroy_undead_xp(level: int) -> int:
+	if level >= 17:
+		return 1100
+	if level >= 14:
+		return 700
+	if level >= 11:
+		return 450
+	if level >= 8:
+		return 200
+	if level >= 5:
+		return 100
+	return 0
+
+
+## Attribue un jeu de 6 valeurs aux caractéristiques selon la priorité de la classe.
+static func assign_scores(cls: String, values: Array) -> Dictionary:
+	var sorted := values.duplicate()
+	sorted.sort()
+	sorted.reverse()
+	var prio: Array = CLASSES[cls]["priority"]
+	var out := {}
+	for i in prio.size():
+		out[prio[i]] = int(sorted[i]) if i < sorted.size() else 10
+	return out
+
+## Nom affiché d'un objet (avec son bonus magique éventuel).
+static func item_name(it: Dictionary) -> String:
+	var n: String = ITEMS[it["id"]]["name"]
+	var b: int = it.get("bonus", 0)
+	return n + (" +%d" % b if b > 0 else "")
+
+
+## Valeur d'un objet en pièces d'or (prix d'achat ; le marchand rachète à moitié prix).
+static func item_value(it: Dictionary) -> int:
+	return int(ITEMS[it["id"]]["price"]) + 500 * int(it.get("bonus", 0))
+
+
+## Résumé des caractéristiques d'un objet.
+static func item_stats(it: Dictionary) -> String:
+	var d: Dictionary = ITEMS[it["id"]]
+	var b: int = it.get("bonus", 0)
+	match d["slot"]:
+		"arme", "distance":
+			var t := "%s%s" % [d["dice"], " +%d" % b if b > 0 else ""]
+			if d["ability"] == "finesse":
+				t += ", finesse"
+			if d.get("two_handed", false):
+				t += ", à deux mains"
+			if int(d["range"]) > 1:
+				t += ", portée %d" % d["range"]
+			return t
+		"armure":
+			var dm: int = d["dex_max"]
+			var dex := " + DEX" if dm < 0 else ("" if dm == 0 else " + DEX (max %d)" % dm)
+			return "CA %d%s%s" % [int(d["base"]) + b, dex, ""]
+		_:
+			return "CA +%d" % (int(d["ac"]) + b)
+
+
+## Le héros de cette classe sait-il utiliser cet objet ?
+static func can_use(cls: String, item_id: String) -> bool:
+	var d: Dictionary = ITEMS[item_id]
+	var cd: Dictionary = CLASSES[cls]
+	match d["slot"]:
+		"arme", "distance":
+			var wp: Array = cd["weapon_prof"]
+			return wp.has(d["cat"]) or wp.has(item_id)
+		"armure", "bouclier":
+			return (cd["armor_prof"] as Array).has(d["cat"])
+		_:
+			return true
+
+
+static func start_equipment(cls: String) -> Dictionary:
+	var eq := {}
+	for id in CLASSES[cls]["start_gear"]:
+		eq[ITEMS[id]["slot"]] = {"id": id, "bonus": 0}
+	return eq

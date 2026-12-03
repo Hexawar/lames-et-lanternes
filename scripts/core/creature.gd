@@ -1,0 +1,375 @@
+class_name Creature
+extends RefCounted
+## Un héros ou un monstre. Uniquement des données sérialisables (pas de nœud),
+## pour pouvoir sauvegarder la partie et, plus tard, l'envoyer sur le réseau.
+
+## Propriétés sauvegardées / transmises.
+const SAVE_PROPS := [
+	"id", "uid", "equipment", "name", "is_hero", "team", "owner_peer", "race", "cls", "mtype", "level", "xp",
+	"abilities", "max_hp", "hp", "base_ac", "ac_bonus", "weapon_bonus", "speed", "vision", "pos",
+	"monster_attacks", "traits", "slots", "slots_max", "second_wind_ready", "lucky", "awake",
+	"initiative", "moves_left", "action_used", "bonus_used", "attacks_left", "sneak_used", "dodging",
+	"dead", "stable", "death_successes", "death_failures", "letter", "color", "xp_value", "boss", "idle_rounds",
+	"multiattack", "save_bonus", "uses", "reaction_used", "turned_rounds",
+]
+
+var id: int = 0
+## Identifiant du héros dans la guilde (permanent, contrairement à id qui ne vaut que pour une expédition).
+var uid: int = 0
+## Équipement porté : emplacement -> {"id": clé de GameData.ITEMS, "bonus": bonus magique}.
+var equipment: Dictionary = {}
+var name: String = ""
+var is_hero: bool = false
+var team: int = 1
+## Joueur qui contrôle ce héros (1 = hôte / joueur local). Servira au multijoueur.
+var owner_peer: int = 1
+var race: String = ""
+var cls: String = ""
+var mtype: String = ""
+var level: int = 1
+var xp: int = 0
+var abilities: Dictionary = {}
+var max_hp: int = 1
+var hp: int = 1
+var base_ac: int = 10
+var ac_bonus: int = 0
+var weapon_bonus: int = 0
+var speed: int = 6
+var vision: int = 0
+var pos: Vector2i = Vector2i.ZERO
+var monster_attacks: Array = []
+var traits: Array = []
+var slots: int = 0
+var slots_max: int = 0
+var second_wind_ready: bool = true
+var lucky: bool = false
+var awake: bool = false
+var initiative: int = 0
+# Ressources du tour en cours
+var moves_left: int = 0
+var action_used: bool = false
+var bonus_used: bool = false
+var attacks_left: int = 0
+var sneak_used: bool = false
+var dodging: bool = false
+# À terre / mort (héros)
+var dead: bool = false
+var stable: bool = false
+var death_successes: int = 0
+var death_failures: int = 0
+# Affichage
+var letter: String = "?"
+var color: String = "#ffffff"
+var xp_value: int = 0
+var boss: bool = false
+var idle_rounds: int = 0
+## Monstres : attaques par tour et bonus aux jets de sauvegarde.
+var multiattack: int = 1
+var save_bonus: int = 0
+## Capacités utilisables un nombre limité de fois par repos : "surge" (Fougue), "luck" (Coup de
+## chance), "channel" (Renvoi des morts-vivants). Restaurées par restore_features().
+var uses: Dictionary = {}
+var reaction_used: bool = false
+## Mort-vivant repoussé par un clerc : passe ses tours tant que > 0.
+var turned_rounds: int = 0
+
+
+static func make_hero(p_name: String, p_race: String, p_cls: String, base: Dictionary) -> Creature:
+	var c := Creature.new()
+	var rd: Dictionary = GameData.RACES[p_race]
+	var cd: Dictionary = GameData.CLASSES[p_cls]
+	c.is_hero = true
+	c.team = 0
+	c.name = p_name
+	c.race = p_race
+	c.cls = p_cls
+	var bonus: Dictionary = rd["bonus"]
+	for ab in GameData.ABILITIES:
+		c.abilities[ab] = int(base.get(ab, 10)) + int(bonus.get(ab, 0))
+	c.speed = rd["speed"]
+	c.vision = rd["vision"]
+	c.lucky = rd.get("lucky", false)
+	c.max_hp = maxi(1, int(cd["hit_die"]) + c.mod("con") + int(rd.get("hp_per_level", 0)))
+	c.hp = c.max_hp
+	c.slots_max = GameData.slots_for(p_cls, 1)
+	c.slots = c.slots_max
+	c.letter = p_name.substr(0, 1).to_upper() if p_name != "" else "@"
+	c.color = cd["color"]
+	c.awake = true
+	c.equipment = GameData.start_equipment(p_cls)
+	c.restore_features()
+	return c
+
+
+static func make_monster(kind: String, dice: Dice) -> Creature:
+	var md: Dictionary = GameData.MONSTERS[kind]
+	var c := Creature.new()
+	c.is_hero = false
+	c.team = 1
+	c.mtype = kind
+	c.name = md["name"]
+	c.abilities = {"str": 10, "dex": int(md["dex"]), "con": 10, "int": 10, "wis": 10, "cha": 10}
+	c.max_hp = maxi(1, int(dice.roll(md["hp"])["total"]))
+	c.hp = c.max_hp
+	c.base_ac = md["ac"]
+	c.speed = md["speed"]
+	c.xp_value = md["xp"]
+	c.monster_attacks = (md["attacks"] as Array).duplicate(true)
+	c.traits = (md.get("traits", []) as Array).duplicate()
+	c.letter = md["letter"]
+	c.color = md["color"]
+	c.boss = md.get("boss", false)
+	c.multiattack = md.get("multi", 1)
+	c.save_bonus = md.get("save", 0)
+	return c
+
+
+func mod(ab: String) -> int:
+	return GameData.ability_mod(int(abilities.get(ab, 10)))
+
+
+func prof() -> int:
+	return 2 + floori((level - 1) / 4.0)
+
+
+func ac() -> int:
+	if not is_hero:
+		return base_ac + ac_bonus
+	var dexm := mod("dex")
+	var total := 0
+	var armor = equipment.get("armure")
+	if armor != null:
+		var d: Dictionary = GameData.ITEMS[armor["id"]]
+		var dex_max: int = d["dex_max"]
+		if dex_max == 0:
+			dexm = 0
+		elif dex_max > 0:
+			dexm = mini(dexm, dex_max)
+		total = int(d["base"]) + int(armor.get("bonus", 0)) + dexm
+	else:
+		total = int(GameData.CLASSES[cls]["unarmored"]) + dexm
+	for slot in ["bouclier", "amulette"]:
+		var it = equipment.get(slot)
+		if it != null:
+			total += int(GameData.ITEMS[it["id"]]["ac"]) + int(it.get("bonus", 0))
+	return total + ac_bonus
+
+
+func is_conscious() -> bool:
+	return not dead and hp > 0
+
+
+func is_down() -> bool:
+	return is_hero and not dead and hp <= 0
+
+
+func num_attacks() -> int:
+	if not is_hero:
+		return maxi(1, multiattack)
+	if cls == "guerrier":
+		return 1 + int(level >= 5) + int(level >= 11) + int(level >= 20)
+	return 1
+
+
+## Plus petit résultat naturel du d20 qui donne un coup critique.
+func crit_min() -> int:
+	if is_hero and cls == "guerrier":
+		if level >= 15:
+			return 18
+		if level >= 3:
+			return 19
+	return 20
+
+
+## Modificateur d'un jet de sauvegarde.
+func save_mod(ab: String) -> int:
+	return mod(ab) + save_bonus
+
+
+func is_undead() -> bool:
+	return traits.has("undead")
+
+
+## Recharge les capacités « par repos » (repos long, départ en expédition).
+func restore_features() -> void:
+	second_wind_ready = true
+	uses = {}
+	if not is_hero:
+		return
+	if cls == "guerrier" and level >= 2:
+		uses["surge"] = 2 if level >= 17 else 1
+	if cls == "roublard" and level >= 20:
+		uses["luck"] = 1
+	if cls == "clerc" and level >= 2:
+		uses["channel"] = 1
+	# Sorts de niveau 6 à 9 : une fois chacun par repos (comme l'unique emplacement de ces niveaux en 5e).
+	for sp_id in spells():
+		if GameData.is_arcanum(sp_id):
+			uses[sp_id] = 1
+
+
+## Après une montée de niveau : ajoute les capacités nouvellement acquises sans recharger
+## celles déjà dépensées.
+func grant_new_features() -> void:
+	var old := uses.duplicate()
+	var sw := second_wind_ready
+	restore_features()
+	second_wind_ready = sw
+	for k in old:
+		uses[k] = mini(int(old[k]), int(uses.get(k, 0)))
+	# Fougue : la seconde utilisation du niveau 17 s'ajoute à ce qui reste.
+	if cls == "guerrier" and level == 17 and old.has("surge"):
+		uses["surge"] = int(old["surge"]) + 1
+
+
+func uses_left(key: String) -> int:
+	return int(uses.get(key, 0))
+
+
+func spell_mod() -> int:
+	if not is_hero:
+		return 0
+	var ab: String = GameData.CLASSES[cls]["spell_ability"]
+	return mod(ab) if ab != "" else 0
+
+
+func spell_dc() -> int:
+	return 8 + prof() + spell_mod()
+
+
+## Sorts connus à ce niveau.
+func spells() -> Array:
+	if not is_hero:
+		return []
+	var out: Array = []
+	for sp_id in GameData.CLASSES[cls]["spells"]:
+		if int(GameData.SPELLS[sp_id].get("learn", 1)) <= level:
+			out.append(sp_id)
+	return out
+
+
+func spell_cost(spell_id: String) -> int:
+	return GameData.spell_cost(cls, level, spell_id)
+
+
+## Liste des attaques : {name, to_hit, dice, dmg_mod, range, finesse}.
+func attacks() -> Array:
+	var out: Array = []
+	if is_hero:
+		for slot in ["arme", "distance"]:
+			var it = equipment.get(slot)
+			if it == null:
+				continue
+			var w: Dictionary = GameData.ITEMS[it["id"]]
+			var ab: String = w["ability"]
+			var m := maxi(mod("str"), mod("dex")) if ab == "finesse" else mod(ab)
+			var bonus: int = int(it.get("bonus", 0)) + weapon_bonus
+			var rng_sq: int = w["range"]
+			out.append({
+				"name": GameData.item_name(it), "to_hit": prof() + m + bonus, "dice": w["dice"],
+				"dmg_mod": m + bonus, "range": rng_sq, "finesse": ab == "finesse" or rng_sq > 1,
+			})
+		if equipment.get("arme") == null:
+			# mains nues : 1 + FOR
+			out.push_front({"name": "Mains nues", "to_hit": prof() + mod("str"), "dice": "1",
+				"dmg_mod": mod("str"), "range": 1, "finesse": false})
+	else:
+		for a in monster_attacks:
+			out.append({
+				"name": a["name"], "to_hit": int(a["to_hit"]), "dice": a["dice"],
+				"dmg_mod": int(a["dmg"]), "range": int(a.get("range", 1)), "finesse": false,
+			})
+	return out
+
+
+## Pourquoi ce héros ne peut pas porter cet objet ("" s'il le peut).
+func cannot_equip_reason(it: Dictionary) -> String:
+	if not is_hero:
+		return "Seuls les héros portent de l'équipement."
+	if dead:
+		return "%s est mort." % name
+	if not GameData.can_use(cls, it["id"]):
+		return "Un %s ne sait pas utiliser : %s." % [GameData.CLASSES[cls]["name"].to_lower(), GameData.item_name(it)]
+	return ""
+
+
+## Équipe l'objet et retourne les objets retirés (ancien objet de l'emplacement, et bouclier
+## ou arme à deux mains incompatibles). Vérifier cannot_equip_reason() avant.
+func equip_item(it: Dictionary) -> Array:
+	var removed: Array = []
+	var d: Dictionary = GameData.ITEMS[it["id"]]
+	var slot: String = d["slot"]
+	var old = unequip_slot(slot)
+	if old != null:
+		removed.append(old)
+	if d.get("two_handed", false):
+		var sh = unequip_slot("bouclier")
+		if sh != null:
+			removed.append(sh)
+	if slot == "bouclier":
+		var w = equipment.get("arme")
+		if w != null and GameData.ITEMS[w["id"]].get("two_handed", false):
+			removed.append(unequip_slot("arme"))
+	equipment[slot] = it
+	return removed
+
+
+## Retire l'objet de l'emplacement et le retourne (null si vide).
+func unequip_slot(slot: String):
+	var it = equipment.get(slot)
+	equipment.erase(slot)
+	return it
+
+
+func class_label() -> String:
+	if not is_hero:
+		return "Monstre"
+	return "%s %s" % [GameData.CLASSES[cls]["name"], GameData.RACES[race]["name"].to_lower()]
+
+
+func attack_summary() -> String:
+	var parts: Array = []
+	for a in attacks():
+		var s := "%s (%s, %s%s)" % [a["name"], GameData.signed(a["to_hit"]), a["dice"], GameData.signed(a["dmg_mod"]) if a["dmg_mod"] != 0 else ""]
+		if a["range"] > 1:
+			s += " portée %d" % a["range"]
+		parts.append(s)
+	return ", ".join(parts)
+
+
+func to_dict() -> Dictionary:
+	var d := {}
+	for p in SAVE_PROPS:
+		var v = get(p)
+		if v is Array or v is Dictionary:
+			v = v.duplicate(true)
+		d[p] = v
+	return d
+
+
+static func from_dict(d: Dictionary) -> Creature:
+	var c := Creature.new()
+	for p in SAVE_PROPS:
+		if d.has(p):
+			var v = d[p]
+			if v is Array or v is Dictionary:
+				v = v.duplicate(true)
+			c.set(p, v)
+	# Sauvegardes d'avant l'équipement : on donne le matériel de base de la classe.
+	if c.is_hero and not d.has("equipment"):
+		c.equipment = GameData.start_equipment(c.cls)
+		if c.weapon_bonus > 0 and c.equipment.has("arme"):
+			c.equipment["arme"]["bonus"] = c.weapon_bonus
+			c.weapon_bonus = 0
+	# Réserve de sorts recalculée (la table a changé avec la progression jusqu'au niveau 20).
+	if c.is_hero:
+		var sm := GameData.slots_for(c.cls, c.level)
+		if sm > c.slots_max:
+			c.slots += sm - c.slots_max
+			c.slots_max = sm
+	# Sauvegardes d'avant les capacités « par repos ».
+	if c.is_hero and not d.has("uses"):
+		var sw := c.second_wind_ready
+		c.restore_features()
+		c.second_wind_ready = sw
+	return c

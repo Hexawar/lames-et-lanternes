@@ -1,0 +1,1657 @@
+class_name GameState
+extends RefCounted
+## État complet et autoritaire d'une partie, sans aucune dépendance à l'affichage.
+## Toute modification passe par apply_action(action) : en multijoueur, seul l'hôte
+## exécutera ces actions et diffusera le résultat aux autres joueurs.
+
+const EXPLORE := "explore"
+const COMBAT := "combat"
+const MAP_W := 48
+const MAP_H := 32
+const BASE_VISION := 7
+const MAX_LOG := 300
+const DIRS := [
+	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+	Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1),
+]
+
+const C_DMG := "#ffcc66"
+const C_MISS := "#9a9a9a"
+const C_BAD := "#ff6b6b"
+const C_GOOD := "#8ef08e"
+const C_INFO := "#8fd3ff"
+const C_GOLD := "#ffd75e"
+const C_FIGHT := "#ff9a50"
+
+var dice: Dice = Dice.new()
+var floor_num: int = 1
+var dungeon: Dungeon = null
+var creatures: Array = []
+var hero_ids: Array = []        # ordre du groupe ; le premier vivant est le chef
+var next_id: int = 1
+var mode: String = EXPLORE
+var order: Array = []           # ids dans l'ordre d'initiative
+var turn_index: int = 0
+var round_num: int = 0
+var gold: int = 0
+var potions: int = 3
+var chests: Array = []          # {pos: Vector2i, opened: bool}
+var log_lines: Array = []
+var log_total: int = 0          # nombre total de lignes écrites depuis le début
+var visible_tiles: Dictionary = {}
+var pending_xp: int = 0
+var rested_this_floor: bool = false
+var game_over: bool = false
+var victory: bool = false
+var boss_killed: bool = false
+## Butin de l'expédition (objets trouvés), rapporté à la guilde en cas de victoire.
+var loot: Array = []
+## Profondeur effective : dépend de l'étage ET du niveau du groupe (le donjon s'adapte).
+var depth: int = 1
+## Vrai une fois le résultat de l'expédition reporté dans la guilde.
+var settled: bool = false
+## Difficulté de l'expédition : clé de GameData.DIFFICULTIES.
+var difficulty: String = "normal"
+## Bruitages déclenchés depuis le dernier passage de la session (non sauvegardé ; la session les joue puis vide la liste).
+var sounds: Array = []
+
+
+# ---------------------------------------------------------------- mise en place
+
+func setup_new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, diff: String = "normal") -> void:
+	dice = Dice.new(seed_value)
+	difficulty = diff if GameData.DIFFICULTIES.has(diff) else "normal"
+	creatures.clear()
+	hero_ids.clear()
+	next_id = 1
+	for h in heroes:
+		h.id = next_id
+		next_id += 1
+		creatures.append(h)
+		hero_ids.append(h.id)
+	floor_num = 1
+	gold = 0
+	potions = start_potions
+	loot.clear()
+	settled = false
+	game_over = false
+	victory = false
+	boss_killed = false
+	say("[b]Votre groupe pénètre dans le donjon.[/b] Trouvez l'escalier (>) de chaque étage et terrassez le seigneur du donjon au niveau %d." % GameData.FLOORS)
+	build_floor()
+
+
+func build_floor() -> void:
+	creatures = creatures.filter(func(c): return c.is_hero)
+	dungeon = Dungeon.new()
+	dungeon.generate(dice.rng, MAP_W, MAP_H, floor_num >= GameData.FLOORS)
+	chests.clear()
+	mode = EXPLORE
+	order.clear()
+	turn_index = 0
+	rested_this_floor = false
+	pending_xp = 0
+	visible_tiles.clear()
+	var party := living_heroes()
+	depth = clampi(maxi(floor_num, party_level(party)), 1, GameData.MAX_DEPTH)
+	var cells := _cells_near(dungeon.start, party.size())
+	for i in party.size():
+		party[i].pos = cells[i]
+		_reset_turn(party[i])
+	_populate()
+	if floor_num >= GameData.FLOORS:
+		say("[color=%s][b]Étage %d[/b] — Un grondement résonne : le seigneur du donjon vous attend quelque part ici.[/color]" % [C_FIGHT, floor_num])
+	else:
+		say("[color=%s][b]Étage %d[/b][/color] — L'obscurité vous entoure." % [C_INFO, floor_num])
+	update_visibility()
+	check_threats()
+
+
+## Niveau de référence du groupe pour la profondeur : le plus faible (facile), la moyenne arrondie
+## (normal) ou le plus fort (difficile).
+func party_level(party: Array) -> int:
+	if party.is_empty():
+		return 1
+	var levels: Array = party.map(func(h): return h.level)
+	match diff_rule("depth"):
+		"min":
+			return levels.min()
+		"max":
+			return levels.max()
+	var total := 0
+	for l in levels:
+		total += l
+	return roundi(float(total) / levels.size())
+
+
+func diff_rule(key: String):
+	return GameData.DIFFICULTIES.get(difficulty, GameData.DIFFICULTIES["normal"])[key]
+
+
+func _cells_near(center: Vector2i, n: int) -> Array:
+	var out: Array = []
+	var seen := {center: true}
+	var queue: Array = [center]
+	var head := 0
+	while head < queue.size() and out.size() < n:
+		var cur: Vector2i = queue[head]
+		head += 1
+		if dungeon.get_tile(cur) == Dungeon.FLOOR:
+			out.append(cur)
+		for d in DIRS:
+			var nx: Vector2i = cur + d
+			if dungeon.is_floor(nx) and not seen.has(nx):
+				seen[nx] = true
+				queue.append(nx)
+	while out.size() < n:
+		out.append(center)
+	return out
+
+
+func _shuffle(arr: Array) -> void:
+	for i in range(arr.size() - 1, 0, -1):
+		var j := dice.rng.randi_range(0, i)
+		var tmp = arr[i]
+		arr[i] = arr[j]
+		arr[j] = tmp
+
+
+func _populate() -> void:
+	var party := maxi(1, living_heroes().size())
+	var budget: int = int(GameData.ENCOUNTER_XP[depth - 1] * party * diff_rule("encounter"))
+	for ri in range(1, dungeon.rooms.size()):
+		var cells := dungeon.room_cells(dungeon.rooms[ri])
+		_shuffle(cells)
+		if ri == dungeon.boss_room:
+			var boss := _spawn(GameData.DEPTH_BOSS[depth], cells.pop_back())
+			boss.boss = true
+			boss.name = "%s, seigneur du donjon" % boss.name
+			boss.max_hp = maxi(30, int(boss.max_hp * (0.5 + 0.25 * party)))
+			boss.hp = boss.max_hp
+			_spawn_encounter(cells, budget / 2)
+			continue
+		if dice.rng.randf() < 0.5:
+			_spawn_encounter(cells, budget)
+		if dice.rng.randf() < 0.4 and not cells.is_empty():
+			chests.append({"pos": cells.pop_back(), "opened": false})
+
+
+func _spawn(kind: String, p: Vector2i) -> Creature:
+	var m := Creature.make_monster(kind, dice)
+	m.id = next_id
+	next_id += 1
+	m.pos = p
+	var same := 0
+	for c in creatures:
+		if not c.is_hero and c.mtype == kind:
+			same += 1
+	if same > 0:
+		m.name = "%s %d" % [m.name, same + 1]
+	creatures.append(m)
+	return m
+
+
+func _spawn_encounter(cells: Array, budget: int) -> Array:
+	# Budget en PX « ajusté » façon 5e : plus il y a de monstres, plus la rencontre coûte.
+	var spawned: Array = []
+	var pool: Array = GameData.DEPTH_MONSTERS[depth]
+	# Groupe trop petit pour les monstres de cette profondeur : on prend ceux d'une profondeur
+	# moindre qui rentrent dans le budget (un héros seul ne croise pas un géant).
+	for dd in range(depth, 0, -1):
+		var p: Array = GameData.DEPTH_MONSTERS[dd]
+		var fits := false
+		for k in p:
+			if int(GameData.MONSTERS[k]["xp"]) <= budget:
+				fits = true
+		if fits:
+			pool = p
+			break
+	var total := 0
+	while spawned.size() < 6 and not cells.is_empty():
+		var affordable: Array = []
+		for k in pool:
+			var adjusted := (total + int(GameData.MONSTERS[k]["xp"])) * GameData.group_multiplier(spawned.size() + 1)
+			if adjusted <= budget:
+				affordable.append(k)
+		if affordable.is_empty():
+			if not spawned.is_empty():
+				break
+			var cheapest: String = pool[0]
+			for k in pool:
+				if GameData.MONSTERS[k]["xp"] < GameData.MONSTERS[cheapest]["xp"]:
+					cheapest = k
+			affordable = [cheapest]
+		var kind: String = affordable[dice.rng.randi_range(0, affordable.size() - 1)]
+		var m := _spawn(kind, cells.pop_back())
+		spawned.append(m)
+		total += m.xp_value
+		if dice.rng.randf() < 0.2:
+			break
+	return spawned
+
+
+# ---------------------------------------------------------------- requêtes
+
+func sfx(id: String) -> void:
+	if not sounds.has(id):
+		sounds.append(id)
+
+
+func say(text: String) -> void:
+	log_lines.append(text)
+	log_total += 1
+	if log_lines.size() > MAX_LOG:
+		log_lines.pop_front()
+
+
+func get_creature(id: int) -> Creature:
+	for c in creatures:
+		if c.id == id:
+			return c
+	return null
+
+
+func creature_at(p: Vector2i) -> Creature:
+	for c in creatures:
+		if not c.dead and c.pos == p:
+			return c
+	return null
+
+
+## Cases occupées ; pass_team : équipe dont on peut traverser les cases (alliés).
+func _occupied(pass_team: int = -1) -> Dictionary:
+	var occ := {}
+	for c in creatures:
+		if not c.dead and c.team != pass_team:
+			occ[c.pos] = true
+	return occ
+
+
+func heroes() -> Array:
+	var out: Array = []
+	for id in hero_ids:
+		var c := get_creature(id)
+		if c != null:
+			out.append(c)
+	return out
+
+
+func living_heroes() -> Array:
+	return heroes().filter(func(c): return not c.dead)
+
+
+func conscious_heroes() -> Array:
+	return heroes().filter(func(c): return c.is_conscious())
+
+
+func monsters() -> Array:
+	return creatures.filter(func(c): return not c.is_hero and not c.dead)
+
+
+func leader() -> Creature:
+	for h in heroes():
+		if h.is_conscious():
+			return h
+	for h in heroes():
+		if not h.dead:
+			return h
+	return null
+
+
+func current_actor() -> Creature:
+	if mode == COMBAT and turn_index < order.size():
+		return get_creature(order[turn_index])
+	return leader()
+
+
+func party_on_stairs() -> bool:
+	for h in living_heroes():
+		if dungeon.get_tile(h.pos) == Dungeon.STAIRS:
+			return true
+	return false
+
+
+func is_ai_turn() -> bool:
+	if game_over or victory or mode != COMBAT:
+		return false
+	var c := current_actor()
+	return c != null and not c.is_hero
+
+
+## Déplacement d'une case possible ? (pas de passage en diagonale entre deux murs)
+func can_step(from: Vector2i, dir: Vector2i) -> bool:
+	var to := from + dir
+	if not dungeon.is_floor(to):
+		return false
+	if dir.x != 0 and dir.y != 0:
+		if not dungeon.is_floor(Vector2i(from.x + dir.x, from.y)) or not dungeon.is_floor(Vector2i(from.x, from.y + dir.y)):
+			return false
+	return true
+
+
+## Chemin le plus court (liste de cases, sans la case de départ). Vide si impossible.
+## pass_team : on peut traverser (en échangeant de place) les créatures de cette équipe.
+func find_path(from: Vector2i, to: Vector2i, ignore_creatures: bool = false, known_only: bool = false, pass_team: int = -1) -> Array:
+	if from == to:
+		return []
+	var occ := {} if ignore_creatures else _occupied(pass_team)
+	var prev := {from: from}
+	var queue: Array = [from]
+	var head := 0
+	var found := false
+	while head < queue.size():
+		var cur: Vector2i = queue[head]
+		head += 1
+		if cur == to:
+			found = true
+			break
+		for d in DIRS:
+			if not can_step(cur, d):
+				continue
+			var nx: Vector2i = cur + d
+			if prev.has(nx):
+				continue
+			if nx != to and occ.has(nx):
+				continue
+			if known_only and not dungeon.is_explored(nx):
+				continue
+			prev[nx] = cur
+			queue.append(nx)
+	if not found:
+		return []
+	var path: Array = []
+	var p: Vector2i = to
+	while p != from:
+		path.push_front(p)
+		p = prev[p]
+	return path
+
+
+## Cases atteignables avec le déplacement restant (pour l'affichage en combat).
+func reachable(c: Creature) -> Dictionary:
+	var out := {}
+	if c == null or c.moves_left <= 0:
+		return out
+	var occ := _occupied(c.team)
+	var dist := {c.pos: 0}
+	var queue: Array = [c.pos]
+	var head := 0
+	while head < queue.size():
+		var cur: Vector2i = queue[head]
+		head += 1
+		var dc: int = dist[cur]
+		if dc >= c.moves_left:
+			continue
+		for d in DIRS:
+			if not can_step(cur, d):
+				continue
+			var nx: Vector2i = cur + d
+			if dist.has(nx) or occ.has(nx):
+				continue
+			dist[nx] = dc + 1
+			out[nx] = true
+			queue.append(nx)
+	return out
+
+
+func best_attack(c: Creature, t: Creature) -> Dictionary:
+	var d := GameData.dist(c.pos, t.pos)
+	var best := {}
+	for a in c.attacks():
+		if a["range"] == 1:
+			if d <= 1:
+				return a
+		elif d <= a["range"] and dungeon.line_clear(c.pos, t.pos) and best.is_empty():
+			best = a
+	return best
+
+
+func _melee_attack(c: Creature) -> Dictionary:
+	for a in c.attacks():
+		if a["range"] == 1:
+			return a
+	return {}
+
+
+func _ranged_attack(c: Creature) -> Dictionary:
+	for a in c.attacks():
+		if a["range"] > 1:
+			return a
+	return {}
+
+
+func _enemy_adjacent(c: Creature) -> bool:
+	for o in creatures:
+		if o.team != c.team and o.is_conscious() and GameData.dist(o.pos, c.pos) <= 1:
+			return true
+	return false
+
+
+func _ally_adjacent(target: Creature, attacker: Creature) -> bool:
+	for o in creatures:
+		if o != attacker and o.team == attacker.team and o.is_conscious() and GameData.dist(o.pos, target.pos) <= 1:
+			return true
+	return false
+
+
+# ---------------------------------------------------------------- visibilité
+
+func update_visibility() -> void:
+	visible_tiles.clear()
+	for h in living_heroes():
+		for p in dungeon.fov(h.pos, BASE_VISION + h.vision):
+			visible_tiles[p] = true
+	for p in visible_tiles:
+		dungeon.set_explored(p)
+
+
+## Réveille les monstres vus par le groupe (et leurs voisins) ; déclenche le combat.
+func check_threats() -> void:
+	var newly: Array = []
+	for m in monsters():
+		if not m.awake and visible_tiles.has(m.pos):
+			m.awake = true
+			newly.append(m)
+	_wake_neighbours(newly)
+	if newly.is_empty():
+		return
+	if mode == EXPLORE:
+		start_combat()
+	else:
+		for m in newly:
+			if order.has(m.id):
+				continue
+			m.initiative = dice.d(20) + m.mod("dex")
+			order.append(m.id)
+			say("[color=%s]%s rejoint le combat ![/color]" % [C_FIGHT, m.name])
+
+
+func _wake_neighbours(newly: Array) -> void:
+	# Pas de réaction en chaîne : seuls les proches voisins des monstres repérés se réveillent.
+	var spotted := newly.duplicate()
+	for n in spotted:
+		for m in monsters():
+			if not m.awake and GameData.dist(m.pos, n.pos) <= 4 and dungeon.line_clear(m.pos, n.pos):
+				m.awake = true
+				newly.append(m)
+
+
+# ---------------------------------------------------------------- combat
+
+func start_combat() -> void:
+	mode = COMBAT
+	sfx("alerte")
+	round_num = 1
+	order.clear()
+	var fighters: Array = []
+	for h in living_heroes():
+		fighters.append(h)
+	for m in monsters():
+		if m.awake:
+			fighters.append(m)
+	for f in fighters:
+		f.initiative = dice.d(20) + f.mod("dex")
+	fighters.sort_custom(_by_initiative)
+	var parts: Array = []
+	for f in fighters:
+		order.append(f.id)
+		parts.append("%s %d" % [f.name, f.initiative])
+	say("[color=%s][b]Combat ![/b][/color] Initiative (d20 + DEX) : %s" % [C_FIGHT, ", ".join(parts)])
+	turn_index = 0
+	var first := current_actor()
+	_reset_turn(first)
+	_start_of_turn(first)
+	_announce_turn(first)
+
+
+static func _by_initiative(a: Creature, b: Creature) -> bool:
+	if a.initiative != b.initiative:
+		return a.initiative > b.initiative
+	return a.is_hero and not b.is_hero
+
+
+func _reset_turn(c: Creature) -> void:
+	if c == null:
+		return
+	c.moves_left = c.speed
+	c.action_used = false
+	c.bonus_used = false
+	c.attacks_left = 0
+	c.sneak_used = false
+	c.dodging = false
+	c.reaction_used = false
+
+
+## Effets de début de tour (régénération du troll, Survivant du guerrier).
+func _start_of_turn(c: Creature) -> void:
+	if c == null or c.dead or c.hp <= 0:
+		return
+	if c.traits.has("regen") and c.hp < c.max_hp:
+		c.hp = mini(c.max_hp, c.hp + 10)
+		say("[color=%s]%s régénère 10 PV (%d/%d).[/color]" % [C_FIGHT, c.name, c.hp, c.max_hp])
+	if c.is_hero and c.cls == "guerrier" and c.level >= 18 and c.hp < c.max_hp / 2:
+		_heal(c, 5 + c.mod("con"), "%s (Survivant)" % c.name)
+
+
+func _announce_turn(c: Creature) -> void:
+	if c != null and c.is_hero:
+		say("[color=%s]— Round %d : tour de %s —[/color]" % [C_INFO, round_num, c.name])
+
+
+func _next_turn() -> void:
+	var guard := 0
+	while guard < 1000:
+		guard += 1
+		if _check_combat_end():
+			return
+		turn_index += 1
+		if turn_index >= order.size():
+			turn_index = 0
+			round_num += 1
+		var c := get_creature(order[turn_index])
+		if c == null or c.dead or not c.awake:
+			continue
+		_reset_turn(c)
+		if c.is_down():
+			_death_save(c)
+			continue
+		if c.turned_rounds > 0:
+			c.turned_rounds -= 1
+			say("[color=%s]%s fuit, terrifié par la puissance divine.[/color]" % [C_MISS, c.name])
+			continue
+		_start_of_turn(c)
+		_announce_turn(c)
+		return
+
+
+## Vrai si le combat est terminé (victoire ou défaite).
+func _check_combat_end() -> bool:
+	if mode != COMBAT:
+		return true
+	if conscious_heroes().is_empty():
+		_set_game_over()
+		return true
+	for id in order:
+		var c := get_creature(id)
+		if c != null and not c.is_hero and not c.dead and c.awake:
+			return false
+	_end_combat()
+	return true
+
+
+func _set_game_over() -> void:
+	if game_over:
+		return
+	game_over = true
+	sfx("defaite")
+	say("[color=%s][b]Plus aucun héros ne tient debout... L'aventure s'achève ici.[/b][/color]" % C_BAD)
+
+
+func _end_combat() -> void:
+	mode = EXPLORE
+	order.clear()
+	turn_index = 0
+	say("[color=%s]Le combat est terminé.[/color]" % C_GOOD)
+	for h in living_heroes():
+		if h.hp <= 0:
+			h.hp = 1
+			h.stable = false
+			h.death_successes = 0
+			h.death_failures = 0
+			say("%s reprend connaissance avec 1 PV." % h.name)
+		_reset_turn(h)
+	if pending_xp > 0:
+		var lh := living_heroes()
+		var share := ceili(float(pending_xp) / lh.size())
+		say("[color=%s]Chaque héros gagne %d PX.[/color]" % [C_GOLD, share])
+		for h in lh:
+			gain_xp(h, share)
+		pending_xp = 0
+	if boss_killed:
+		victory = true
+		sfx("victoire")
+		say("[color=%s][b]Le seigneur du donjon est vaincu ! Victoire ![/b] Vous repartez avec %d pièces d'or et %d objet(s).[/color]" % [C_GOLD, gold, loot.size()])
+		return
+	update_visibility()
+	check_threats()
+
+
+func _death_save(c: Creature) -> void:
+	if c.stable:
+		return
+	var r := dice.d(20)
+	if r == 20:
+		c.hp = 1
+		c.death_successes = 0
+		c.death_failures = 0
+		say("[color=%s]%s : jet contre la mort 20 ! Se relève avec 1 PV.[/color]" % [C_GOOD, c.name])
+		return
+	if r >= 10:
+		c.death_successes += 1
+		say("%s : jet contre la mort d20(%d) — réussite (%d/3)." % [c.name, r, c.death_successes])
+		if c.death_successes >= 3:
+			c.stable = true
+			say("%s est stabilisé." % c.name)
+	else:
+		c.death_failures = mini(3, c.death_failures + (2 if r == 1 else 1))
+		say("[color=%s]%s : jet contre la mort d20(%d) — échec (%d/3).[/color]" % [C_BAD, c.name, r, c.death_failures])
+		if c.death_failures >= 3:
+			_kill_hero(c)
+
+
+func _kill_hero(c: Creature) -> void:
+	c.dead = true
+	sfx("heros_tombe")
+	c.hp = 0
+	say("[color=%s][b]%s est mort.[/b][/color]" % [C_BAD, c.name])
+
+
+func _kill_monster(m: Creature) -> void:
+	m.dead = true
+	m.hp = 0
+	creatures.erase(m)
+	sfx("mort_monstre")
+	var gained := roundi(m.xp_value * GameData.XP_FACTOR * diff_rule("xp"))
+	pending_xp += gained
+	say("[color=%s]%s est vaincu ! (+%d PX pour le groupe)[/color]" % [C_GOOD, m.name, gained])
+	if m.boss:
+		boss_killed = true
+
+
+func _d20(c: Creature, adv: bool, dis: bool) -> Dictionary:
+	var a := dice.d(20)
+	if c.lucky and a == 1:
+		a = dice.d(20)
+	if adv != dis:
+		var b := dice.d(20)
+		if c.lucky and b == 1:
+			b = dice.d(20)
+		var nat := maxi(a, b) if adv else mini(a, b)
+		return {"nat": nat, "text": "d20(%s %d|%d)" % ["avantage" if adv else "désavantage", a, b]}
+	return {"nat": a, "text": "d20(%d)" % a}
+
+
+func _consume_attack(c: Creature) -> bool:
+	if c.attacks_left > 0:
+		c.attacks_left -= 1
+		return true
+	if c.action_used:
+		return false
+	c.action_used = true
+	c.attacks_left = c.num_attacks() - 1
+	return true
+
+
+func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary) -> bool:
+	if not _consume_attack(att):
+		if att.is_hero:
+			say("%s a déjà utilisé son action ce tour-ci." % att.name)
+		return false
+	var d := GameData.dist(att.pos, tgt.pos)
+	var adv := false
+	var dis := false
+	if tgt.dodging:
+		dis = true
+	if atk["range"] > 1 and _enemy_adjacent(att):
+		dis = true
+	if att.traits.has("pack") and _ally_adjacent(tgt, att):
+		adv = true
+	if tgt.is_down():
+		adv = true
+	if tgt.is_hero and tgt.cls == "roublard" and tgt.level >= 18:
+		adv = false   # Insaisissable
+	var r := _d20(att, adv, dis)
+	var nat: int = r["nat"]
+	var to_hit: int = atk["to_hit"]
+	var total := nat + to_hit
+	var crit := nat >= att.crit_min() or (tgt.is_down() and d <= 1)
+	var hit := nat != 1 and (crit or total >= tgt.ac())
+	if atk["range"] > 1:
+		sfx("fleche")
+	var line := "%s attaque %s (%s) : %s%s = %d contre CA %d" % [att.name, tgt.name, atk["name"], r["text"], GameData.signed(to_hit), total, tgt.ac()]
+	if not hit and att.uses_left("luck") > 0:
+		att.uses["luck"] = att.uses_left("luck") - 1
+		hit = true
+		line += " — [color=%s]Coup de chance ![/color]" % C_GOLD
+	if not hit:
+		if atk["range"] <= 1:
+			sfx("rate")
+		say(line + " — [color=%s]raté%s[/color]" % [C_MISS, " (échec critique)" if nat == 1 else ""])
+		return true
+	sfx("critique" if crit else "touche")
+	var dmg := dice.roll(atk["dice"], crit, int(atk["dmg_mod"]))
+	var amount: int = maxi(1, dmg["total"])
+	var dtext: String = dmg["text"]
+	if att.is_hero and att.cls == "clerc" and att.level >= 8 and not att.sneak_used:
+		att.sneak_used = true
+		var ds := dice.roll("%dd8" % (2 if att.level >= 14 else 1), crit)
+		amount += int(ds["total"])
+		dtext += " + frappe divine %s" % ds["text"]
+	if att.is_hero and att.cls == "roublard" and not att.sneak_used and atk["finesse"] and not dis \
+			and (adv or _ally_adjacent(tgt, att)):
+		att.sneak_used = true
+		var sa := dice.roll("%dd6" % GameData.sneak_dice(att.level), crit)
+		amount += int(sa["total"])
+		dtext += " + sournoise %s" % sa["text"]
+	line += " — [color=%s]%s ![/color] Dégâts %s = %d" % [C_DMG, "CRITIQUE" if crit else "touché", dtext, amount]
+	if tgt.is_hero and tgt.cls == "roublard" and tgt.level >= 5 and not tgt.reaction_used and tgt.is_conscious():
+		tgt.reaction_used = true
+		amount = maxi(1, amount / 2)
+		line += " — esquive instinctive : %d" % amount
+	say(line)
+	_damage(tgt, amount, crit)
+	return true
+
+
+func _damage(t: Creature, amount: int, crit: bool = false) -> void:
+	if t.is_hero:
+		if t.is_down():
+			t.stable = false
+			t.death_failures = mini(3, t.death_failures + (2 if crit else 1))
+			say("[color=%s]%s, à terre, encaisse le coup : échec contre la mort (%d/3).[/color]" % [C_BAD, t.name, t.death_failures])
+			if t.death_failures >= 3:
+				_kill_hero(t)
+			return
+		t.hp -= amount
+		if t.hp <= 0:
+			var over := -t.hp
+			t.hp = 0
+			if over >= t.max_hp:
+				say("[color=%s]Le coup est si violent que %s meurt sur le coup ![/color]" % [C_BAD, t.name])
+				_kill_hero(t)
+			else:
+				t.stable = false
+				t.death_successes = 0
+				t.death_failures = 0
+				sfx("heros_tombe")
+				say("[color=%s][b]%s tombe inconscient ![/b][/color]" % [C_BAD, t.name])
+	else:
+		t.hp -= amount
+		if t.hp <= 0:
+			_kill_monster(t)
+
+
+func _heal(t: Creature, amount: int, prefix: String) -> void:
+	var was_down := t.is_down()
+	t.hp = mini(t.max_hp, maxi(t.hp, 0) + amount)
+	if was_down:
+		t.stable = false
+		t.death_successes = 0
+		t.death_failures = 0
+	say("[color=%s]%s : +%d PV (%d/%d)%s[/color]" % [C_GOOD, prefix, amount, t.hp, t.max_hp, " — se relève !" if was_down else ""])
+
+
+func gain_xp(h: Creature, amount: int) -> void:
+	h.xp += amount
+	while h.level < GameData.MAX_LEVEL and h.xp >= GameData.XP_THRESHOLDS[h.level]:
+		_level_up(h)
+
+
+func _level_up(h: Creature) -> void:
+	h.level += 1
+	sfx("niveau")
+	var cd: Dictionary = GameData.CLASSES[h.cls]
+	var gain := maxi(1, int(cd["hit_die"]) / 2 + 1 + h.mod("con")) + int(GameData.RACES[h.race].get("hp_per_level", 0))
+	h.max_hp += gain
+	h.hp += gain
+	var extra := ""
+	var new_slots := GameData.slots_for(h.cls, h.level)
+	if new_slots > h.slots_max:
+		h.slots += new_slots - h.slots_max
+		h.slots_max = new_slots
+		extra += " Emplacements de sorts : %d." % h.slots_max
+	if GameData.is_asi_level(h.cls, h.level):
+		# +2 à la première caractéristique de la classe qui n'est pas déjà à 20.
+		for ab in cd["priority"]:
+			if int(h.abilities[ab]) < 20:
+				h.abilities[ab] = mini(20, int(h.abilities[ab]) + 2)
+				extra += " %s +2." % GameData.ABILITY_LONG[ab]
+				break
+	if h.level in [5, 11, 17] and not h.spells().is_empty():
+		extra += " Tours de magie renforcés !"
+	if h.cls == "roublard" and h.level % 2 == 1:
+		extra += " Attaque sournoise : %dd6." % GameData.sneak_dice(h.level)
+	var feat = cd["features"].get(h.level)
+	if feat != null:
+		extra += " [i]%s[/i]" % str(feat).get_slice(" :", 0)
+	var learned: Array = []
+	for sp_id in h.spells():
+		if int(GameData.SPELLS[sp_id].get("learn", 1)) == h.level:
+			learned.append(GameData.SPELLS[sp_id]["name"])
+	if not learned.is_empty():
+		extra += " Nouveau(x) sort(s) : %s." % ", ".join(learned)
+	h.grant_new_features()
+	say("[color=%s][b]%s passe au niveau %d ![/b] +%d PV max.%s[/color]" % [C_GOLD, h.name, h.level, gain, extra])
+
+
+# ---------------------------------------------------------------- actions
+
+## Point d'entrée unique. action = {type, peer, ...}. Retourne vrai si l'action a eu lieu.
+func apply_action(a: Dictionary) -> bool:
+	if game_over or victory or dungeon == null:
+		return false
+	var t: String = a.get("type", "")
+	var peer: int = a.get("peer", 1)
+	var ok := false
+	match t:
+		"move":
+			ok = _act_move(a.get("dir", Vector2i.ZERO), peer)
+		"attack":
+			ok = _act_attack(int(a.get("target", -1)), peer)
+		"spell":
+			ok = _act_spell(str(a.get("spell", "")), int(a.get("target", -1)), int(a.get("actor", -1)), peer)
+		"potion":
+			ok = _act_potion(int(a.get("target", -1)), int(a.get("actor", -1)), peer)
+		"dodge":
+			ok = _act_dodge(peer)
+		"dash":
+			ok = _act_dash(bool(a.get("bonus", false)), peer)
+		"second_wind":
+			ok = _act_second_wind(int(a.get("actor", -1)), peer)
+		"surge":
+			ok = _act_surge(peer)
+		"turn_undead":
+			ok = _act_turn_undead(peer)
+		"end_turn":
+			ok = _act_end_turn(peer)
+		"rest":
+			ok = _act_rest()
+		"descend":
+			ok = _act_descend()
+		"cycle_leader":
+			ok = _act_cycle_leader()
+		"equip":
+			ok = _act_equip(int(a.get("actor", -1)), int(a.get("index", -1)))
+		"unequip":
+			ok = _act_unequip(int(a.get("actor", -1)), str(a.get("slot", "")))
+	if ok:
+		_action_sound(t, a)
+	if ok and mode == COMBAT:
+		_check_combat_end()
+	return ok
+
+
+func _action_sound(t: String, a: Dictionary) -> void:
+	match t:
+		"move":
+			if mode == EXPLORE:
+				sfx("pas")
+		"spell":
+			var kind: String = GameData.SPELLS.get(str(a.get("spell", "")), {}).get("kind", "")
+			match kind:
+				"heal", "heal_all":
+					sfx("soin")
+				"revive":
+					sfx("sacre")
+				"area", "blast":
+					sfx("explosion")
+				_:
+					sfx("sort")
+		"potion":
+			sfx("potion")
+		"second_wind":
+			sfx("soin")
+		"turn_undead":
+			sfx("sacre")
+		"rest":
+			sfx("repos")
+		"descend":
+			sfx("escalier")
+		"equip", "unequip":
+			sfx("equiper")
+
+
+## Le héros dont c'est le tour, s'il appartient bien au joueur qui envoie l'action.
+func _turn_hero(peer: int) -> Creature:
+	if mode != COMBAT:
+		return null
+	var c := current_actor()
+	if c == null or not c.is_hero or not c.is_conscious() or c.owner_peer != peer:
+		return null
+	return c
+
+
+## Héros qui agit hors combat : celui demandé s'il est valide, sinon le chef.
+func _explore_actor(actor_id: int) -> Creature:
+	var c := get_creature(actor_id) if actor_id >= 0 else null
+	if c == null or not c.is_hero or not c.is_conscious():
+		c = leader()
+	return c
+
+
+func _act_move(dir: Vector2i, peer: int) -> bool:
+	if dir == Vector2i.ZERO or absi(dir.x) > 1 or absi(dir.y) > 1:
+		return false
+	if mode == EXPLORE:
+		var lead := leader()
+		if lead == null or not can_step(lead.pos, dir):
+			return false
+		var to := lead.pos + dir
+		var occ := creature_at(to)
+		if occ != null and not occ.is_hero:
+			say("[color=%s]%s tombe nez à nez avec %s ![/color]" % [C_FIGHT, lead.name, occ.name])
+			occ.awake = true
+			_wake_neighbours([occ])
+			start_combat()
+			return true
+		var old: Array = []
+		for h in living_heroes():
+			old.append(h.pos)
+		if occ != null:
+			occ.pos = lead.pos
+			lead.pos = to
+		else:
+			lead.pos = to
+			_follow(old)
+		_after_hero_moved(lead)
+		return true
+	var c := _turn_hero(peer)
+	if c == null or not can_step(c.pos, dir):
+		return false
+	var dest := c.pos + dir
+	var other := creature_at(dest)
+	if other != null and not other.is_hero:
+		var melee := _melee_attack(c)
+		if melee.is_empty():
+			return false
+		return _perform_attack(c, other, melee)
+	if c.moves_left <= 0:
+		return false
+	c.moves_left -= 1
+	if other != null:
+		# On peut traverser la case d'un allié : les deux échangent leur place.
+		other.pos = c.pos
+	c.pos = dest
+	_after_hero_moved(c)
+	return true
+
+
+## En exploration, les membres du groupe suivent le chef à la file.
+func _follow(old: Array) -> void:
+	var hs := living_heroes()
+	for i in range(1, hs.size()):
+		var f: Creature = hs[i]
+		var target: Vector2i = old[i - 1]
+		if f.pos == target:
+			continue
+		if GameData.dist(f.pos, target) <= 1 and creature_at(target) == null:
+			f.pos = target
+		else:
+			var path := find_path(f.pos, target)
+			if not path.is_empty() and creature_at(path[0]) == null:
+				f.pos = path[0]
+
+
+func _after_hero_moved(c: Creature) -> void:
+	for ch in chests:
+		if ch["pos"] == c.pos and not ch["opened"]:
+			ch["opened"] = true
+			_loot(c)
+	if mode == EXPLORE and dungeon.get_tile(c.pos) == Dungeon.STAIRS:
+		say("Un escalier s'enfonce vers l'étage suivant. [b][Entrée][/b] pour descendre.")
+	update_visibility()
+	check_threats()
+
+
+func _loot(c: Creature) -> void:
+	sfx("coffre")
+	var g: int = roundi(int(dice.roll("2d10")["total"]) * 5 * depth * diff_rule("gold"))
+	gold += g
+	var msg := "%s ouvre un coffre : %d pièces d'or" % [c.name, g]
+	var r := dice.rng.randf()
+	if r < 0.35:
+		potions += 1
+		msg += " et une potion de soins"
+	elif r < 0.85:
+		var it := _random_item(r >= 0.85 - float(diff_rule("magic")))
+		loot.append(it)
+		msg += " et : %s (%s) — [I] pour l'équiper" % [GameData.item_name(it), GameData.item_stats(it)]
+	say("[color=%s]%s.[/color]" % [C_GOLD, msg])
+
+
+## Objet aléatoire : équipement ordinaire, ou magique (+1, +2 dans les profondeurs).
+func _random_item(magic: bool) -> Dictionary:
+	if magic and dice.rng.randf() < 0.2:
+		return {"id": "amulette", "bonus": dice.rng.randi_range(0, _max_bonus() - 1)}
+	var ids: Array = []
+	for id in GameData.ITEMS:
+		if GameData.ITEMS[id].get("shop", true) and (magic or int(GameData.ITEMS[id]["price"]) <= 100 * depth):
+			ids.append(id)
+	var id: String = ids[dice.rng.randi_range(0, ids.size() - 1)]
+	var bonus := 0
+	if magic:
+		bonus = 1
+		while bonus < _max_bonus() and dice.rng.randf() < 0.4:
+			bonus += 1
+	return {"id": id, "bonus": bonus}
+
+
+## Bonus magique maximal trouvé à cette profondeur (+1, +2 dès 4, +3 dès 11).
+func _max_bonus() -> int:
+	return mini(3, (3 if depth >= 11 else (2 if depth >= 4 else 1)) + int(diff_rule("bonus_step")))
+
+
+func _act_attack(target_id: int, peer: int) -> bool:
+	var c := _turn_hero(peer)
+	var t := get_creature(target_id)
+	if c == null or t == null or t.is_hero or t.dead:
+		return false
+	var atk := best_attack(c, t)
+	if atk.is_empty():
+		say("%s est hors de portée de %s." % [t.name, c.name])
+		return false
+	return _perform_attack(c, t, atk)
+
+
+func _valid_enemy_target(c: Creature, t: Creature, max_range: int) -> bool:
+	if t == null or t.is_hero or t.dead or not visible_tiles.has(t.pos):
+		say("Choisissez d'abord une cible visible (clic sur un monstre ou [Tab]).")
+		return false
+	if GameData.dist(c.pos, t.pos) > max_range or not dungeon.line_clear(c.pos, t.pos):
+		say("%s est hors de portée." % t.name)
+		return false
+	return true
+
+
+func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int) -> bool:
+	if not GameData.SPELLS.has(spell_id):
+		return false
+	var sp: Dictionary = GameData.SPELLS[spell_id]
+	var kind: String = sp["kind"]
+	var c: Creature = _turn_hero(peer) if mode == COMBAT else _explore_actor(actor_id)
+	if c == null or not c.spells().has(spell_id):
+		return false
+	var supportive := kind == "heal" or kind == "heal_all" or kind == "revive"
+	if mode == EXPLORE and not supportive:
+		say("Aucun ennemi en vue.")
+		return false
+	if mode == COMBAT and sp.get("explore_only", false):
+		say("%s demande trop de temps pour être lancé en plein combat." % sp["name"])
+		return false
+	var cost := c.spell_cost(spell_id)
+	if GameData.is_arcanum(spell_id) and c.uses_left(spell_id) <= 0:
+		say("%s a déjà lancé %s depuis le dernier repos." % [c.name, sp["name"]])
+		return false
+	if c.slots < cost:
+		say("%s n'a plus assez d'emplacements de sort (%d nécessaires ; reposez-vous)." % [c.name, cost])
+		return false
+	var is_bonus: bool = sp.get("bonus", false)
+	if mode == COMBAT:
+		if is_bonus and c.bonus_used:
+			say("%s a déjà utilisé son action bonus." % c.name)
+			return false
+		if not is_bonus and c.action_used:
+			say("%s a déjà utilisé son action." % c.name)
+			return false
+	var t := get_creature(target_id)
+	var max_range: int = sp["range"]
+	var dice_expr: String = sp.get("dice", "0")
+	if int(sp["cost"]) == 0:
+		dice_expr = GameData.cantrip_dice(dice_expr, c.level)
+	# Évocation renforcée (magicien 10+) : + INT aux dégâts des sorts.
+	var dmg_bonus := c.spell_mod() if c.cls == "magicien" and c.level >= 10 else 0
+	var head := "%s lance [b]%s[/b]" % [c.name, sp["name"]]
+	match kind:
+		"heal":
+			if t == null or not t.is_hero or t.dead:
+				return false
+			if GameData.dist(c.pos, t.pos) > max_range:
+				say("%s est trop loin pour %s." % [t.name, sp["name"]])
+				return false
+			if t.hp >= t.max_hp:
+				say("%s est déjà en pleine forme." % t.name)
+				return false
+			var h := _heal_roll(c, sp, dice_expr)
+			_heal(t, h["total"], "%s sur %s : %s" % [head, t.name, h["text"]])
+		"heal_all":
+			var allies: Array = []
+			for h in living_heroes():
+				if GameData.dist(c.pos, h.pos) <= max_range and h.hp < h.max_hp:
+					allies.append(h)
+			if allies.is_empty():
+				say("Personne n'a besoin de soins à %d cases ou moins." % max_range)
+				return false
+			say("%s." % head)
+			for h in allies:
+				var r := _heal_roll(c, sp, dice_expr)
+				_heal(h, r["total"], "  %s : %s" % [h.name, r["text"]])
+		"revive":
+			if t == null or not t.is_hero or not t.dead:
+				say("Choisissez un héros mort à ramener à la vie.")
+				return false
+			_revive(t, c)
+			say("[color=%s]%s sur %s : il revient à la vie avec 1 PV ![/color]" % [C_GOOD, head, t.name])
+		"attack":
+			if not _valid_enemy_target(c, t, max_range):
+				return false
+			var rays: int = sp.get("rays", 1)
+			for i in rays:
+				if t == null or t.dead:
+					t = _next_spell_target(c, max_range)
+					if t == null:
+						break
+				_spell_attack(c, t, head, dice_expr, dmg_bonus)
+		"auto":
+			if not _valid_enemy_target(c, t, max_range):
+				return false
+			var total := dmg_bonus
+			var parts: Array = []
+			for i in int(sp["darts"]):
+				var dart := dice.roll(dice_expr)
+				total += int(dart["total"])
+				parts.append(dart["text"])
+			if dmg_bonus > 0:
+				parts.append(str(dmg_bonus))
+			say("%s sur %s : %s = [color=%s]%d dégâts[/color]" % [head, t.name, " + ".join(parts), C_DMG, total])
+			_damage(t, total)
+		"save":
+			if not _valid_enemy_target(c, t, max_range):
+				return false
+			var save_ab: String = sp["save"]
+			var sv := dice.d(20) + t.save_mod(save_ab)
+			var dmg := dice.roll(dice_expr, false, dmg_bonus)
+			var full: int = maxi(1, dmg["total"])
+			var label := "%s sur %s : JS %s %d contre DD %d" % [head, t.name, GameData.ABILITY_SHORT[save_ab], sv, c.spell_dc()]
+			if sv >= c.spell_dc():
+				if sp.get("half", false):
+					say("%s — [color=%s]réussi, moitié des dégâts[/color] : %d" % [label, C_MISS, full / 2])
+					if full / 2 > 0:
+						_damage(t, full / 2)
+				else:
+					say("%s — [color=%s]réussi, aucun effet[/color]" % [label, C_MISS])
+			else:
+				say("%s — [color=%s]raté ![/color] Dégâts %s = %d" % [label, C_DMG, dmg["text"], full])
+				_damage(t, full)
+		"area", "blast":
+			var radius: int = sp["radius"]
+			var center := c.pos
+			if kind == "blast":
+				if not _valid_enemy_target(c, t, max_range):
+					return false
+				center = t.pos
+			var victims: Array = []
+			for m in monsters():
+				if GameData.dist(center, m.pos) <= radius and dungeon.line_clear(center, m.pos):
+					victims.append(m)
+			if victims.is_empty():
+				say("Aucun ennemi à %d cases ou moins pour %s." % [radius, sp["name"]])
+				return false
+			var dmg := dice.roll(dice_expr, false, dmg_bonus)
+			var full: int = dmg["total"]
+			var save_ab: String = sp["save"]
+			say("%s : %s = %d dégâts (JS %s DD %d pour moitié)" % [head, dmg["text"], full, GameData.ABILITY_SHORT[save_ab], c.spell_dc()])
+			for m in victims:
+				var sv: int = dice.d(20) + m.save_mod(save_ab)
+				var taken := full if sv < c.spell_dc() else full / 2
+				say("  %s : JS %d — %d dégâts" % [m.name, sv, taken])
+				if taken > 0:
+					_damage(m, taken)
+		_:
+			return false
+	c.slots -= cost
+	if GameData.is_arcanum(spell_id):
+		c.uses[spell_id] = c.uses_left(spell_id) - 1
+	if mode == COMBAT:
+		if is_bonus:
+			c.bonus_used = true
+		else:
+			c.action_used = true
+	return true
+
+
+## Jet d'attaque d'un sort (un rayon).
+func _spell_attack(c: Creature, t: Creature, head: String, dice_expr: String, dmg_bonus: int) -> void:
+	var r := _d20(c, false, _enemy_adjacent(c))
+	var nat: int = r["nat"]
+	var to_hit := c.prof() + c.spell_mod()
+	var total := nat + to_hit
+	var crit := nat == 20
+	var line := "%s sur %s : %s%s = %d contre CA %d" % [head, t.name, r["text"], GameData.signed(to_hit), total, t.ac()]
+	if nat == 1 or (not crit and total < t.ac()):
+		say(line + " — [color=%s]raté[/color]" % C_MISS)
+		return
+	var dmg := dice.roll(dice_expr, crit, dmg_bonus)
+	say(line + " — [color=%s]%s ![/color] Dégâts %s = %d" % [C_DMG, "CRITIQUE" if crit else "touché", dmg["text"], dmg["total"]])
+	_damage(t, maxi(1, dmg["total"]), crit)
+
+
+## Ennemi visible le plus proche à portée (rayons suivants quand la cible est tombée).
+func _next_spell_target(c: Creature, max_range: int) -> Creature:
+	var best: Creature = null
+	for m in monsters():
+		if not visible_tiles.has(m.pos) or not dungeon.line_clear(c.pos, m.pos):
+			continue
+		var d := GameData.dist(c.pos, m.pos)
+		if d <= max_range and (best == null or d < GameData.dist(c.pos, best.pos)):
+			best = m
+	return best
+
+
+## Soins d'un sort : dés + modificateur, + 2 + niveau du sort (Disciple de la vie du clerc),
+## dés au maximum avec la Guérison suprême (clerc 17+).
+func _heal_roll(c: Creature, sp: Dictionary, dice_expr: String) -> Dictionary:
+	var p := Dice.parse(dice_expr)
+	var flat_spell := int(p["count"]) == 0   # Guérison, Guérison de groupe : montant fixe
+	var bonus := 0 if flat_spell else c.spell_mod()
+	if c.cls == "clerc":
+		bonus += 2 + int(sp["cost"])
+	if c.cls == "clerc" and c.level >= 17 and not flat_spell:
+		var mx := int(p["count"]) * int(p["sides"]) + int(p["mod"]) + bonus
+		return {"total": maxi(1, mx), "text": "%s au maximum = %d" % [dice_expr, mx]}
+	var h := dice.roll(dice_expr, false, bonus)
+	return {"total": maxi(1, int(h["total"])), "text": h["text"]}
+
+
+## Ramène un héros mort à la vie près du lanceur.
+func _revive(t: Creature, caster: Creature) -> void:
+	t.dead = false
+	t.hp = 1
+	t.stable = false
+	t.death_successes = 0
+	t.death_failures = 0
+	var occ := _occupied()
+	for cell in _cells_near(caster.pos, 12):
+		if not occ.has(cell):
+			t.pos = cell
+			break
+	_reset_turn(t)
+	if mode == COMBAT and not order.has(t.id):
+		order.append(t.id)
+
+
+func _act_potion(target_id: int, actor_id: int, peer: int) -> bool:
+	if potions <= 0:
+		say("Le groupe n'a plus de potion de soins.")
+		return false
+	var c: Creature = _turn_hero(peer) if mode == COMBAT else _explore_actor(actor_id)
+	if c == null:
+		return false
+	if mode == COMBAT and c.action_used:
+		say("%s a déjà utilisé son action." % c.name)
+		return false
+	var t := get_creature(target_id)
+	if t == null:
+		t = c
+	if not t.is_hero or t.dead:
+		return false
+	if GameData.dist(c.pos, t.pos) > 1:
+		say("%s doit être au contact de %s pour lui faire boire une potion." % [c.name, t.name])
+		return false
+	if t.hp >= t.max_hp:
+		say("%s est déjà en pleine forme." % t.name)
+		return false
+	potions -= 1
+	if mode == COMBAT:
+		c.action_used = true
+	var h := dice.roll("2d4+2")
+	var who := "%s boit une potion de soins" % c.name if t == c else "%s fait boire une potion à %s" % [c.name, t.name]
+	_heal(t, h["total"], "%s : %s" % [who, h["text"]])
+	return true
+
+
+func _act_dodge(peer: int) -> bool:
+	var c := _turn_hero(peer)
+	if c == null or c.action_used:
+		return false
+	c.action_used = true
+	c.dodging = true
+	say("%s se met sur la défensive (les attaques contre lui ont le désavantage)." % c.name)
+	return true
+
+
+func _act_dash(bonus: bool, peer: int) -> bool:
+	var c := _turn_hero(peer)
+	if c == null:
+		return false
+	if bonus:
+		if c.cls != "roublard" or c.bonus_used:
+			return false
+		c.bonus_used = true
+	else:
+		if c.action_used:
+			return false
+		c.action_used = true
+	c.moves_left += c.speed
+	say("%s fonce (+%d cases de déplacement)." % [c.name, c.speed])
+	return true
+
+
+func _act_second_wind(actor_id: int, peer: int) -> bool:
+	var c: Creature = _turn_hero(peer) if mode == COMBAT else _explore_actor(actor_id)
+	if c == null or c.cls != "guerrier" or not c.second_wind_ready:
+		return false
+	if mode == COMBAT and c.bonus_used:
+		return false
+	if c.hp >= c.max_hp:
+		say("%s est déjà en pleine forme." % c.name)
+		return false
+	c.second_wind_ready = false
+	if mode == COMBAT:
+		c.bonus_used = true
+	var h := dice.roll("1d10", false, c.level)
+	_heal(c, h["total"], "%s reprend son souffle : %s" % [c.name, h["text"]])
+	return true
+
+
+## Fougue (guerrier) : regagne son action pendant ce tour.
+func _act_surge(peer: int) -> bool:
+	var c := _turn_hero(peer)
+	if c == null or c.uses_left("surge") <= 0:
+		return false
+	if not c.action_used or c.attacks_left > 0:
+		say("%s n'a pas encore utilisé son action." % c.name)
+		return false
+	c.uses["surge"] = c.uses_left("surge") - 1
+	c.action_used = false
+	c.attacks_left = 0
+	say("[color=%s]%s puise dans ses réserves : Fougue ! Il peut agir à nouveau.[/color]" % [C_GOLD, c.name])
+	return true
+
+
+## Renvoi des morts-vivants (clerc) : JS de Sagesse ; ratés, ils fuient 3 rounds ou sont détruits.
+func _act_turn_undead(peer: int) -> bool:
+	var c := _turn_hero(peer)
+	if c == null or c.uses_left("channel") <= 0 or c.action_used:
+		return false
+	var targets: Array = []
+	for m in monsters():
+		if m.is_undead() and m.awake and GameData.dist(c.pos, m.pos) <= 6 and dungeon.line_clear(c.pos, m.pos):
+			targets.append(m)
+	if targets.is_empty():
+		say("Aucun mort-vivant à 6 cases ou moins.")
+		return false
+	c.uses["channel"] = c.uses_left("channel") - 1
+	c.action_used = true
+	var dc := c.spell_dc()
+	var max_xp := GameData.destroy_undead_xp(c.level)
+	say("[color=%s]%s brandit son symbole sacré : Renvoi des morts-vivants (DD %d) ![/color]" % [C_GOLD, c.name, dc])
+	for m in targets:
+		var sv: int = dice.d(20) + m.save_mod("wis")
+		if sv >= dc:
+			say("  %s : JS %d — résiste." % [m.name, sv])
+		elif m.xp_value <= max_xp and not m.boss:
+			say("  [color=%s]%s : JS %d — détruit ![/color]" % [C_GOOD, m.name, sv])
+			_kill_monster(m)
+		else:
+			m.turned_rounds = 3
+			say("  %s : JS %d — fuit pendant 3 rounds." % [m.name, sv])
+	return true
+
+
+func _act_end_turn(peer: int) -> bool:
+	if _turn_hero(peer) == null:
+		return false
+	_next_turn()
+	return true
+
+
+func _act_rest() -> bool:
+	if mode != EXPLORE:
+		say("Impossible de se reposer en plein combat !")
+		return false
+	if rested_this_floor:
+		say("Vous vous êtes déjà reposés à cet étage.")
+		return false
+	rested_this_floor = true
+	if dice.rng.randf() < 0.3 and _ambush():
+		return true
+	for h in living_heroes():
+		h.hp = h.max_hp
+		h.slots = h.slots_max
+		h.restore_features()
+	say("[color=%s]Le groupe dresse le camp et se repose. PV, emplacements de sorts et capacités sont restaurés.[/color]" % C_GOOD)
+	return true
+
+
+## Des monstres errants interrompent le repos.
+func _ambush() -> bool:
+	var lead := leader()
+	var distances := dungeon.bfs_distances(lead.pos)
+	var occ := _occupied()
+	var cells: Array = []
+	for p in distances:
+		var d: int = distances[p]
+		if d >= 5 and d <= 9 and not occ.has(p) and dungeon.get_tile(p) == Dungeon.FLOOR:
+			cells.append(p)
+	if cells.is_empty():
+		return false
+	_shuffle(cells)
+	var party := maxi(1, living_heroes().size())
+	var budget: int = int(GameData.ENCOUNTER_XP[depth - 1] * party * 0.7 * diff_rule("encounter"))
+	var group := _spawn_encounter(cells, budget)
+	for m in group:
+		m.awake = true
+	say("[color=%s]Des bruits de pas dans le noir... Votre repos est interrompu par des monstres errants ![/color]" % C_FIGHT)
+	start_combat()
+	return true
+
+
+func _act_descend() -> bool:
+	if mode != EXPLORE:
+		return false
+	if not party_on_stairs():
+		say("Il faut se tenir sur l'escalier (>) pour descendre.")
+		return false
+	floor_num += 1
+	_floor_milestone()
+	build_floor()
+	return true
+
+
+## Étape franchie : en arrivant à l'étage N, chaque héros survivant atteint au moins le niveau N.
+func _floor_milestone() -> void:
+	var target_level := mini(floor_num, GameData.MAX_LEVEL)
+	var target_xp: int = GameData.XP_THRESHOLDS[target_level - 1]
+	for h in living_heroes():
+		if h.xp < target_xp:
+			say("[color=%s]Étape franchie : %s gagne %d PX en atteignant l'étage %d.[/color]" % [C_GOLD, h.name, target_xp - h.xp, floor_num])
+			gain_xp(h, target_xp - h.xp)
+
+
+## Équipe un objet du sac du groupe (butin) sur un héros. Hors combat seulement :
+## on n'enfile pas une armure en pleine mêlée.
+func _act_equip(actor_id: int, index: int) -> bool:
+	if mode != EXPLORE:
+		say("Impossible de changer d'équipement pendant un combat.")
+		return false
+	var h := get_creature(actor_id)
+	if h == null or not h.is_hero or index < 0 or index >= loot.size():
+		return false
+	var it: Dictionary = loot[index]
+	var err := h.cannot_equip_reason(it)
+	if err != "":
+		say(err)
+		return false
+	loot.remove_at(index)
+	var removed := h.equip_item(it)
+	loot.append_array(removed)
+	var msg := "%s s'équipe : %s" % [h.name, GameData.item_name(it)]
+	if not removed.is_empty():
+		var names: Array = []
+		for r in removed:
+			names.append(GameData.item_name(r))
+		msg += " (%s retourne dans le sac)" % ", ".join(names)
+	say("[color=%s]%s.[/color]" % [C_INFO, msg])
+	return true
+
+
+func _act_unequip(actor_id: int, slot: String) -> bool:
+	if mode != EXPLORE:
+		say("Impossible de changer d'équipement pendant un combat.")
+		return false
+	var h := get_creature(actor_id)
+	if h == null or not h.is_hero or h.dead:
+		return false
+	var it = h.unequip_slot(slot)
+	if it == null:
+		return false
+	loot.append(it)
+	say("[color=%s]%s range %s dans le sac.[/color]" % [C_INFO, h.name, GameData.item_name(it)])
+	return true
+
+
+func _act_cycle_leader() -> bool:
+	if mode != EXPLORE or living_heroes().size() < 2:
+		return false
+	for i in hero_ids.size():
+		hero_ids.push_back(hero_ids.pop_front())
+		var c := get_creature(hero_ids[0])
+		if c != null and c.is_conscious():
+			break
+	say("%s prend la tête du groupe." % leader().name)
+	return true
+
+
+# ---------------------------------------------------------------- monstres (IA)
+
+## Joue le tour du monstre courant puis passe au suivant.
+func run_ai_turn() -> void:
+	if not is_ai_turn():
+		return
+	var m := current_actor()
+	var start_pos := m.pos
+	var attacked := _ai_act(m)
+	if attacked or m.pos != start_pos:
+		m.idle_rounds = 0
+	else:
+		m.idle_rounds += 1
+		# Bloqué et hors de vue depuis 3 rounds : il perd la trace du groupe.
+		if m.idle_rounds >= 3 and not visible_tiles.has(m.pos):
+			m.awake = false
+			m.idle_rounds = 0
+			say("[color=%s]%s perd votre trace.[/color]" % [C_MISS, m.name])
+	if _check_combat_end():
+		return
+	_next_turn()
+
+
+## Les monstres ne tirent pas depuis l'obscurité totale : portée limitée à 8 cases.
+func _ai_shot_range(ranged: Dictionary) -> int:
+	return mini(int(ranged["range"]), 8)
+
+
+## Joue un monstre ; retourne vrai s'il a attaqué.
+func _ai_act(m: Creature) -> bool:
+	var targets := conscious_heroes()
+	if targets.is_empty():
+		return false
+	var best: Creature = null
+	var best_d := 9999
+	for h in targets:
+		var dd := GameData.dist(m.pos, h.pos)
+		if dd < best_d or (dd == best_d and h.hp < best.hp):
+			best = h
+			best_d = dd
+	var melee := _melee_attack(m)
+	var ranged := _ranged_attack(m)
+	if best_d <= 1 and not melee.is_empty():
+		return _ai_attack(m, best, melee)
+	if not ranged.is_empty() and best_d <= _ai_shot_range(ranged) and dungeon.line_clear(m.pos, best.pos):
+		return _ai_attack(m, best, ranged)
+	var path := find_path(m.pos, best.pos, false, false, m.team)
+	if path.is_empty():
+		path = find_path(m.pos, best.pos, true)
+	while m.moves_left > 0 and not path.is_empty():
+		var nxt: Vector2i = path[0]
+		if nxt == best.pos:
+			break
+		var occ := creature_at(nxt)
+		if occ != null and occ.team != m.team:
+			break
+		path.pop_front()
+		if occ != null:
+			occ.pos = m.pos
+		m.pos = nxt
+		m.moves_left -= 1
+		if GameData.dist(m.pos, best.pos) <= 1:
+			break
+	# Ne pas finir son déplacement sur la case d'un allié : c'est déjà garanti par l'échange.
+	var d2 := GameData.dist(m.pos, best.pos)
+	if d2 <= 1 and not melee.is_empty():
+		return _ai_attack(m, best, melee)
+	if not ranged.is_empty() and d2 <= _ai_shot_range(ranged) and dungeon.line_clear(m.pos, best.pos):
+		return _ai_attack(m, best, ranged)
+	# Un héros à terre lui barre la route : il l'achève.
+	if not melee.is_empty():
+		for h in living_heroes():
+			if h.is_down() and GameData.dist(m.pos, h.pos) <= 1:
+				return _ai_attack(m, h, melee)
+	return false
+
+
+## Toutes les attaques du monstre (attaques multiples) : si la cible tombe, il frappe un autre
+## héros conscient à portée de la même attaque.
+func _ai_attack(m: Creature, target: Creature, atk: Dictionary) -> bool:
+	if not _perform_attack(m, target, atk):
+		return false
+	var guard := 0
+	while m.attacks_left > 0 and guard < 10:
+		guard += 1
+		if game_over or conscious_heroes().is_empty():
+			break
+		var t := target
+		if not t.is_conscious():
+			t = null
+			for h in conscious_heroes():
+				var dd := GameData.dist(m.pos, h.pos)
+				if dd <= int(atk["range"]) and (atk["range"] == 1 or dungeon.line_clear(m.pos, h.pos)):
+					t = h
+					break
+		if t == null:
+			break
+		_perform_attack(m, t, atk)
+	m.attacks_left = 0
+	return true
+
+
+# ---------------------------------------------------------------- sauvegarde
+
+func to_dict() -> Dictionary:
+	var cs: Array = []
+	for c in creatures:
+		cs.append(c.to_dict())
+	return {
+		"version": 1, "rng_seed": dice.rng.seed, "rng_state": dice.rng.state,
+		"floor_num": floor_num, "dungeon": dungeon.to_dict(), "creatures": cs,
+		"hero_ids": hero_ids.duplicate(), "next_id": next_id, "mode": mode,
+		"order": order.duplicate(), "turn_index": turn_index, "round_num": round_num,
+		"gold": gold, "potions": potions, "chests": chests.duplicate(true),
+		"log_lines": log_lines.slice(-80), "pending_xp": pending_xp,
+		"rested_this_floor": rested_this_floor, "game_over": game_over,
+		"victory": victory, "boss_killed": boss_killed,
+		"loot": loot.duplicate(true), "depth": depth, "settled": settled, "difficulty": difficulty,
+	}
+
+
+static func from_dict(d: Dictionary) -> GameState:
+	var s := GameState.new()
+	s.dice = Dice.new(1)
+	s.dice.rng.seed = d["rng_seed"]
+	s.dice.rng.state = d["rng_state"]
+	s.floor_num = d["floor_num"]
+	s.dungeon = Dungeon.from_dict(d["dungeon"])
+	s.creatures = []
+	for cd in d["creatures"]:
+		s.creatures.append(Creature.from_dict(cd))
+	s.hero_ids = (d["hero_ids"] as Array).duplicate()
+	s.next_id = d["next_id"]
+	s.mode = d["mode"]
+	s.order = (d["order"] as Array).duplicate()
+	s.turn_index = d["turn_index"]
+	s.round_num = d["round_num"]
+	s.gold = d["gold"]
+	s.potions = d["potions"]
+	s.chests = (d["chests"] as Array).duplicate(true)
+	s.log_lines = (d["log_lines"] as Array).duplicate()
+	s.log_total = s.log_lines.size()
+	s.pending_xp = d["pending_xp"]
+	s.rested_this_floor = d["rested_this_floor"]
+	s.game_over = d["game_over"]
+	s.victory = d["victory"]
+	s.boss_killed = d["boss_killed"]
+	s.loot = (d.get("loot", []) as Array).duplicate(true)
+	s.depth = d.get("depth", s.floor_num)
+	s.settled = d.get("settled", false)
+	s.difficulty = d.get("difficulty", "normal")
+	s.update_visibility()
+	return s

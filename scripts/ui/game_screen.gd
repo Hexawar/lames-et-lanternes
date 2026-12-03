@@ -1,0 +1,994 @@
+extends Control
+## Écran de jeu : carte à gauche, panneau d'information et d'actions à droite.
+
+signal menu_requested
+signal load_slot_requested(slot: String)
+
+const SoundSettings := preload("res://scripts/ui/sound_settings.gd")
+const MapView := preload("res://scripts/ui/map_view.gd")
+const SavePanel := preload("res://scripts/ui/save_panel.gd")
+const InventoryPanel := preload("res://scripts/ui/inventory_panel.gd")
+const AI_DELAY := 0.35
+const WALK_DELAY := 0.07
+const AUTOPLAY_DELAY := 0.05
+## Hauteur minimale du journal (environ 9 lignes) et hauteur maximale de la zone des actions.
+const LOG_MIN_H := 190
+const ACTIONS_MAX_H := 250
+const HELP_TEXT := """Se déplacer : flèches, ZQSD ou pavé numérique (7-9-1-3 en diagonale). Vers un monstre : attaque au contact.
+Clic gauche : cibler un monstre (deux clics = attaquer), choisir un allié, se déplacer vers une case. Clic droit : examiner. Molette : zoom.
+
+F : attaquer la cible
+1 à 9, 0 : sorts du héros actif (dans l'ordre du menu Sorts)
+B : action bonus (second souffle, ruse)
+C : Fougue (guerrier)
+T : Renvoi des morts-vivants (clerc)
+G / V : foncer / esquiver
+P : potion
+Tab : cible suivante (combat), changer de chef (exploration)
+Espace : fin du tour
+R : repos long · Entrée : descendre l'escalier
+I : sac du groupe
+F5 / F9 : sauvegarder / charger
+M : couper / rétablir le son
+Échap : pause (et réglages du son)"""
+
+var autoplay := false
+
+var map_view: MapView
+var header: Label
+var party_box: VBoxContainer
+var turn_label: RichTextLabel
+var target_label: RichTextLabel
+var actions_box: GridContainer
+var actions_scroll: ScrollContainer
+var log_box: RichTextLabel
+var _spell_menu: PopupMenu
+var _spell_menu_ids: Array = []
+var _spell_menu_caster: Creature = null
+var _help_dialog: AcceptDialog
+var overlay: Control
+var overlay_label: Label
+var overlay_summary: Label
+
+var target_id := -1
+var ally_id := -1
+var hover_tile := Vector2i(-1, -1)
+var walk_path: Array = []
+var _ai_timer := 0.0
+var _walk_timer := 0.0
+var _auto_timer := 0.0
+var _modal: Control = null      # fenêtre ouverte (pause, sauvegarde) : le jeu est suspendu
+var _last_floor := -1
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var root := HBoxContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_theme_constant_override("separation", 0)
+	add_child(root)
+
+	map_view = MapView.new()
+	map_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_view.tile_clicked.connect(_on_tile_clicked)
+	map_view.tile_hovered.connect(_on_tile_hovered)
+	root.add_child(map_view)
+
+	var side := PanelContainer.new()
+	side.custom_minimum_size = Vector2(480, 0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.10, 0.10, 0.13)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	side.add_theme_stylebox_override("panel", sb)
+	root.add_child(side)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	side.add_child(v)
+
+	header = Label.new()
+	header.add_theme_font_size_override("font_size", 19)
+	header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	header.mouse_filter = Control.MOUSE_FILTER_PASS   # pour la bulle d'aide
+	header.add_theme_color_override("font_color", Color("#ffd75e"))
+	v.add_child(header)
+	party_box = VBoxContainer.new()
+	party_box.add_theme_constant_override("separation", 4)
+	v.add_child(party_box)
+	v.add_child(HSeparator.new())
+	turn_label = _rich(v)
+	target_label = _rich(v)
+	# Les actions défilent au-delà de ACTIONS_MAX_H : le journal garde toujours sa place.
+	actions_scroll = ScrollContainer.new()
+	actions_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(actions_scroll)
+	actions_box = GridContainer.new()
+	actions_box.columns = 2
+	actions_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions_box.add_theme_constant_override("h_separation", 6)
+	actions_box.add_theme_constant_override("v_separation", 6)
+	actions_scroll.add_child(actions_box)
+	v.add_child(HSeparator.new())
+	log_box = RichTextLabel.new()
+	log_box.bbcode_enabled = true
+	log_box.scroll_following = true
+	log_box.selection_enabled = true
+	log_box.focus_mode = Control.FOCUS_NONE
+	log_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	log_box.custom_minimum_size = Vector2(0, LOG_MIN_H)
+	log_box.add_theme_font_size_override("normal_font_size", 14)
+	log_box.add_theme_font_size_override("bold_font_size", 14)
+	v.add_child(log_box)
+	var help := Label.new()
+	help.add_theme_font_size_override("font_size", 12)
+	help.add_theme_color_override("font_color", Color(0.6, 0.6, 0.66))
+	help.text = "F1 : aide des commandes"
+	v.add_child(help)
+	_help_dialog = AcceptDialog.new()
+	_help_dialog.title = "Commandes"
+	_help_dialog.ok_button_text = "Fermer"
+	_help_dialog.dialog_autowrap = true
+	_help_dialog.min_size = Vector2i(620, 0)
+	_help_dialog.dialog_text = HELP_TEXT
+	add_child(_help_dialog)
+	_spell_menu = PopupMenu.new()
+	_spell_menu.id_pressed.connect(_on_spell_menu)
+	add_child(_spell_menu)
+
+	_build_overlay()
+	_last_floor = Session.state.floor_num
+	Session.state_changed.connect(_refresh)
+	Session.log_added.connect(_on_log)
+	for line in Session.state.log_lines.slice(-60):
+		log_box.append_text(_fmt_log(str(line)) + "\n")
+	_refresh()
+
+
+func _rich(parent: Control) -> RichTextLabel:
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.scroll_active = false
+	r.focus_mode = Control.FOCUS_NONE
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(r)
+	return r
+
+
+func _build_overlay() -> void:
+	overlay = ColorRect.new()
+	(overlay as ColorRect).color = Color(0, 0, 0, 0.65)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.visible = false
+	add_child(overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 20)
+	center.add_child(box)
+	overlay_label = Label.new()
+	overlay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_label.add_theme_font_size_override("font_size", 40)
+	box.add_child(overlay_label)
+	overlay_summary = Label.new()
+	overlay_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_summary.add_theme_font_size_override("font_size", 18)
+	box.add_child(overlay_summary)
+	var b := Button.new()
+	b.text = "Retour à la guilde"
+	b.custom_minimum_size = Vector2(300, 50)
+	b.pressed.connect(_on_overlay_menu)
+	box.add_child(b)
+
+
+func _on_overlay_menu() -> void:
+	menu_requested.emit()
+
+
+# ---------------------------------------------------------------- boucle
+
+func _process(delta: float) -> void:
+	var s: GameState = Session.state
+	if s == null or s.game_over or s.victory or _modal != null:
+		return
+	if s.is_ai_turn():
+		walk_path.clear()
+		_ai_timer += delta
+		if _ai_timer >= AI_DELAY:
+			_ai_timer = 0.0
+			Session.step_ai()
+		return
+	_ai_timer = 0.0
+	if autoplay:
+		_auto_timer += delta
+		if _auto_timer >= AUTOPLAY_DELAY:
+			_auto_timer = 0.0
+			var a := AutoPlayer.next_action(s)
+			if a.is_empty() or not Session.submit(a):
+				if s.mode == GameState.COMBAT:
+					Session.submit({"type": "end_turn"})
+		return
+	if not walk_path.is_empty():
+		_walk_timer += delta
+		if _walk_timer >= WALK_DELAY:
+			_walk_timer = 0.0
+			_walk_step()
+
+
+func _walk_step() -> void:
+	var s: GameState = Session.state
+	var actor := s.current_actor()
+	if actor == null or not actor.is_hero:
+		walk_path.clear()
+		return
+	var nxt: Vector2i = walk_path.pop_front()
+	var dir := nxt - actor.pos
+	var mode_before := s.mode
+	if absi(dir.x) > 1 or absi(dir.y) > 1 or not Session.submit({"type": "move", "dir": dir}) or s.mode != mode_before:
+		walk_path.clear()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.pressed:
+		return
+	if _modal != null:
+		return
+	var k := event as InputEventKey
+	var s: GameState = Session.state
+	if k.keycode == KEY_ESCAPE:
+		_open_pause()
+		get_viewport().set_input_as_handled()
+		return
+	if k.keycode == KEY_I and not k.echo:
+		_open_inventory()
+		get_viewport().set_input_as_handled()
+		return
+	if k.keycode == KEY_F1:
+		_help_dialog.popup_centered()
+		get_viewport().set_input_as_handled()
+		return
+	if k.keycode == KEY_M and not k.echo:
+		Sons.set_muted(not Sons.muted)
+		_note("Son coupé." if Sons.muted else "Son rétabli.")
+		get_viewport().set_input_as_handled()
+		return
+	if k.keycode == KEY_F9:
+		_open_panel("load")
+		get_viewport().set_input_as_handled()
+		return
+	if s.game_over or s.victory or s.is_ai_turn():
+		return
+	var dir := _dir_for(k)
+	if dir != Vector2i.ZERO:
+		walk_path.clear()
+		Session.submit({"type": "move", "dir": dir})
+		get_viewport().set_input_as_handled()
+		return
+	if k.echo:
+		return
+	var handled := true
+	match k.keycode:
+		KEY_SPACE:
+			Session.submit({"type": "end_turn"})
+		KEY_F:
+			_attack()
+		KEY_TAB:
+			if s.mode == GameState.COMBAT:
+				_cycle_target()
+			else:
+				Session.submit({"type": "cycle_leader"})
+		KEY_P:
+			_potion()
+		KEY_R:
+			Session.submit({"type": "rest"})
+		KEY_ENTER, KEY_KP_ENTER:
+			Session.submit({"type": "descend"})
+		KEY_B:
+			_bonus()
+		KEY_G:
+			Session.submit({"type": "dash", "bonus": false})
+		KEY_V:
+			Session.submit({"type": "dodge"})
+		KEY_F5:
+			_save()
+		_:
+			handled = false
+	if not handled:
+		var n := -1
+		if k.physical_keycode >= KEY_1 and k.physical_keycode <= KEY_9:
+			n = k.physical_keycode - KEY_1
+		elif k.physical_keycode == KEY_0:
+			n = 9
+		elif k.physical_keycode == KEY_C:
+			Session.submit({"type": "surge"})
+		elif k.physical_keycode == KEY_T:
+			Session.submit({"type": "turn_undead"})
+		if n >= 0:
+			_cast(n)
+	get_viewport().set_input_as_handled()
+
+
+func _dir_for(k: InputEventKey) -> Vector2i:
+	match k.physical_keycode:
+		KEY_UP, KEY_W, KEY_KP_8:
+			return Vector2i(0, -1)
+		KEY_DOWN, KEY_S, KEY_KP_2:
+			return Vector2i(0, 1)
+		KEY_LEFT, KEY_A, KEY_KP_4:
+			return Vector2i(-1, 0)
+		KEY_RIGHT, KEY_D, KEY_KP_6:
+			return Vector2i(1, 0)
+		KEY_KP_7:
+			return Vector2i(-1, -1)
+		KEY_KP_9:
+			return Vector2i(1, -1)
+		KEY_KP_1:
+			return Vector2i(-1, 1)
+		KEY_KP_3:
+			return Vector2i(1, 1)
+	return Vector2i.ZERO
+
+
+# ---------------------------------------------------------------- actions du joueur
+
+func _note(text: String) -> void:
+	log_box.append_text("[color=#9a9aa8][i]%s[/i][/color]\n" % text)
+
+
+func _visible_monsters() -> Array:
+	var s: GameState = Session.state
+	return s.monsters().filter(func(m): return s.visible_tiles.has(m.pos))
+
+
+func _ensure_target() -> void:
+	var s: GameState = Session.state
+	var t := s.get_creature(target_id)
+	if t != null and not t.dead and not t.is_hero and s.visible_tiles.has(t.pos):
+		return
+	target_id = -1
+	var c := s.current_actor()
+	if c == null:
+		return
+	var best_d := 9999
+	for m in _visible_monsters():
+		var d := GameData.dist(c.pos, m.pos)
+		if d < best_d:
+			best_d = d
+			target_id = m.id
+
+
+func _cycle_target() -> void:
+	var s: GameState = Session.state
+	var c := s.current_actor()
+	var ms := _visible_monsters()
+	if ms.is_empty() or c == null:
+		return
+	ms.sort_custom(func(a, b): return GameData.dist(c.pos, a.pos) < GameData.dist(c.pos, b.pos))
+	var idx := -1
+	for i in ms.size():
+		if ms[i].id == target_id:
+			idx = i
+	target_id = ms[(idx + 1) % ms.size()].id
+	_refresh()
+
+
+func _attack() -> void:
+	_ensure_target()
+	if target_id < 0:
+		_note("Aucune cible en vue.")
+		return
+	Session.submit({"type": "attack", "target": target_id})
+
+
+## Allié à soigner : l'allié sélectionné s'il est à portée, sinon le plus blessé à portée.
+func _heal_target(c: Creature, max_range: int) -> int:
+	var s: GameState = Session.state
+	var a := s.get_creature(ally_id)
+	if a != null and a.is_hero and not a.dead and a.hp < a.max_hp and GameData.dist(c.pos, a.pos) <= max_range:
+		return a.id
+	var best: Creature = null
+	var best_ratio := 1.0
+	for h in s.living_heroes():
+		var ratio: float = float(h.hp) / h.max_hp
+		if ratio < best_ratio and GameData.dist(c.pos, h.pos) <= max_range:
+			best = h
+			best_ratio = ratio
+	return best.id if best != null else c.id
+
+
+## Sorts proposés au héros dans la situation actuelle (en combat : sans les sorts trop longs).
+func _usable_spells(c: Creature) -> Array:
+	var out: Array = []
+	for sp_id in c.spells():
+		if Session.state.mode == GameState.COMBAT and GameData.SPELLS[sp_id].get("explore_only", false):
+			continue
+		out.append(sp_id)
+	return out
+
+
+## Lance le sort n° index de la liste du héros actif (touches 1 à 9, 0).
+func _cast(index: int) -> void:
+	var c := Session.state.current_actor()
+	if c == null or not c.is_hero:
+		return
+	var spells := _usable_spells(c)
+	if index < spells.size():
+		_cast_id(spells[index], c)
+
+
+func _cast_id(sp_id: String, c: Creature) -> void:
+	var s: GameState = Session.state
+	var sp: Dictionary = GameData.SPELLS[sp_id]
+	var tid := -1
+	match sp["kind"]:
+		"heal":
+			tid = _heal_target(c, int(sp["range"]))
+		"area", "heal_all":
+			tid = -1
+		"revive":
+			var a := s.get_creature(ally_id)
+			if a == null or not a.dead:
+				a = null
+				for h in s.heroes():
+					if h.dead:
+						a = h
+						break
+			tid = a.id if a != null else -1
+		_:
+			_ensure_target()
+			tid = target_id
+	Session.submit({"type": "spell", "spell": sp_id, "target": tid, "actor": c.id})
+
+
+func _potion() -> void:
+	var s: GameState = Session.state
+	var c := s.current_actor()
+	if c == null or not c.is_hero:
+		return
+	Session.submit({"type": "potion", "target": _heal_target(c, 1), "actor": c.id})
+
+
+func _bonus() -> void:
+	var c := Session.state.current_actor()
+	if c == null or not c.is_hero:
+		return
+	if c.cls == "guerrier":
+		Session.submit({"type": "second_wind", "actor": c.id})
+	elif c.cls == "roublard":
+		Session.submit({"type": "dash", "bonus": true})
+
+
+func _save() -> void:
+	if Session.state.mode != GameState.EXPLORE:
+		_note("Impossible de sauvegarder pendant un combat.")
+		return
+	_open_panel("save")
+
+
+func _open_inventory() -> void:
+	if _modal != null:
+		_modal.queue_free()
+	var p := InventoryPanel.new()
+	p.closed.connect(func(): _modal = null)
+	_modal = p
+	add_child(p)
+
+
+func _open_panel(panel_mode: String) -> void:
+	if _modal != null:
+		_modal.queue_free()
+	var p := SavePanel.new()
+	p.mode = panel_mode
+	p.saved.connect(func(slot): _note("Partie sauvegardée dans l'emplacement %s." % slot))
+	p.load_requested.connect(func(slot): load_slot_requested.emit(slot))
+	p.closed.connect(func(): _modal = null)
+	_modal = p
+	add_child(p)
+
+
+## Menu pause (Échap) : reprendre, sauvegarder, charger, revenir au menu principal.
+func _open_pause() -> void:
+	var p := Control.new()
+	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	p.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	p.add_child(center)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(380, 0)
+	box.add_theme_constant_override("separation", 12)
+	center.add_child(box)
+	var title := Label.new()
+	title.text = "Pause"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 36)
+	title.add_theme_color_override("font_color", Color("#ffd75e"))
+	box.add_child(title)
+	var in_combat := Session.state.mode == GameState.COMBAT
+	var entries := [
+		["Reprendre [Échap]", _close_modal, true],
+		["Sauvegarder [F5]" if not in_combat else "Sauvegarder (impossible en combat)", func(): _open_panel("save"), not in_combat],
+		["Charger une partie [F9]", func(): _open_panel("load"), true],
+		["Retour au menu principal", _to_menu, true],
+	]
+	for e in entries:
+		var b := Button.new()
+		b.text = e[0]
+		b.custom_minimum_size = Vector2(0, 46)
+		b.add_theme_font_size_override("font_size", 18)
+		b.disabled = not e[2]
+		b.pressed.connect(e[1])
+		box.add_child(b)
+	box.add_child(SoundSettings.new())
+	var hint := Label.new()
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not in_combat:
+		hint.text = "En revenant au menu, la partie est sauvegardée automatiquement."
+	else:
+		hint.text = "En plein combat, revenir au menu fait perdre la progression depuis la dernière sauvegarde."
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", Color(0.7, 0.7, 0.75))
+	box.add_child(hint)
+	_modal = p
+	add_child(p)
+
+
+func _close_modal() -> void:
+	if _modal != null:
+		_modal.queue_free()
+		_modal = null
+
+
+func _input(event: InputEvent) -> void:
+	# Échap referme le menu pause (la fenêtre de sauvegarde gère son propre Échap).
+	if _modal != null and not (_modal is SavePanel or _modal is InventoryPanel) and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		_close_modal()
+
+
+func _to_menu() -> void:
+	var s: GameState = Session.state
+	if s.game_over or s.victory:
+		Session.finish_expedition()
+	elif s.mode == GameState.EXPLORE:
+		Session.save_game("auto")
+	menu_requested.emit()
+
+
+func _on_tile_clicked(tile: Vector2i, button: int) -> void:
+	var s: GameState = Session.state
+	if button == MOUSE_BUTTON_RIGHT:
+		_describe(tile)
+		return
+	if s.game_over or s.victory or s.is_ai_turn():
+		return
+	var c := s.creature_at(tile)
+	if c != null and not c.is_hero and s.visible_tiles.has(tile):
+		if target_id == c.id and s.mode == GameState.COMBAT:
+			_attack()
+		else:
+			target_id = c.id
+			_refresh()
+		return
+	if c != null and c.is_hero:
+		ally_id = -1 if ally_id == c.id else c.id
+		_refresh()
+		return
+	if not s.dungeon.is_explored(tile) or not s.dungeon.is_floor(tile):
+		return
+	var actor := s.current_actor()
+	if actor == null or not actor.is_hero:
+		return
+	var path: Array
+	if s.mode == GameState.COMBAT:
+		path = s.find_path(actor.pos, tile, false, true, actor.team)
+		if path.size() > actor.moves_left:
+			_note("Trop loin : %d cases de déplacement restantes." % actor.moves_left)
+			return
+	else:
+		path = s.find_path(actor.pos, tile, true, true)
+	walk_path = path
+	_walk_timer = WALK_DELAY
+
+
+func _on_tile_hovered(tile: Vector2i) -> void:
+	hover_tile = tile
+	_refresh_target(Session.state)
+
+
+func _describe(tile: Vector2i) -> void:
+	var s: GameState = Session.state
+	if not s.dungeon.is_explored(tile):
+		return
+	var c := s.creature_at(tile)
+	if c != null and (c.is_hero or s.visible_tiles.has(tile)):
+		_note("%s — %s, PV %d/%d, CA %d. Attaques : %s" % [c.name, c.class_label(), c.hp, c.max_hp, c.ac(), c.attack_summary()])
+		return
+	match s.dungeon.get_tile(tile):
+		Dungeon.WALL:
+			_note("Un mur de pierre.")
+		Dungeon.STAIRS:
+			_note("Un escalier qui descend vers l'étage suivant.")
+		_:
+			for ch in s.chests:
+				if ch["pos"] == tile:
+					_note("Un coffre (vide)." if ch["opened"] else "Un coffre fermé. Marchez dessus pour l'ouvrir.")
+					return
+			_note("Le sol du donjon.")
+
+
+# ---------------------------------------------------------------- affichage
+
+func _on_log(lines: Array) -> void:
+	for line in lines:
+		log_box.append_text(_fmt_log(str(line)) + "\n")
+
+
+## Mise en forme d'une ligne du journal : « (>) » devient le dessin de l'escalier.
+func _fmt_log(line: String) -> String:
+	return line.replace("(>)", "[img=18x18]res://assets/decor/escalier.png[/img]")
+
+
+func _refresh() -> void:
+	var s: GameState = Session.state
+	if s == null or map_view == null:
+		return
+	Sons.play_music("combat" if s.mode == GameState.COMBAT else "exploration")
+	var t := s.get_creature(target_id)
+	if t == null or t.dead or t.is_hero:
+		target_id = -1
+	if s.mode == GameState.COMBAT:
+		_ensure_target()
+	var a := s.get_creature(ally_id)
+	if a == null or a.dead:
+		ally_id = -1
+	var actor := s.current_actor()
+	var lead := s.leader()
+	map_view.state = s
+	if actor != null and actor.is_hero:
+		map_view.focus = actor.pos
+	elif s.mode == GameState.EXPLORE and lead != null:
+		map_view.focus = lead.pos
+	map_view.target_id = target_id
+	map_view.ally_id = ally_id
+	map_view.reach = s.reachable(actor) if s.mode == GameState.COMBAT and actor != null and actor.is_hero else {}
+	map_view.queue_redraw()
+	if s.floor_num != _last_floor and s.mode == GameState.EXPLORE and not s.game_over:
+		_last_floor = s.floor_num
+		if Session.save_game("auto"):
+			_note("Nouvel étage : sauvegarde automatique.")
+	header.text = "Étage %d / %d  ·  profondeur %d  ·  %s\nOr : %d   ·   Potions : %d" % [s.floor_num, GameData.FLOORS, s.depth, GameData.DIFFICULTIES[s.difficulty]["name"], s.gold, s.potions]
+	header.tooltip_text = _wrap("Profondeur : niveau de danger de l'étage (monstres, or, objets).\n\n" + GameData.DIFFICULTIES[s.difficulty]["desc"])
+	_refresh_party(s)
+	_refresh_turn(s)
+	_refresh_target(s)
+	_refresh_actions(s)
+	if s.game_over or s.victory:
+		if not s.settled:
+			overlay_summary.text = Session.finish_expedition()
+		overlay_label.text = "VICTOIRE !" if s.victory else "Le groupe a péri..."
+		overlay_label.add_theme_color_override("font_color", Color("#ffd75e") if s.victory else Color("#ff6b6b"))
+		overlay.visible = true
+
+
+func _refresh_party(s: GameState) -> void:
+	for ch in party_box.get_children():
+		ch.queue_free()
+	var actor := s.current_actor()
+	for h in s.heroes():
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 1)
+		party_box.add_child(box)
+		var line := RichTextLabel.new()
+		line.bbcode_enabled = true
+		line.fit_content = true
+		line.scroll_active = false
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var mark := "► " if h == actor else ""
+		var lead_mark := " [color=#ffd75e](chef)[/color]" if s.mode == GameState.EXPLORE and h == s.leader() else ""
+		line.text = "%s[b][color=%s]%s[/color][/b] — %s niv. %d%s" % [
+			mark, h.color, h.name, GameData.CLASSES[h.cls]["name"], h.level, lead_mark]
+		box.add_child(line)
+		var row := HBoxContainer.new()
+		box.add_child(row)
+		var hp_text := Label.new()
+		hp_text.custom_minimum_size = Vector2(175, 0)
+		hp_text.add_theme_font_size_override("font_size", 14)
+		if h.dead:
+			hp_text.text = "MORT"
+			hp_text.add_theme_color_override("font_color", Color("#ff6b6b"))
+		elif h.hp <= 0:
+			hp_text.text = "À TERRE (%d✓ %d✗)" % [h.death_successes, h.death_failures]
+			hp_text.add_theme_color_override("font_color", Color("#ff9a50"))
+		else:
+			hp_text.text = "PV %d / %d · CA %d" % [h.hp, h.max_hp, h.ac()]
+		row.add_child(hp_text)
+		var bar := ProgressBar.new()
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.custom_minimum_size = Vector2(0, 14)
+		bar.show_percentage = false
+		bar.max_value = h.max_hp
+		bar.value = maxi(0, h.hp)
+		var ratio: float = float(h.hp) / h.max_hp
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = Color("#50c050") if ratio > 0.5 else (Color("#e0a030") if ratio > 0.25 else Color("#e04848"))
+		bar.add_theme_stylebox_override("fill", fill)
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0.2, 0.08, 0.08)
+		bar.add_theme_stylebox_override("background", bg)
+		row.add_child(bar)
+		var extras: Array = []
+		if h.level < GameData.MAX_LEVEL:
+			extras.append("PX %d %%" % int(100.0 * (h.xp - GameData.XP_THRESHOLDS[h.level - 1]) / (GameData.XP_THRESHOLDS[h.level] - GameData.XP_THRESHOLDS[h.level - 1])))
+		if h.slots_max > 0:
+			extras.append("Sorts %d/%d" % [h.slots, h.slots_max])
+		if h.cls == "guerrier":
+			extras.append("Second souffle " + ("prêt" if h.second_wind_ready else "utilisé"))
+		if h.uses.has("surge"):
+			extras.append("Fougue %d" % h.uses_left("surge"))
+		if h.uses.has("channel"):
+			extras.append("Renvoi " + ("prêt" if h.uses_left("channel") > 0 else "utilisé"))
+		if h.uses.has("luck"):
+			extras.append("Coup de chance " + ("prêt" if h.uses_left("luck") > 0 else "utilisé"))
+		var w = h.equipment.get("arme")
+		if w != null and int(w.get("bonus", 0)) > 0:
+			extras.append(GameData.item_name(w))
+		if not extras.is_empty():
+			var ex := Label.new()
+			ex.clip_text = true
+			ex.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			ex.tooltip_text = " · ".join(extras)
+			ex.mouse_filter = Control.MOUSE_FILTER_PASS
+			ex.text = "   " + " · ".join(extras)
+			ex.add_theme_font_size_override("font_size", 13)
+			ex.add_theme_color_override("font_color", Color(0.65, 0.65, 0.72))
+			box.add_child(ex)
+
+
+func _yes(b: bool) -> String:
+	return "[color=#8ef08e]disponible[/color]" if b else "[color=#9a9a9a]utilisée[/color]"
+
+
+func _refresh_turn(s: GameState) -> void:
+	var c := s.current_actor()
+	if s.mode == GameState.EXPLORE:
+		var lead_name: String = c.name if c != null else "?"
+		turn_label.text = "[b]Exploration[/b] — %s mène le groupe. Ouvrez les coffres et trouvez l'escalier qui descend." % lead_name
+		return
+	var names: Array = []
+	for i in s.order.size():
+		var o := s.get_creature(s.order[i])
+		if o == null or o.dead:
+			continue
+		var nm := o.name
+		if i == s.turn_index:
+			nm = "[b][u]%s[/u][/b]" % nm
+		names.append("[color=%s]%s[/color]" % [o.color, nm])
+	var t := "[b][color=#ff9a50]Combat — round %d[/color][/b]\nInitiative : %s\n" % [s.round_num, " › ".join(names)]
+	if c != null and c.is_hero:
+		var act := _yes(not c.action_used)
+		if c.attacks_left > 0:
+			act = "[color=#8ef08e]encore %d attaque(s)[/color]" % c.attacks_left
+		t += "Tour de [b]%s[/b] : déplacement %d/%d · action %s · action bonus %s" % [c.name, c.moves_left, c.speed, act, _yes(not c.bonus_used)]
+	elif c != null:
+		t += "[color=#ff9a50]%s agit...[/color]" % c.name
+	turn_label.text = t
+
+
+func _refresh_target(s: GameState) -> void:
+	var lines: Array = []
+	var t := s.get_creature(target_id)
+	var c := s.current_actor()
+	if c != null and not c.is_hero:
+		c = s.leader()   # pendant le tour d'un monstre, distance mesurée depuis le groupe
+	if t != null and c != null:
+		lines.append("[b]Cible[/b] : [color=%s]%s[/color] — PV %d/%d, CA %d, à %d case(s)" % [t.color, t.name, t.hp, t.max_hp, t.ac(), GameData.dist(c.pos, t.pos)])
+	var a := s.get_creature(ally_id)
+	if a != null:
+		lines.append("[b]Allié sélectionné[/b] : %s (soins, potion)" % a.name)
+	if s.dungeon.in_bounds(hover_tile) and s.visible_tiles.has(hover_tile):
+		var h := s.creature_at(hover_tile)
+		if h != null and h.id != target_id:
+			lines.append("[color=#9a9aa8]Survol : %s — PV %d/%d, CA %d[/color]" % [h.name, h.hp, h.max_hp, h.ac()])
+	target_label.text = "\n".join(lines)
+
+
+## Coupe un texte de bulle d'aide en lignes d'environ width caractères (Godot ne les coupe pas).
+static func _wrap(text: String, width: int = 60) -> String:
+	var out: Array = []
+	for para in text.split("\n"):
+		var line := ""
+		for word in para.split(" ", false):
+			if line != "" and line.length() + 1 + word.length() > width:
+				out.append(line)
+				line = word
+			else:
+				line = word if line == "" else line + " " + word
+		out.append(line)
+	return "\n".join(out)
+
+
+## Bouton d'action. tip : ce que fait l'action ; why : pourquoi elle est indisponible (si grisée).
+func _btn(text: String, cb: Callable, enabled: bool = true, tip: String = "", why: String = "") -> void:
+	var b := Button.new()
+	b.text = text
+	var full := tip
+	if not enabled and why != "":
+		full += ("\n\n" if tip != "" else "") + "Indisponible : " + why
+	b.tooltip_text = _wrap(full)
+	# Libellés longs (sorts de haut niveau) : tronqués pour ne pas élargir le panneau.
+	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.focus_mode = Control.FOCUS_NONE
+	b.disabled = not enabled
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 32)
+	b.add_theme_font_size_override("font_size", 14)
+	b.pressed.connect(cb)
+	actions_box.add_child(b)
+
+
+func _refresh_actions(s: GameState) -> void:
+	for ch in actions_box.get_children():
+		actions_box.remove_child(ch)
+		ch.queue_free()
+	_fill_actions(s)
+	# Les actions prennent au plus ACTIONS_MAX_H ; au-delà elles défilent.
+	var h := actions_box.get_combined_minimum_size().y
+	actions_scroll.custom_minimum_size.y = minf(h, ACTIONS_MAX_H)
+	actions_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if h > ACTIONS_MAX_H else ScrollContainer.SCROLL_MODE_DISABLED
+
+
+func _fill_actions(s: GameState) -> void:
+	if s.game_over or s.victory:
+		return
+	var c := s.current_actor()
+	if s.mode == GameState.COMBAT:
+		if c == null or not c.is_hero:
+			return
+		var action_why := "%s a déjà utilisé son action ce tour-ci." % c.name
+		var bonus_why := "%s a déjà utilisé son action bonus ce tour-ci." % c.name
+		var can_attack := not c.action_used or c.attacks_left > 0
+		var n_att := c.num_attacks()
+		_btn("Attaquer la cible [F]", _attack, can_attack,
+			"Attaque la cible sélectionnée avec l'arme adaptée à la distance (contact ou tir).\n%s : %s.\nArmes : %s" % [
+				c.name, "%d attaques par action" % n_att if n_att > 1 else "1 attaque par action", c.attack_summary()],
+			action_why)
+		var spells := _usable_spells(c)
+		if not spells.is_empty():
+			var n_ready := spells.filter(func(id): return _can_cast_now(c, id)).size()
+			_btn("Sorts (%d) [1-9] ▾" % n_ready, _open_spell_menu.bind(c, spells), n_ready > 0,
+				"Ouvre la liste des sorts de %s : %d sort(s) lançable(s) maintenant, %d emplacement(s) restant(s), DD des sorts %d.\nLes touches 1 à 9 et 0 lancent directement un sort." % [
+					c.name, n_ready, c.slots, c.spell_dc()],
+				"plus assez d'emplacements, ou action déjà utilisée ce tour-ci.")
+		if c.cls == "guerrier":
+			_btn("Second souffle [B]", _bonus, c.second_wind_ready and not c.bonus_used,
+				"Action bonus : %s récupère 1d10 + %d PV (PV actuels %d / %d).\nUne fois par repos." % [c.name, c.level, c.hp, c.max_hp],
+				"déjà utilisé depuis le dernier repos." if not c.second_wind_ready else bonus_why)
+			if c.uses.has("surge"):
+				var surge_ok := c.uses_left("surge") > 0 and c.action_used and c.attacks_left == 0
+				_btn("Fougue (%d) [C]" % c.uses_left("surge"), func(): Session.submit({"type": "surge"}), surge_ok,
+					"Une fois l'action utilisée (toutes ses attaques comprises), %s en regagne une nouvelle ce tour-ci : attaquer encore, foncer, boire une potion...\nReste %d utilisation(s) avant le prochain repos." % [c.name, c.uses_left("surge")],
+					"plus d'utilisation avant le prochain repos." if c.uses_left("surge") <= 0 else "utilisez d'abord votre action et toutes vos attaques.")
+		elif c.cls == "roublard":
+			_btn("Ruse : foncer [B]", _bonus, not c.bonus_used,
+				"Action bonus : %s gagne %d cases de déplacement ce tour-ci et garde son action pour attaquer." % [c.name, c.speed],
+				bonus_why)
+		elif c.cls == "clerc" and c.uses.has("channel"):
+			var destroy := GameData.destroy_undead_xp(c.level) > 0
+			_btn("Renvoi des morts-vivants [T]", func(): Session.submit({"type": "turn_undead"}),
+				c.uses_left("channel") > 0 and not c.action_used,
+				"Action : les morts-vivants (squelettes, zombies, goules, nécrophages) à 6 cases ou moins font un jet de sauvegarde de Sagesse contre DD %d. En cas d'échec, ils fuient pendant 3 rounds%s.\nUne fois par repos." % [
+					c.spell_dc(), " ; les plus faibles sont détruits" if destroy else ""],
+				"déjà utilisé depuis le dernier repos." if c.uses_left("channel") <= 0 else action_why)
+		_btn("Foncer [G]", func(): Session.submit({"type": "dash", "bonus": false}), not c.action_used,
+			"Action : %s gagne %d cases de déplacement ce tour-ci (il ne pourra plus attaquer)." % [c.name, c.speed], action_why)
+		_btn("Esquiver [V]", func(): Session.submit({"type": "dodge"}), not c.action_used,
+			"Action : jusqu'au prochain tour de %s, les attaques contre lui ont le désavantage (deux d20, on garde le plus faible)." % c.name, action_why)
+		_btn("Potion (%d) [P]" % s.potions, _potion, s.potions > 0 and not c.action_used,
+			"Action : fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné s'il est au contact, sinon au héros le plus blessé à portée de main (%s compris). Permet de relever un allié à terre." % c.name,
+			"le groupe n'a plus de potion." if s.potions <= 0 else action_why)
+		_btn("Fin du tour [Espace]", func(): Session.submit({"type": "end_turn"}), true,
+			"Termine le tour de %s (déplacement restant : %d case(s)). La créature suivante dans l'ordre d'initiative joue." % [c.name, c.moves_left])
+		return
+	var someone_hurt := s.living_heroes().any(func(x): return x.hp < x.max_hp)
+	_btn("Sac du groupe (%d) [I]" % s.loot.size(), _open_inventory, true,
+		"Butin de l'expédition (%d objet(s)) : équiper un objet trouvé sur un héros, ou ranger un objet porté. Ce qui reste dans le sac rejoint le coffre de la guilde en cas de victoire." % s.loot.size())
+	_btn("Descendre [Entrée]", func(): Session.submit({"type": "descend"}), s.party_on_stairs(),
+		"Le groupe descend à l'étage %d. L'étage %d abrite le seigneur du donjon. Sauvegarde automatique à l'arrivée." % [s.floor_num + 1, GameData.FLOORS],
+		"un héros doit se tenir sur l'escalier.")
+	_btn("Repos long [R]", func(): Session.submit({"type": "rest"}), not s.rested_this_floor,
+		"Tout le groupe récupère ses PV, ses emplacements de sorts et ses capacités (second souffle, fougue, renvoi...).\nUne fois par étage, avec 30 % de risque d'être surpris par des monstres errants.",
+		"le groupe s'est déjà reposé à cet étage.")
+	_btn("Potion (%d) [P]" % s.potions, _potion, s.potions > 0 and someone_hurt,
+		"Fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné (clic sur lui), sinon au héros le plus blessé au contact du chef (chef compris).",
+		"le groupe n'a plus de potion." if s.potions <= 0 else "personne n'est blessé.")
+	if s.living_heroes().size() > 1:
+		_btn("Changer de chef [Tab]", func(): Session.submit({"type": "cycle_leader"}), true,
+			"Le héros suivant prend la tête du groupe : c'est lui que l'on dirige, les autres le suivent en file.")
+	# Sorts utiles hors combat (soins seulement si quelqu'un est blessé, Retour à la vie si un héros est mort).
+	for h in s.living_heroes():
+		var useful := _explore_spells(s, h)
+		if not useful.is_empty():
+			var n_ready := useful.filter(func(id): return _can_cast_now(h, id)).size()
+			var names: Array = useful.map(func(id): return GameData.SPELLS[id]["name"])
+			_btn("Sorts de %s (%d) ▾" % [h.name, n_ready], _open_spell_menu.bind(h, useful), n_ready > 0,
+				"Sorts utiles maintenant (%s). %s a %d emplacement(s) de sort." % [", ".join(names), h.name, h.slots],
+				"plus assez d'emplacements de sort : reposez-vous.")
+		if h.cls == "guerrier" and h.second_wind_ready and h.hp < h.max_hp:
+			_btn("%s : Second souffle" % h.name, func(): Session.submit({"type": "second_wind", "actor": h.id}), true,
+				"%s récupère 1d10 + %d PV (PV actuels %d / %d). Une fois par repos." % [h.name, h.level, h.hp, h.max_hp])
+	_btn("Sauvegarder [F5]", _save, true, "Enregistre la partie dans l'un des 5 emplacements de sauvegarde.")
+	_btn("Charger [F9]", func(): _open_panel("load"), true, "Reprend une partie sauvegardée. Ce qui n'a pas été sauvegardé dans la partie en cours est perdu.")
+	_btn("Pause / menu [Échap]", _open_pause, true, "Met le jeu en pause : reprendre, sauvegarder, charger ou revenir au menu principal.")
+
+
+## Sorts de soutien qui ont un intérêt hors combat en ce moment.
+func _explore_spells(s: GameState, h: Creature) -> Array:
+	var out: Array = []
+	var hurt := s.living_heroes().any(func(x): return x.hp < x.max_hp)
+	var dead := s.heroes().any(func(x): return x.dead)
+	for sp_id in h.spells():
+		var kind: String = GameData.SPELLS[sp_id]["kind"]
+		if (kind == "heal" or kind == "heal_all") and hurt:
+			out.append(sp_id)
+		elif kind == "revive" and dead:
+			out.append(sp_id)
+	return out
+
+
+## Le sort peut-il être lancé maintenant (emplacements, une fois par repos, action disponible) ?
+func _can_cast_now(c: Creature, sp_id: String) -> bool:
+	var sp: Dictionary = GameData.SPELLS[sp_id]
+	if c.slots < c.spell_cost(sp_id):
+		return false
+	if GameData.is_arcanum(sp_id) and c.uses_left(sp_id) <= 0:
+		return false
+	if Session.state.mode == GameState.COMBAT:
+		return not c.bonus_used if sp.get("bonus", false) else not c.action_used
+	return true
+
+
+## Menu déroulant des sorts d'un héros, sous le bouton cliqué.
+func _open_spell_menu(c: Creature, spells: Array) -> void:
+	_spell_menu.clear()
+	_spell_menu_ids = spells.duplicate()
+	_spell_menu_caster = c
+	var combat := Session.state.mode == GameState.COMBAT
+	for i in spells.size():
+		var sp: Dictionary = GameData.SPELLS[spells[i]]
+		var label: String = sp["name"]
+		var cost := c.spell_cost(spells[i])
+		var details: Array = []
+		details.append("tour de magie" if cost == 0 else "%d emplacement%s" % [cost, "s" if cost > 1 else ""])
+		if sp.get("bonus", false):
+			details.append("action bonus")
+		if GameData.is_arcanum(spells[i]):
+			details.append("une fois par repos")
+		label += "  ·  " + ", ".join(details)
+		if combat and i < 10:
+			label = "[%d]  %s" % [(i + 1) % 10, label]
+		_spell_menu.add_item(label, i)
+		_spell_menu.set_item_tooltip(i, _wrap(sp["desc"]))
+		_spell_menu.set_item_disabled(i, not _can_cast_now(c, spells[i]))
+	_spell_menu.reset_size()
+	# Ouvert à gauche du pointeur (le panneau est à droite), sans sortir de l'écran.
+	var vp := get_viewport_rect().size
+	var pos := get_viewport().get_mouse_position()
+	var x := clampi(int(pos.x) - _spell_menu.size.x, 0, maxi(0, int(vp.x) - _spell_menu.size.x))
+	var y := clampi(int(pos.y), 0, maxi(0, int(vp.y) - _spell_menu.size.y))
+	_spell_menu.popup(Rect2i(x, y, 0, 0))
+
+
+func _on_spell_menu(id: int) -> void:
+	if _spell_menu_caster != null and id >= 0 and id < _spell_menu_ids.size():
+		_cast_id(_spell_menu_ids[id], _spell_menu_caster)

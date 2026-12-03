@@ -1,0 +1,440 @@
+extends Control
+## Gestion de la guilde : héros (fiche, équipement), coffre commun et marchand.
+
+signal back_requested
+signal recruit_requested
+
+var hero_list: ItemList
+var sheet_mini: TextureRect
+var sheet_text: RichTextLabel
+var slots_box: VBoxContainer
+var dismiss_btn: Button
+var stash_list: ItemList
+var stash_info: RichTextLabel
+var equip_btn: Button
+var sell_btn: Button
+var shop_list: ItemList
+var shop_info: RichTextLabel
+var buy_btn: Button
+var gold_label: Label
+var message: Label
+var confirm: ConfirmationDialog
+
+var selected_uid := -1
+var _hero_uids: Array = []
+var _shop_ids: Array = []
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 24)
+	add_child(margin)
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 12)
+	margin.add_child(root)
+
+	# barre du haut
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 20)
+	root.add_child(top)
+	top.add_child(UiAssets.title("La guilde des aventuriers", 30))
+	gold_label = Label.new()
+	gold_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gold_label.add_theme_font_size_override("font_size", 20)
+	gold_label.add_theme_color_override("font_color", Color("#ffd75e"))
+	top.add_child(gold_label)
+	var back := Button.new()
+	back.text = "Retour au menu"
+	back.pressed.connect(func(): back_requested.emit())
+	top.add_child(back)
+
+	var cols := HBoxContainer.new()
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 16)
+	root.add_child(cols)
+
+	# --- colonne 1 : liste des héros
+	var c1 := _column(cols, 300)
+	c1.add_child(UiAssets.title("Héros", 22))
+	hero_list = ItemList.new()
+	hero_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hero_list.fixed_icon_size = Vector2i(44, 44)
+	hero_list.max_text_lines = 2
+	hero_list.auto_height = true
+	hero_list.item_selected.connect(_on_hero_selected)
+	c1.add_child(hero_list)
+	var recruit := Button.new()
+	recruit.text = "Recruter un héros"
+	recruit.pressed.connect(func(): recruit_requested.emit())
+	c1.add_child(recruit)
+	dismiss_btn = Button.new()
+	dismiss_btn.text = "Renvoyer ce héros"
+	dismiss_btn.pressed.connect(_on_dismiss)
+	c1.add_child(dismiss_btn)
+
+	# --- colonne 2 : fiche du héros et équipement
+	var c2 := _column(cols, 0)
+	c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 16)
+	c2.add_child(head)
+	sheet_mini = TextureRect.new()
+	sheet_mini.custom_minimum_size = Vector2(200, 200)
+	sheet_mini.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sheet_mini.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	head.add_child(sheet_mini)
+	sheet_text = RichTextLabel.new()
+	sheet_text.bbcode_enabled = true
+	sheet_text.fit_content = true
+	sheet_text.scroll_active = false
+	sheet_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(sheet_text)
+	c2.add_child(UiAssets.title("Équipement", 20))
+	slots_box = VBoxContainer.new()
+	slots_box.add_theme_constant_override("separation", 6)
+	c2.add_child(slots_box)
+
+	# --- colonne 3 : coffre et marchand
+	var c3 := _column(cols, 470)
+	var tabs := TabContainer.new()
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	c3.add_child(tabs)
+	var stash_tab := VBoxContainer.new()
+	stash_tab.name = "Coffre de la guilde"
+	stash_tab.add_theme_constant_override("separation", 8)
+	tabs.add_child(stash_tab)
+	stash_list = ItemList.new()
+	stash_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stash_list.fixed_icon_size = Vector2i(40, 40)
+	stash_list.item_selected.connect(func(_i): _refresh_buttons())
+	stash_tab.add_child(stash_list)
+	stash_info = _info_label(stash_tab)
+	var srow := HBoxContainer.new()
+	stash_tab.add_child(srow)
+	equip_btn = Button.new()
+	equip_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	equip_btn.pressed.connect(_on_equip)
+	srow.add_child(equip_btn)
+	sell_btn = Button.new()
+	sell_btn.pressed.connect(_on_sell)
+	srow.add_child(sell_btn)
+	var shop_tab := VBoxContainer.new()
+	shop_tab.name = "Marchand"
+	shop_tab.add_theme_constant_override("separation", 8)
+	tabs.add_child(shop_tab)
+	shop_list = ItemList.new()
+	shop_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	shop_list.fixed_icon_size = Vector2i(40, 40)
+	shop_list.item_selected.connect(func(_i): _refresh_buttons())
+	shop_tab.add_child(shop_list)
+	shop_info = _info_label(shop_tab)
+	buy_btn = Button.new()
+	buy_btn.pressed.connect(_on_buy)
+	shop_tab.add_child(buy_btn)
+
+	message = Label.new()
+	message.add_theme_color_override("font_color", Color("#8fd3ff"))
+	root.add_child(message)
+	confirm = ConfirmationDialog.new()
+	confirm.ok_button_text = "Oui"
+	confirm.cancel_button_text = "Annuler"
+	confirm.confirmed.connect(_do_dismiss)
+	add_child(confirm)
+
+	_build_shop()
+	var living := Session.guild.living()
+	if not living.is_empty():
+		selected_uid = living[0].uid
+	elif not Session.guild.heroes.is_empty():
+		selected_uid = Session.guild.heroes[0].uid
+	refresh()
+
+
+func _column(parent: Control, width: int) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiAssets.panel_box())
+	if width > 0:
+		panel.custom_minimum_size = Vector2(width, 0)
+	parent.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	panel.add_child(v)
+	if width == 0:
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return v
+
+
+func _info_label(parent: Control) -> RichTextLabel:
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.scroll_active = false
+	r.custom_minimum_size = Vector2(0, 44)
+	parent.add_child(r)
+	return r
+
+
+func _hero() -> Creature:
+	return Session.guild.hero(selected_uid)
+
+
+func _say(text: String, ok: bool = true) -> void:
+	message.add_theme_color_override("font_color", Color("#8fd3ff") if ok else Color("#ff8080"))
+	message.text = text
+
+
+func _save() -> void:
+	Session.save_guild()
+
+
+# ---------------------------------------------------------------- affichage
+
+func refresh() -> void:
+	var g: Guild = Session.guild
+	gold_label.text = "Or : %d po   ·   Potions de soins : %d" % [g.gold, g.potions]
+	hero_list.clear()
+	_hero_uids.clear()
+	for h in g.heroes:
+		var txt := "%s — %s niv. %d%s" % [h.name, h.class_label(), h.level, " (mort)" if h.dead else ""]
+		var idx := hero_list.add_item(txt, UiAssets.hero_mini(h.cls))
+		if h.dead:
+			hero_list.set_item_custom_fg_color(idx, Color(0.55, 0.45, 0.45))
+		_hero_uids.append(h.uid)
+		if h.uid == selected_uid:
+			hero_list.select(idx)
+	_refresh_sheet()
+	_refresh_stash()
+	_refresh_buttons()
+
+
+## Prochaine capacité ou prochain sort à débloquer.
+func _next_unlock(h: Creature) -> String:
+	if h.level >= GameData.MAX_LEVEL:
+		return ""
+	var feats: Dictionary = GameData.CLASSES[h.cls]["features"]
+	for lv in range(h.level + 1, GameData.MAX_LEVEL + 1):
+		var parts: Array = []
+		if feats.has(lv):
+			parts.append(str(feats[lv]).get_slice(" :", 0))
+		for sp_id in GameData.CLASSES[h.cls]["spells"]:
+			if int(GameData.SPELLS[sp_id].get("learn", 1)) == lv:
+				parts.append(GameData.SPELLS[sp_id]["name"])
+		if not parts.is_empty():
+			return "niveau %d — %s" % [lv, ", ".join(parts)]
+	return ""
+
+
+func _refresh_sheet() -> void:
+	for ch in slots_box.get_children():
+		ch.queue_free()
+	var h := _hero()
+	if h == null:
+		sheet_mini.texture = null
+		sheet_text.text = "[i]Aucun héros dans la guilde. Recrutez-en un ![/i]"
+		dismiss_btn.disabled = true
+		return
+	dismiss_btn.disabled = false
+	sheet_mini.texture = UiAssets.hero_mini(h.cls)
+	sheet_mini.modulate = Color(0.45, 0.45, 0.45) if h.dead else Color.WHITE
+	var next_xp: int = GameData.XP_THRESHOLDS[h.level] if h.level < GameData.MAX_LEVEL else h.xp
+	var t := "[font_size=26][b][color=%s]%s[/color][/b][/font_size]%s\n" % [h.color, h.name, "  [color=#ff6b6b](mort)[/color]" if h.dead else ""]
+	t += "%s, niveau %d — PX %d / %d\n" % [h.class_label(), h.level, h.xp, next_xp]
+	t += "[b]PV[/b] %d   [b]CA[/b] %d   [b]Vitesse[/b] %d cases\n" % [h.max_hp, h.ac(), h.speed]
+	var ab_parts: Array = []
+	for ab in GameData.ABILITIES:
+		ab_parts.append("[b]%s[/b] %d (%s)" % [GameData.ABILITY_SHORT[ab], h.abilities[ab], GameData.signed(h.mod(ab))])
+	t += "  ".join(ab_parts) + "\n"
+	t += "[b]Attaques[/b] : %s" % h.attack_summary()
+	if not h.spells().is_empty():
+		var names: Array = []
+		for sp in h.spells():
+			names.append(GameData.SPELLS[sp]["name"])
+		t += "\n[b]Sorts[/b] (%d emplacements, DD %d) : %s" % [h.slots_max, h.spell_dc(), ", ".join(names)]
+	var feats: Array = []
+	for f in GameData.features_for(h.cls, h.level):
+		feats.append(str(f).get_slice(" :", 0))
+	t += "\n[b]Capacités[/b] : %s" % ", ".join(feats)
+	var nxt := _next_unlock(h)
+	if nxt != "":
+		t += "\n[color=#9a9aa8]Prochain palier : %s[/color]" % nxt
+	sheet_text.text = t
+	for slot in GameData.EQUIP_SLOTS:
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel", UiAssets.panel_box(Color(0.16, 0.16, 0.2)))
+		slots_box.add_child(row)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 12)
+		row.add_child(hb)
+		var it = h.equipment.get(slot)
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(52, 52)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture = UiAssets.item_icon(it["id"]) if it != null else null
+		hb.add_child(icon)
+		var lab := RichTextLabel.new()
+		lab.bbcode_enabled = true
+		lab.fit_content = true
+		lab.scroll_active = false
+		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if it != null:
+			lab.text = "[color=#9a9aa8]%s[/color]\n[b]%s[/b] — %s" % [GameData.SLOT_NAMES[slot], GameData.item_name(it), GameData.item_stats(it)]
+		else:
+			var empty := "vide"
+			if slot == "armure" and h.cls == "magicien":
+				empty = "vide (Armure du mage : CA 13 + DEX)"
+			lab.text = "[color=#9a9aa8]%s[/color]\n[color=#6a6a78]— %s —[/color]" % [GameData.SLOT_NAMES[slot], empty]
+		hb.add_child(lab)
+		var rm := Button.new()
+		rm.text = "Retirer"
+		rm.disabled = it == null
+		rm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		rm.pressed.connect(_on_unequip.bind(slot))
+		hb.add_child(rm)
+
+
+func _refresh_stash() -> void:
+	stash_list.clear()
+	var h := _hero()
+	for it in Session.guild.stash:
+		var usable := h != null and GameData.can_use(h.cls, it["id"])
+		var idx := stash_list.add_item("%s — %s" % [GameData.item_name(it), GameData.item_stats(it)], UiAssets.item_icon(it["id"]))
+		if not usable:
+			stash_list.set_item_custom_fg_color(idx, Color(0.55, 0.55, 0.6))
+	if Session.guild.stash.is_empty():
+		stash_info.text = "[color=#9a9aa8]Le coffre est vide. Le butin de vos expéditions victorieuses arrive ici.[/color]"
+
+
+func _build_shop() -> void:
+	shop_list.clear()
+	_shop_ids.clear()
+	shop_list.add_item("Potion de soins (2d4+2 PV) — %d po" % GameData.POTION_PRICE, UiAssets.item_icon("potion"))
+	_shop_ids.append("potion")
+	for id in GameData.ITEMS:
+		var d: Dictionary = GameData.ITEMS[id]
+		if not d.get("shop", true):
+			continue
+		var it := {"id": id, "bonus": 0}
+		shop_list.add_item("%s — %s — %d po" % [d["name"], GameData.item_stats(it), d["price"]], UiAssets.item_icon(id))
+		_shop_ids.append(id)
+
+
+func _refresh_buttons() -> void:
+	var h := _hero()
+	var sel := stash_list.get_selected_items()
+	var has_sel := not sel.is_empty()
+	equip_btn.text = "Équiper sur %s" % h.name if h != null else "Équiper"
+	equip_btn.disabled = not has_sel or h == null or h.dead
+	sell_btn.disabled = not has_sel
+	sell_btn.text = "Vendre"
+	if has_sel:
+		var it: Dictionary = Session.guild.stash[sel[0]]
+		sell_btn.text = "Vendre (%d po)" % (GameData.item_value(it) / 2)
+		if h != null:
+			var ok := GameData.can_use(h.cls, it["id"])
+			stash_info.text = ("[color=#8ef08e]%s peut l'utiliser.[/color]" % h.name) if ok else ("[color=#ff8080]Un %s ne sait pas utiliser cet objet.[/color]" % GameData.CLASSES[h.cls]["name"].to_lower())
+			equip_btn.disabled = equip_btn.disabled or not ok
+	elif not Session.guild.stash.is_empty():
+		stash_info.text = "[color=#9a9aa8]Sélectionnez un objet. En gris : inutilisable par le héros choisi.[/color]"
+	var ssel := shop_list.get_selected_items()
+	buy_btn.disabled = ssel.is_empty()
+	buy_btn.text = "Acheter"
+	if not ssel.is_empty():
+		var id: String = _shop_ids[ssel[0]]
+		var price: int = GameData.POTION_PRICE if id == "potion" else int(GameData.ITEMS[id]["price"])
+		buy_btn.text = "Acheter (%d po)" % price
+		buy_btn.disabled = Session.guild.gold < price
+		if id == "potion":
+			shop_info.text = "Les potions de la guilde partent toutes avec le groupe en expédition."
+		elif h != null:
+			var ok := GameData.can_use(h.cls, id)
+			shop_info.text = ("[color=#8ef08e]%s saurait l'utiliser.[/color]" % h.name) if ok else ("[color=#ff8080]Un %s ne sait pas utiliser cet objet.[/color]" % GameData.CLASSES[h.cls]["name"].to_lower())
+	else:
+		shop_info.text = "[color=#9a9aa8]Prix du SRD. Le marchand rachète vos objets à moitié prix.[/color]"
+
+
+# ---------------------------------------------------------------- actions
+
+func _on_hero_selected(idx: int) -> void:
+	selected_uid = _hero_uids[idx]
+	_refresh_sheet()
+	_refresh_stash()
+	_refresh_buttons()
+
+
+func _on_unequip(slot: String) -> void:
+	var h := _hero()
+	if h == null:
+		return
+	Session.guild.unequip(h.uid, slot)
+	_save()
+	Sons.play("equiper")
+	_say("%s range son équipement dans le coffre." % h.name)
+	refresh()
+
+
+func _on_equip() -> void:
+	var sel := stash_list.get_selected_items()
+	var h := _hero()
+	if sel.is_empty() or h == null:
+		return
+	var item_label := GameData.item_name(Session.guild.stash[sel[0]])
+	var err := Session.guild.equip(h.uid, sel[0])
+	if err != "":
+		_say(err, false)
+		return
+	_save()
+	Sons.play("equiper")
+	_say("%s s'équipe : %s." % [h.name, item_label])
+	refresh()
+
+
+func _on_sell() -> void:
+	var sel := stash_list.get_selected_items()
+	if sel.is_empty():
+		return
+	var item_label := GameData.item_name(Session.guild.stash[sel[0]])
+	var value := Session.guild.sell(sel[0])
+	_save()
+	Sons.play("pieces")
+	_say("Vendu : %s pour %d po." % [item_label, value])
+	refresh()
+
+
+func _on_buy() -> void:
+	var ssel := shop_list.get_selected_items()
+	if ssel.is_empty():
+		return
+	var id: String = _shop_ids[ssel[0]]
+	var err := Session.guild.buy(id)
+	if err != "":
+		_say(err, false)
+		return
+	_save()
+	Sons.play("pieces")
+	_say("Acheté : %s." % ("Potion de soins" if id == "potion" else GameData.ITEMS[id]["name"]))
+	refresh()
+
+
+func _on_dismiss() -> void:
+	var h := _hero()
+	if h == null:
+		return
+	confirm.dialog_text = "Renvoyer définitivement %s ? Son équipement sera rangé dans le coffre." % h.name if not h.dead \
+		else "Retirer %s de la liste des héros ? Son équipement sera rangé dans le coffre." % h.name
+	confirm.popup_centered()
+
+
+func _do_dismiss() -> void:
+	var h := _hero()
+	if h == null:
+		return
+	Session.guild.dismiss(h.uid)
+	_save()
+	_say("%s a quitté la guilde." % h.name)
+	selected_uid = Session.guild.heroes[0].uid if not Session.guild.heroes.is_empty() else -1
+	refresh()

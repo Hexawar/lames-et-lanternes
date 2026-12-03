@@ -1,0 +1,178 @@
+extends Control
+## Choix du groupe (1 à 4 héros vivants de la guilde) avant une expédition.
+
+signal start_requested(uids: Array, difficulty: String)
+signal recruit_requested
+signal back_requested
+
+const MAX_PARTY := 4
+const GameScreen := preload("res://scripts/ui/game_screen.gd")
+
+var _checks: Dictionary = {}    # uid -> CheckBox
+var start_btn: Button
+var info: Label
+var difficulty: String = "normal"
+var _diff_btns: Dictionary = {}   # clé -> Button
+var _depth_label: Label
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(760, 0)
+	panel.add_theme_stylebox_override("panel", UiAssets.panel_box())
+	center.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	panel.add_child(v)
+	v.add_child(UiAssets.title("Nouvelle expédition", 30))
+	info = Label.new()
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_theme_color_override("font_color", Color(0.72, 0.72, 0.78))
+	v.add_child(info)
+
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 430)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	scroll.add_child(list)
+	var living := Session.guild.living()
+	for h in living:
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel", UiAssets.panel_box(Color(0.16, 0.16, 0.2)))
+		list.add_child(row)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 12)
+		row.add_child(hb)
+		var cb := CheckBox.new()
+		cb.toggled.connect(func(_on): _update())
+		hb.add_child(cb)
+		_checks[h.uid] = cb
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(56, 56)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture = UiAssets.hero_mini(h.cls)
+		hb.add_child(icon)
+		var lab := RichTextLabel.new()
+		lab.bbcode_enabled = true
+		lab.fit_content = true
+		lab.scroll_active = false
+		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lab.text = "[b][color=%s]%s[/color][/b] — %s niveau %d\n[color=#9a9aa8]PV %d · CA %d · %s[/color]" % [
+			h.color, h.name, h.class_label(), h.level, h.max_hp, h.ac(), h.attack_summary()]
+		hb.add_child(lab)
+	if living.is_empty():
+		var none := Label.new()
+		none.text = "Aucun héros disponible : recrutez-en au moins un."
+		list.add_child(none)
+	# par défaut, les 4 premiers sont cochés
+	var n := 0
+	for uid in _checks:
+		if n < MAX_PARTY:
+			_checks[uid].button_pressed = true
+			n += 1
+
+	# difficulté
+	var drow := HBoxContainer.new()
+	drow.add_theme_constant_override("separation", 8)
+	v.add_child(drow)
+	var dl := Label.new()
+	dl.text = "Difficulté :"
+	drow.add_child(dl)
+	var group := ButtonGroup.new()
+	difficulty = Session.last_difficulty
+	for key in GameData.DIFFICULTY_ORDER:
+		var d: Dictionary = GameData.DIFFICULTIES[key]
+		var b := Button.new()
+		b.text = d["name"]
+		b.toggle_mode = true
+		b.button_group = group
+		b.custom_minimum_size = Vector2(110, 38)
+		b.button_pressed = key == difficulty
+		# difficulté choisie : fond plus clair, cadre et texte dorés
+		var sel := UiAssets.panel_box(Color(0.24, 0.21, 0.12))
+		sel.set_content_margin_all(6)
+		sel.border_color = Color("#ffd75e")
+		sel.set_border_width_all(2)
+		b.add_theme_stylebox_override("pressed", sel)
+		b.add_theme_stylebox_override("hover_pressed", sel)
+		b.add_theme_color_override("font_pressed_color", Color("#ffd75e"))
+		b.add_theme_color_override("font_hover_pressed_color", Color("#ffd75e"))
+		b.tooltip_text = GameScreen._wrap(d["desc"])
+		b.pressed.connect(func():
+			difficulty = key
+			_update())
+		drow.add_child(b)
+		_diff_btns[key] = b
+	_depth_label = Label.new()
+	_depth_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_depth_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_depth_label.add_theme_color_override("font_color", Color("#ffd75e"))
+	drow.add_child(_depth_label)
+
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	v.add_child(buttons)
+	var back := Button.new()
+	back.text = "Retour"
+	back.pressed.connect(func(): back_requested.emit())
+	buttons.add_child(back)
+	var rec := Button.new()
+	rec.text = "Recruter un héros"
+	rec.pressed.connect(func(): recruit_requested.emit())
+	buttons.add_child(rec)
+	start_btn = Button.new()
+	start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	start_btn.custom_minimum_size = Vector2(0, 48)
+	start_btn.add_theme_font_size_override("font_size", 20)
+	start_btn.pressed.connect(_start)
+	buttons.add_child(start_btn)
+	_update()
+
+
+func selected() -> Array:
+	var out: Array = []
+	for uid in _checks:
+		if _checks[uid].button_pressed:
+			out.append(uid)
+	return out
+
+
+func _update() -> void:
+	if start_btn == null:
+		return   # appelé pendant la construction de l'écran
+	var sel := selected()
+	for uid in _checks:
+		var cb: CheckBox = _checks[uid]
+		cb.disabled = not cb.button_pressed and sel.size() >= MAX_PARTY
+	start_btn.disabled = sel.is_empty()
+	start_btn.text = "Partir à l'aventure ! (%d héros)" % sel.size()
+	_depth_label.text = "Profondeur au 1er étage : %d" % start_depth(sel) if not sel.is_empty() else ""
+	_depth_label.tooltip_text = "Profondeur du donjon au premier étage avec ce groupe et cette difficulté : elle fixe les monstres rencontrés, l'or et le niveau des objets trouvés."
+	info.text = "Choisissez de 1 à 4 héros. Le donjon s'adapte à leur niveau selon la difficulté. Les %d potion(s) de la guilde partent avec le groupe. Butin et or ne sont rapportés qu'en cas de victoire ; un groupe vaincu est perdu." % Session.guild.potions
+
+
+func _start() -> void:
+	var sel := selected()
+	if not sel.is_empty():
+		Session.last_difficulty = difficulty
+		start_requested.emit(sel, difficulty)
+
+
+## Profondeur du premier étage pour ce groupe (même règle que GameState.build_floor).
+func start_depth(uids: Array) -> int:
+	var st := GameState.new()
+	st.difficulty = difficulty
+	var party: Array = []
+	for uid in uids:
+		party.append(Session.guild.hero(uid))
+	return clampi(maxi(1, st.party_level(party)), 1, GameData.MAX_DEPTH)

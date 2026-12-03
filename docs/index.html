@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lames &amp; Lanternes — jeu de rôle en donjon</title>
+<meta name="description" content="Lames & Lanternes : jeu de rôle en donjon au tour par tour, inspiré des règles du SRD 5.1. Gratuit et libre (GPL v3), pour Windows.">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+  :root {
+    --fond: #0f1114;
+    --panneau: #181a20;
+    --bord: #2a2d36;
+    --texte: #e6e6ec;
+    --doux: #a3a3b0;
+    --or: #ffd75e;
+    --or-sombre: #c9a227;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif;
+    background: var(--fond);
+    color: var(--texte);
+    line-height: 1.6;
+  }
+  a { color: var(--or); }
+  .page { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+
+  header.hero {
+    text-align: center;
+    padding: 48px 0 32px;
+    background: radial-gradient(ellipse at top, #2a2412 0%, var(--fond) 65%);
+  }
+  header.hero img.logo { width: 200px; height: auto; }
+  h1 {
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+    color: var(--or);
+    margin: 8px 0 4px;
+    letter-spacing: 0.5px;
+  }
+  .accroche { font-size: 1.2rem; color: var(--doux); margin: 0 0 28px; }
+
+  .bouton {
+    display: inline-block;
+    background: var(--or);
+    color: #1b1608;
+    font-weight: 700;
+    font-size: 1.15rem;
+    padding: 14px 30px;
+    border-radius: 8px;
+    text-decoration: none;
+    box-shadow: 0 4px 18px rgba(255, 215, 94, 0.25);
+  }
+  .bouton:hover { background: #ffe38a; }
+  .bouton.secondaire {
+    background: transparent;
+    color: var(--or);
+    border: 2px solid var(--or-sombre);
+    box-shadow: none;
+    margin-left: 10px;
+  }
+  .bouton.secondaire:hover { background: rgba(255, 215, 94, 0.08); }
+  .petit { font-size: 0.9rem; color: var(--doux); margin-top: 14px; }
+
+  section { padding: 36px 0; border-top: 1px solid var(--bord); }
+  h2 { color: var(--or); font-size: 1.6rem; margin: 0 0 18px; }
+
+  img.capture {
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--bord);
+    display: block;
+  }
+  figure { margin: 0; }
+  figcaption { color: var(--doux); font-size: 0.9rem; margin-top: 6px; text-align: center; }
+
+  .grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 16px;
+  }
+  .carte {
+    background: var(--panneau);
+    border: 1px solid var(--bord);
+    border-radius: 8px;
+    padding: 16px 18px;
+  }
+  .carte h3 { margin: 0 0 6px; color: var(--or); font-size: 1.05rem; }
+  .carte p { margin: 0; color: var(--doux); font-size: 0.95rem; }
+
+  .duo {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    align-items: start;
+    margin-top: 16px;
+  }
+  @media (max-width: 720px) {
+    .duo { grid-template-columns: 1fr; }
+    .bouton.secondaire { margin: 12px 0 0; }
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--bord); text-align: left; }
+  th { color: var(--or); font-weight: 600; }
+  td:first-child { color: var(--doux); }
+
+  ol li, ul li { margin-bottom: 6px; }
+  .note {
+    background: var(--panneau);
+    border-left: 3px solid var(--or-sombre);
+    padding: 12px 16px;
+    border-radius: 4px;
+    color: var(--doux);
+  }
+  footer { padding: 28px 0 40px; color: var(--doux); font-size: 0.85rem; border-top: 1px solid var(--bord); }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="page">
+    <img class="logo" src="logo.png" alt="Logo de Lames & Lanternes : L&L sous une lanterne et deux lames croisées">
+    <h1>Lames &amp; Lanternes</h1>
+    <p class="accroche">Un jeu de rôle en donjon, au tour par tour, inspiré des règles du SRD 5.1.</p>
+    <a class="bouton" href="https://github.com/Hexawar/lames-et-lanternes/releases/latest">Télécharger pour Windows</a>
+    <a class="bouton secondaire" href="https://github.com/Hexawar/lames-et-lanternes">Code source</a>
+    <p class="petit">Gratuit et libre (GPL v3) · Windows 10/11, 64 bits · aucune installation : on décompresse et on joue</p>
+  </div>
+</header>
+
+<main class="page">
+
+  <section>
+    <img class="capture" src="capture_jeu.png" alt="Combat dans un couloir du donjon : quatre héros sur socle bleu face à des monstres sur socle rouge, avec le journal des jets de dés à droite">
+  </section>
+
+  <section>
+    <h2>Le principe</h2>
+    <ol>
+      <li><strong>Recrutez vos héros</strong> à la guilde : race, classe, caractéristiques tirées aux dés. Ils sont permanents et gardent leur expérience et leur équipement d'une expédition à l'autre.</li>
+      <li><strong>Partez en expédition</strong> avec 1 à 4 d'entre eux, dans un donjon de 5 étages généré aléatoirement qui s'adapte au niveau du groupe.</li>
+      <li><strong>Explorez et combattez</strong> au tour par tour sur une grille : initiative, déplacement, action et action bonus, comme à la table.</li>
+      <li><strong>Battez le seigneur du donjon</strong> au 5e étage et rentrez avec l'or et le butin. En cas de défaite, tout le groupe est perdu.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Ce qui vous attend</h2>
+    <div class="grille">
+      <div class="carte">
+        <h3>4 classes, 4 races</h3>
+        <p>Guerrier, roublard, magicien et clerc ; humain, elfe, nain et halfelin. Chaque classe a ses capacités et ses sorts, de Trait de feu à Nuée de météores.</p>
+      </div>
+      <div class="carte">
+        <h3>Jusqu'au niveau 20</h3>
+        <p>La table de progression du SRD : attaques supplémentaires, attaque sournoise, sorts de haut niveau, Retour à la vie…</p>
+      </div>
+      <div class="carte">
+        <h3>Des règles fidèles</h3>
+        <p>d20 contre la CA, critiques, avantage et désavantage, jets de sauvegarde, jets contre la mort, tactique de meute, régénération du troll.</p>
+      </div>
+      <div class="carte">
+        <h3>Guilde et marchand</h3>
+        <p>Jusqu'à 12 héros, un coffre commun, des armes et armures enchantées jusqu'à +3, un marchand aux prix du SRD.</p>
+      </div>
+      <div class="carte">
+        <h3>Trois difficultés</h3>
+        <p>Facile, normal ou difficile : la taille des rencontres change, et les récompenses suivent.</p>
+      </div>
+      <div class="carte">
+        <h3>Ambiance sonore</h3>
+        <p>Musiques d'exploration et de combat, bruitages pour les coups, les sorts et les coffres. Volume réglable.</p>
+      </div>
+    </div>
+
+    <div class="duo">
+      <figure>
+        <img class="capture" src="capture_guilde.png" alt="La guilde : fiche d'un guerrier nain de niveau 7, son équipement et le coffre de la guilde">
+        <figcaption>La guilde : fiches des héros, équipement et coffre commun.</figcaption>
+      </figure>
+      <figure>
+        <img class="capture" src="capture_groupe.png" alt="Préparation d'une expédition : choix des héros et de la difficulté">
+        <figcaption>Choix du groupe et de la difficulté.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Les difficultés</h2>
+    <table>
+      <thead>
+        <tr><th></th><th>Facile</th><th>Normal</th><th>Difficile</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Le donjon s'aligne sur</td><td>le héros le plus faible</td><td>le niveau moyen</td><td>le héros le plus fort</td></tr>
+        <tr><td>Taille des rencontres</td><td>× 0,75</td><td>× 1</td><td>× 1,3</td></tr>
+        <tr><td>Or et expérience</td><td>× 0,75</td><td>× 1</td><td>× 1,5 (or), × 1,25 (PX)</td></tr>
+        <tr><td>Coffres avec un objet magique</td><td>15 %</td><td>25 %</td><td>40 %</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Installer et jouer</h2>
+    <ol>
+      <li>Téléchargez le fichier <code>.zip</code> de la <a href="https://github.com/Hexawar/lames-et-lanternes/releases/latest">dernière version</a>.</li>
+      <li>Décompressez-le où vous voulez, puis lancez <code>LamesEtLanternes.exe</code>.</li>
+    </ol>
+    <p class="note">Le jeu n'est pas signé : au premier lancement, Windows SmartScreen peut afficher « Windows a protégé votre ordinateur ». Cliquez sur <strong>Informations complémentaires</strong> puis <strong>Exécuter quand même</strong>. Le code source complet est consultable sur GitHub.</p>
+    <p>Commandes principales : flèches ou ZQSD pour se déplacer, clic pour cibler, <strong>F</strong> pour attaquer, <strong>1 à 9</strong> pour les sorts, <strong>Espace</strong> pour finir le tour, <strong>F1</strong> pour l'aide complète.</p>
+  </section>
+
+  <section>
+    <h2>Un projet libre</h2>
+    <p>Lames &amp; Lanternes est développé avec le moteur <a href="https://godotengine.org/">Godot</a>. Le code est publié sous licence <strong>GPL v3</strong> : vous pouvez le lire, le modifier et le redistribuer. Les suggestions et corrections sont bienvenues sous forme d'<a href="https://github.com/Hexawar/lames-et-lanternes/issues">issues</a> ou de pull requests, relues avant d'être intégrées.</p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="page">
+    Règles inspirées du System Reference Document 5.1 (Wizards of the Coast, licence CC-BY-4.0). Ce jeu n'est ni affilié à Wizards of the Coast ni approuvé par elle.<br>
+    Images générées avec FLUX.1 [schnell] (Apache 2.0) ; sons et musiques générés avec Stable Audio Open (Powered by Stability AI) et ACE-Step (Apache 2.0).<br>
+    © Hexawar — code sous licence GPL v3.
+  </div>
+</footer>
+
+</body>
+</html>
