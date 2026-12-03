@@ -14,6 +14,7 @@ const PartyScreen := preload("res://scripts/ui/party_screen.gd")
 const GuildScreen := preload("res://scripts/ui/guild_screen.gd")
 const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
 const Updater := preload("res://scripts/ui/updater.gd")
+const News := preload("res://scripts/ui/news.gd")
 
 var _screen: Control = null
 var _args: PackedStringArray
@@ -37,26 +38,47 @@ func _ready() -> void:
 			_take_screenshot(a.substr(13))
 
 
-## Jeu exporté pour Windows : nettoie une mise à jour précédente, puis cherche la suivante.
+## Jeu exporté pour Windows : nettoie une mise à jour précédente, présente les nouveautés
+## de la version si elle a changé, puis cherche la version suivante.
 func _start_updater() -> void:
-	if not Updater.can_self_update() or _args.has("--sans-maj"):
-		return
-	Updater.cleanup()
-	_updater = Updater.new()
-	_updater.finished.connect(func(): _updater = null)
-	add_child(_updater)
+	if not OS.has_feature("template"):
+		return   # lancé depuis Godot ou les tests : ni nouveautés automatiques ni mise à jour
 	var done := ""
+	var from := ""
 	for a in _args:
 		if a.begins_with("--apres-maj="):
 			done = a.substr(12)
-		elif a.begins_with("--maj-source="):
-			_updater.source_url = a.substr(13)
+		elif a.begins_with("--depuis="):
+			from = a.substr(9)
+	var news := News.sections_at_startup(Session.guild != null and not Session.guild.heroes.is_empty(), from)
+	if not news.is_empty() or done != "":
+		show_news(news, done)
+	if not Updater.can_self_update() or _args.has("--sans-maj"):
+		return
+	Updater.cleanup()
 	if done != "":
-		_updater.show_done(done)   # premier lancement après la mise à jour : pas de nouvelle recherche
-		# L'ancien exécutable peut encore être en train de se fermer : second nettoyage un peu plus tard.
+		# Premier lancement après la mise à jour : pas de nouvelle recherche. L'ancien
+		# exécutable peut encore être en train de se fermer : second nettoyage un peu plus tard.
 		get_tree().create_timer(3.0).timeout.connect(Updater.cleanup)
-	else:
-		_updater.check()
+		return
+	_updater = Updater.new()
+	_updater.finished.connect(func(): _updater = null)
+	add_child(_updater)
+	for a in _args:
+		if a.begins_with("--maj-source="):
+			_updater.source_url = a.substr(13)
+	_updater.check()
+
+
+## Fenêtre des nouveautés par-dessus l'écran courant (updated : version que la mise à jour
+## automatique vient d'installer ; all_versions : toutes les notes, depuis l'écran d'accueil).
+func show_news(sections: Array, updated: String = "", all_versions: bool = false) -> Control:
+	var w := News.new()
+	add_child(w)
+	w.show_sections(sections, updated, all_versions)
+	if _updater != null:
+		move_child(_updater, -1)
+	return w
 
 
 func _make_theme() -> Theme:
@@ -105,6 +127,7 @@ func show_menu() -> void:
 	s.new_game_pressed.connect(show_party)
 	s.guild_pressed.connect(show_guild)
 	s.settings_pressed.connect(show_settings)
+	s.news_pressed.connect(func(): show_news(News.load_sections(), "", true))
 	s.continue_pressed.connect(_on_continue)
 	s.load_slot_requested.connect(_on_load_slot)
 	s.quit_pressed.connect(func(): get_tree().quit())

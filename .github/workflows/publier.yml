@@ -19,7 +19,7 @@ on:
     paths:
       - project.godot
       - export_presets.cfg
-      - docs/Versions.md
+      - data/versions.md
       - tools/LISEZMOI.txt
       - tools/preparer_version.py
       - .github/workflows/publier.yml

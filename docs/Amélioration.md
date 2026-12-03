@@ -13,7 +13,7 @@ Chaque amélioration passe par quatre statuts :
 | 🧪 À tester | Disponible dans une version à lancer : en attente du test en jeu. |
 | ✅ Validé | Testée en jeu et approuvée. |
 
-Priorité : **1** = à faire en premier (meilleur rapport impact / effort), **2** = ensuite, **3** = plus tard.
+Priorité : **1** = à faire en premier (meilleur rapport impact / effort), **2** = ensuite, **3** = plus tard, **4** = idée à étudier avant de décider.
 
 Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dans **Notes** la version concernée (par exemple `2026.12.04.0`) ou le lien de la pull request.
 
@@ -21,9 +21,9 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 
 | N° | Amélioration | Priorité | Statut | Notes |
 |---|---|---|---|---|
-| C1 | **États** (empoisonné, paralysé, effrayé, à terre, entravé…) appliqués par les sorts et les monstres (araignée qui empoisonne, goule qui paralyse, sort d'Immobilisation) | 1 | 🧪 À tester | `2026.12.03.2` : 6 états, 5 nouveaux sorts, loup / goule / dragon |
-| C2 | **Attaques d'opportunité** : quitter le contact d'un ennemi provoque une attaque | 1 | 🧪 À tester | `2026.12.03.2` : réaction, Se désengager (Ruse du roublard), avertissement dans le panneau du tour |
-| C3 | **Nouvelles classes simples** : paladin, rôdeur, barbare | 1 | 🧪 À tester | `2026.12.03.2` : capacités jusqu'au niveau 20, demi-lanceurs, 3 figurines |
+| C1 | **États** (empoisonné, paralysé, effrayé, à terre, entravé…) appliqués par les sorts et les monstres (araignée qui empoisonne, goule qui paralyse, sort d'Immobilisation) | 1 | ✅ Validé | `2026.12.03.2` : 6 états, 5 nouveaux sorts, loup / goule / dragon |
+| C2 | **Attaques d'opportunité** : quitter le contact d'un ennemi provoque une attaque | 1 | ✅ Validé | `2026.12.03.2` : réaction, Se désengager (Ruse du roublard), avertissement dans le panneau du tour |
+| C3 | **Nouvelles classes simples** : paladin, rôdeur, barbare | 1 | ✅ Validé | `2026.12.03.2` : capacités jusqu'au niveau 20, demi-lanceurs, 3 figurines |
 | C4 | **Nouvelles classes à sorts** : druide, barde, ensorceleur (et les autres classes du SRD) | 3 | ⬜ À faire | Demandent de nouveaux sorts |
 | C5 | **Souffle des dragons** | 2 | ⬜ À faire | Aujourd'hui absent (simplification) |
 | C6 | **Sorts de contrôle** (Immobilisation, Sommeil, Toile d'araignée…) | 2 | ⬜ À faire | Immobilisation et Toile d'araignée arrivent avec C1 ; reste Sommeil… |
@@ -32,6 +32,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 | C9 | **Salles spéciales et événements à choix** (autel, fontaine, prisonnier à libérer…) | 2 | ⬜ À faire | |
 | C10 | **Nouveaux objets** : parchemins, baguettes, anneaux, capes | 2 | ⬜ À faire | |
 | C11 | **Objets uniques** avec un effet propre (pas seulement +1/+2/+3) | 3 | ⬜ À faire | |
+| C12 | **Longueur de donjon variable** : de 2 à 10 étages au lieu de 5 | 4 | ⬜ À faire | À voir : choix libre à chaque expédition, ou seulement dans les quêtes et campagnes (P2) |
 
 ## 2. Progression à long terme
 
@@ -45,20 +46,21 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 
 | N° | Amélioration | Priorité | Statut | Notes |
 |---|---|---|---|---|
-| F1 | **Animations** : déplacement fluide des figurines, chiffres de dégâts, éclair au critique | 1 | 🧪 À tester | `2026.12.03.2` : figurines et caméra qui glissent, chiffres de dégâts / soins / ratés, éclair et secousse au critique |
+| F1 | **Animations** : déplacement fluide des figurines, chiffres de dégâts, éclair au critique | 1 | ✅ Validé | `2026.12.03.2` : figurines et caméra qui glissent, chiffres de dégâts / soins / ratés, éclair et secousse au critique |
 | F2 | **Tutoriel** pour la première expédition | 2 | ⬜ À faire | |
 | F3 | **Jeu à la souris seule** amélioré | 2 | ⬜ À faire | |
 | F4 | **Manette** | 3 | ⬜ À faire | |
 | F5 | **Version anglaise** | 2 | ⬜ À faire | Élargit le public (GitHub, itch.io) |
 | F6 | **Version Linux** | 3 | ⬜ À faire | |
-| F7 | **Bulle de survol** près de la figurine survolée, au lieu d'une ligne dans le panneau de droite | 1 | 🧪 À tester | `2026.12.03.2` : sous la figurine, au-dessus faute de place en bas ; masquée quand la souris quitte la carte |
+| F7 | **Bulle de survol** près de la figurine survolée, au lieu d'une ligne dans le panneau de droite | 1 | ✅ Validé | `2026.12.03.2` : sous la figurine, au-dessus faute de place en bas ; masquée quand la souris quitte la carte |
+| F8 | **Nouveautés** présentées après chaque mise à jour, et bouton Nouveautés sur l'écran d'accueil | 1 | 🔨 Fait | Branche `nouveautes` : notes de toutes les versions sautées, lues dans `data/versions.md` intégré au jeu ; rien pour un nouveau joueur |
 
 ## 4. Projet et diffusion
 
 | N° | Amélioration | Priorité | Statut | Notes |
 |---|---|---|---|---|
 | D1 | **Tests automatiques sur GitHub** (Actions) à chaque pull request | 1 | 🔨 Fait | Branche `tests-github` : interface + règles et simulations sous Linux, Godot à empreinte vérifiée, durée maximale contre les tests bloqués |
-| D2 | **Publication automatique** des versions (export + zip) | 2 | 🔨 Fait | Branche `publication-auto` : à la fusion d'une PR qui change la version, après les tests sur main, export Windows sur GitHub, zip et release ; construction à blanc dans la PR ; notes dans `docs/Versions.md` |
+| D2 | **Publication automatique** des versions (export + zip) | 2 | 🔨 Fait | Branche `publication-auto` : à la fusion d'une PR qui change la version, après les tests sur main, export Windows sur GitHub, zip et release ; construction à blanc dans la PR ; notes dans `data/versions.md` |
 | D3 | **Publication sur itch.io** | 2 | ⬜ À faire | |
 | D4 | **Mise à jour automatique** au lancement : message, téléchargement, remplacement de l'exécutable, redémarrage | 1 | 🧪 À tester | `2026.12.03.2` : vérifie la dernière release GitHub, empreinte SHA-256 contrôlée, sauvegardes conservées ; se verra à la publication de la version suivante |
 
@@ -73,7 +75,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 
 | Amélioration | Statut | Notes |
 |---|---|---|
-| Trois difficultés (facile, normal, difficile) avec récompenses ajustées | 🧪 À tester | `2026.12.03.0` : tableau validé, pas encore testé en jeu |
+| Trois difficultés (facile, normal, difficile) avec récompenses ajustées | ✅ Validé | `2026.12.03.0` : testé en jeu |
 | Bruitages et musiques générés par IA, réglages du son (menu et pause) | ✅ Validé | `2026.12.03.0` |
 | Écran Réglages dans le menu principal | ✅ Validé | `2026.12.03.0` |
 | Nouveau nom, logo et icône « Lames & Lanternes » | ✅ Validé | `2026.12.03.0` |
