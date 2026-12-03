@@ -1,0 +1,18 @@
+﻿Lames & Lanternes - version {VERSION} (Windows 64 bits)
+
+Lancez LamesEtLanternes.exe : aucune installation n'est nécessaire.
+
+Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur »
+(SmartScreen), car l'exécutable n'est pas signé. Cliquez sur « Informations complémentaires »
+puis « Exécuter quand même ».
+
+Mises à jour automatiques : à chaque lancement, le jeu vérifie s'il existe une version plus
+récente. Si oui, il prévient, la télécharge, l'installe et redémarre tout seul ; vos héros et vos
+sauvegardes sont conservés. Gardez le jeu dans un dossier où vous pouvez écrire (pas dans
+« Program Files »). Sans connexion, le jeu démarre normalement.
+
+Vos héros, la guilde et les sauvegardes sont rangés dans :
+%APPDATA%\Godot\app_userdata\Lames & Lanternes
+
+Sources (GPL v3) et nouvelles versions : https://github.com/Hexawar/lames-et-lanternes
+Présentation du jeu : https://hexawar.github.io/lames-et-lanternes/

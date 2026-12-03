@@ -1,0 +1,165 @@
+# Publication automatique d'une version.
+# - Sur main : quand le workflow « Tests » réussit après une fusion, si la version du projet
+#   (application/config/version) n'a pas encore de release, le jeu est exporté pour Windows,
+#   le zip est construit et la release est créée avec ce tag. Une fusion qui ne change pas
+#   la version ne publie rien.
+# - Dans une pull request qui touche la version ou la publication : construction à blanc
+#   (export + zip + notes) pour vérifier que tout est prêt, sans rien publier. Le zip est
+#   téléchargeable dans les artefacts de la série.
+# - À la demande (onglet Actions) : même chose que sur main, pour relancer une publication échouée.
+name: Publier
+
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - project.godot
+      - export_presets.cfg
+      - docs/Versions.md
+      - tools/LISEZMOI.txt
+      - tools/preparer_version.py
+      - .github/workflows/publier.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publier-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+  # Empreintes publiées par GitHub pour les fichiers de la release godotengine/godot 4.7.2-stable.
+  GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
+  TEMPLATES_SHA256: f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011
+
+jobs:
+  construire:
+    name: Exporter et construire le zip
+    # Sur main : seulement après des tests réussis, déclenchés par une fusion (push) sur main.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publier: ${{ steps.version.outputs.publier }}
+      sha: ${{ steps.version.outputs.sha }}
+    steps:
+      - name: Récupérer les sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Lire la version et vérifier qu'elle n'est pas déjà publiée
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/preparer_version.py version
+          V=$(python3 tools/preparer_version.py version | sed -n 's/^version=//p')
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if gh release view "$V" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "La version $V est déjà publiée."
+            echo "deja=oui" >> "$GITHUB_OUTPUT"
+            echo "publier=non" >> "$GITHUB_OUTPUT"
+          else
+            DERNIERE=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName 2>/dev/null || echo "")
+            # Le tri par version (sort -V) place la plus récente en dernier.
+            if [ -n "$DERNIERE" ] && [ "$(printf '%s\n%s\n' "$DERNIERE" "$V" | sort -V | tail -n 1)" != "$V" ]; then
+              echo "::error::La version $V n'est pas plus récente que la dernière publiée ($DERNIERE)."
+              exit 1
+            fi
+            echo "Version $V à publier (dernière publiée : ${DERNIERE:-aucune})."
+            echo "deja=non" >> "$GITHUB_OUTPUT"
+            if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || { [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; }; then
+              echo "Construction à blanc : rien ne sera publié."
+              echo "publier=non" >> "$GITHUB_OUTPUT"
+            else
+              echo "publier=oui" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      # Version déjà publiée sur main : rien à faire. Dans une pull request, on construit
+      # quand même pour vérifier que l'export fonctionne.
+      - name: Vérifier les notes de la version
+        if: steps.version.outputs.deja == 'non'
+        run: python3 tools/preparer_version.py notes
+
+      - name: Installer Godot et le modèle d'export Windows (empreintes vérifiées)
+        if: steps.version.outputs.deja == 'non' || github.event_name == 'pull_request'
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          echo "${GODOT_SHA256}  godot.zip" | sha256sum -c -
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot"
+          rm godot.zip
+          curl -fsSL -o modeles.tpz "$base/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          echo "${TEMPLATES_SHA256}  modeles.tpz" | sha256sum -c -
+          dest="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
+          mkdir -p "$dest"
+          # Seul le modèle Windows est utile : on n'extrait pas les 1,3 Go de l'archive.
+          unzip -q -j modeles.tpz templates/windows_release_x86_64.exe templates/version.txt -d "$dest"
+          rm modeles.tpz
+          "$RUNNER_TEMP/godot" --version
+          ls -l "$dest"
+
+      - name: Exporter le jeu pour Windows
+        if: steps.version.outputs.deja == 'non' || github.event_name == 'pull_request'
+        run: |
+          python3 tools/preparer_version.py presets
+          "$RUNNER_TEMP/godot" --headless --path . --import 2>&1 | tail -n 5
+          mkdir -p build
+          "$RUNNER_TEMP/godot" --headless --path . --export-release "Windows Desktop" "$PWD/build/LamesEtLanternes.exe" 2>&1 | tail -n 20
+          ls -l build
+
+      - name: Construire le zip et les notes
+        if: steps.version.outputs.deja == 'non' || github.event_name == 'pull_request'
+        run: python3 tools/preparer_version.py paquet build/LamesEtLanternes.exe dist
+
+      - name: Conserver le zip (artefact de la série)
+        if: steps.version.outputs.deja == 'non' || github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: version-${{ steps.version.outputs.version }}
+          path: dist/
+          retention-days: 14
+          if-no-files-found: error
+
+  publier:
+    name: Créer la release
+    needs: construire
+    if: needs.construire.outputs.publier == 'oui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Seul ce job peut écrire : il crée le tag et la release.
+    permissions:
+      contents: write
+    steps:
+      - name: Récupérer le zip construit
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: version-${{ needs.construire.outputs.version }}
+          path: dist
+
+      - name: Créer la release ${{ needs.construire.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.construire.outputs.version }}
+          SHA: ${{ needs.construire.outputs.sha }}
+        run: |
+          ls -l dist
+          gh release create "$V" "dist/LamesEtLanternes-$V-windows.zip" \
+            --repo "$GITHUB_REPOSITORY" --target "$SHA" \
+            --title "Lames & Lanternes $V" --notes-file dist/notes.md --latest
+          gh release view "$V" --repo "$GITHUB_REPOSITORY" --json url,assets -q '.url, (.assets[] | "\(.name) \(.digest)")'

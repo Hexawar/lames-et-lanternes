@@ -58,7 +58,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 | N° | Amélioration | Priorité | Statut | Notes |
 |---|---|---|---|---|
 | D1 | **Tests automatiques sur GitHub** (Actions) à chaque pull request | 1 | 🔨 Fait | Branche `tests-github` : interface + règles et simulations sous Linux, Godot à empreinte vérifiée, durée maximale contre les tests bloqués |
-| D2 | **Publication automatique** des versions (export + zip) | 2 | ⬜ À faire | Dépend de D1 |
+| D2 | **Publication automatique** des versions (export + zip) | 2 | 🔨 Fait | Branche `publication-auto` : à la fusion d'une PR qui change la version, après les tests sur main, export Windows sur GitHub, zip et release ; construction à blanc dans la PR ; notes dans `docs/Versions.md` |
 | D3 | **Publication sur itch.io** | 2 | ⬜ À faire | |
 | D4 | **Mise à jour automatique** au lancement : message, téléchargement, remplacement de l'exécutable, redémarrage | 1 | 🧪 À tester | `2026.12.03.2` : vérifie la dernière release GitHub, empreinte SHA-256 contrôlée, sauvegardes conservées ; se verra à la publication de la version suivante |
 
