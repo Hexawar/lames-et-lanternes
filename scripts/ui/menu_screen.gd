@@ -58,7 +58,7 @@ func _ready() -> void:
 	_button(box, "Quitter", func(): quit_pressed.emit())
 
 	var foot := Label.new()
-	foot.text = "Règles inspirées du SRD 5.1 (Wizards of the Coast, CC-BY-4.0)."
+	foot.text = "Version %s · Règles inspirées du SRD 5.1 (Wizards of the Coast, CC-BY-4.0)." % ProjectSettings.get_setting("application/config/version", "?")
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	foot.add_theme_font_size_override("font_size", 12)
 	foot.add_theme_color_override("font_color", Color(0.5, 0.5, 0.55))

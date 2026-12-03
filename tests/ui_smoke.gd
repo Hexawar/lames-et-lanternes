@@ -23,6 +23,14 @@ func _frames(n: int) -> void:
 
 
 func _run() -> void:
+	# --- mise à jour automatique : comparaison de versions et choix du fichier (sans réseau)
+	var Upd = load("res://scripts/ui/updater.gd")
+	check(Upd.is_newer("2026.12.04.0", "2026.12.03.1") and Upd.is_newer("2026.12.03.10", "2026.12.03.9"), "version plus récente détectée")
+	check(not Upd.is_newer("2026.12.03.1", "2026.12.03.1") and not Upd.is_newer("2026.11.30.5", "2026.12.03.0"), "version identique ou plus ancienne ignorée")
+	check(Upd.is_newer("v2027.01.01.0", "2026.12.31.9"), "préfixe v toléré")
+	var rel := {"assets": [{"name": "notes.txt"}, {"name": "LamesEtLanternes-2026.12.04.0-windows.zip", "size": 5}]}
+	check(Upd.pick_asset(rel).get("size", 0) == 5 and Upd.pick_asset({}).is_empty(), "zip Windows choisi dans la release")
+	check(not Upd.can_self_update(), "pas de mise à jour hors jeu exporté (l'exécutable est Godot)")
 	var session = root.get_node("Session")
 	session.save_dir = "user://sauvegardes_test/"
 	session.guild_path = "user://guilde_test.txt"
