@@ -59,6 +59,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 | D1 | **Tests automatiques sur GitHub** (Actions) à chaque pull request | 1 | ⬜ À faire | Résultat visible avant validation |
 | D2 | **Publication automatique** des versions (export + zip) | 2 | ⬜ À faire | Dépend de D1 |
 | D3 | **Publication sur itch.io** | 2 | ⬜ À faire | |
+| D4 | **Mise à jour automatique** au lancement : message, téléchargement, remplacement de l'exécutable, redémarrage | 1 | 🔨 Fait | Branche `maj-auto` : vérifie la dernière release GitHub, empreinte SHA-256 contrôlée, sauvegardes conservées ; active à partir de la version qui suivra la 2026.12.03.1 |
 
 ## 5. Multijoueur
 

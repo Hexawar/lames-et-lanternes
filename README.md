@@ -11,6 +11,10 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
 
 **Pour jouer** : téléchargez le `.zip` de la [dernière version](https://github.com/Hexawar/lames-et-lanternes/releases/latest) (Windows), décompressez-le et lancez `LamesEtLanternes.exe`. Présentation du jeu : <https://hexawar.github.io/lames-et-lanternes/>.
 
+**Mise à jour automatique** (à partir de la version qui suit la 2026.12.03.1) : au lancement, le jeu demande à GitHub la dernière version publiée. Si elle est plus récente, un message prévient le joueur, le zip est téléchargé, son empreinte SHA-256 est vérifiée, l'exécutable est remplacé et le jeu redémarre. Les héros, sauvegardes et réglages (dossier de données utilisateur) sont conservés. Sans connexion, le jeu démarre normalement. Le dossier du jeu doit être accessible en écriture (pas `Program Files`), sinon le message invite à télécharger la version à la main. `-- --sans-maj` désactive la vérification. La version installée est affichée en bas du menu principal.
+
+**Publier une version** pour que la mise à jour la trouve : `application/config/version` (project.godot) **égale au tag** de la release (`AAAA.MM.JJ.x`, plus récent que le précédent), et un fichier joint nommé `…-windows.zip` qui contient `LamesEtLanternes.exe`. Une version de jeu plus ancienne que son tag se remettrait à jour à chaque lancement.
+
 **Depuis les sources** :
 - Ouvrir le dossier dans [Godot 4.7](https://godotengine.org/download/), puis F5.
 - Ou en ligne de commande :
@@ -135,6 +139,7 @@ scripts/
   net/game_session.gd   autoload « Session » : seul point d'entrée de l'interface vers l'état
   ui/sons.gd            autoload « Sons » : bruitages, musiques en fondu enchaîné, volumes
   ui/                   menu, création de personnages, écran de jeu, rendu de la carte
+  ui/updater.gd         mise à jour automatique depuis les releases GitHub (jeu exporté Windows)
 tests/                  tests sans affichage
 assets/minis/           figurines (une par classe de héros et par type de monstre)
 assets/decor/           textures du sol, des murs, de l'escalier et des coffres

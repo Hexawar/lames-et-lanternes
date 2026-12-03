@@ -4,6 +4,8 @@ extends Control
 ##   --demo              lance directement une partie avec un groupe de 4 héros
 ##   --autoplay          le joueur automatique joue la partie
 ##   --screenshot=CHEMIN enregistre une capture puis quitte (--shot-delay=SECONDES)
+##   --sans-maj          ne cherche pas de mise à jour au lancement (jeu exporté)
+##   --maj-source=URL    autre adresse que l'API GitHub pour la mise à jour (tests)
 
 const MenuScreen := preload("res://scripts/ui/menu_screen.gd")
 const CreationScreen := preload("res://scripts/ui/creation_screen.gd")
@@ -11,9 +13,11 @@ const GameScreen := preload("res://scripts/ui/game_screen.gd")
 const PartyScreen := preload("res://scripts/ui/party_screen.gd")
 const GuildScreen := preload("res://scripts/ui/guild_screen.gd")
 const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
+const Updater := preload("res://scripts/ui/updater.gd")
 
 var _screen: Control = null
 var _args: PackedStringArray
+var _updater: Control = null
 
 
 func _ready() -> void:
@@ -27,9 +31,32 @@ func _ready() -> void:
 		_start_demo()
 	else:
 		show_menu()
+		_start_updater()
 	for a in _args:
 		if a.begins_with("--screenshot="):
 			_take_screenshot(a.substr(13))
+
+
+## Jeu exporté pour Windows : nettoie une mise à jour précédente, puis cherche la suivante.
+func _start_updater() -> void:
+	if not Updater.can_self_update() or _args.has("--sans-maj"):
+		return
+	Updater.cleanup()
+	_updater = Updater.new()
+	_updater.finished.connect(func(): _updater = null)
+	add_child(_updater)
+	var done := ""
+	for a in _args:
+		if a.begins_with("--apres-maj="):
+			done = a.substr(12)
+		elif a.begins_with("--maj-source="):
+			_updater.source_url = a.substr(13)
+	if done != "":
+		_updater.show_done(done)   # premier lancement après la mise à jour : pas de nouvelle recherche
+		# L'ancien exécutable peut encore être en train de se fermer : second nettoyage un peu plus tard.
+		get_tree().create_timer(3.0).timeout.connect(Updater.cleanup)
+	else:
+		_updater.check()
 
 
 func _make_theme() -> Theme:
@@ -67,6 +94,8 @@ func _switch(screen: Control) -> void:
 		_screen.queue_free()
 	_screen = screen
 	add_child(screen)
+	if _updater != null:
+		move_child(_updater, -1)   # la fenêtre de mise à jour reste au-dessus des écrans
 	if not screen is GameScreen:
 		Sons.play_music("menu")   # l'écran de jeu choisit lui-même exploration ou combat
 
