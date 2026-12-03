@@ -1,7 +1,7 @@
 class_name GameData
 extends RefCounted
 ## Données de jeu (races, classes, sorts, monstres) et règles de base.
-## Inspiré du SRD 5.1 de D&D 5e (Wizards of the Coast, licence CC-BY-4.0), simplifié.
+## Inspiré du SRD 5.1 (Wizards of the Coast, licence CC-BY-4.0), simplifié.
 
 const ABILITIES := ["str", "dex", "con", "int", "wis", "cha"]
 const ABILITY_SHORT := {"str": "FOR", "dex": "DEX", "con": "CON", "int": "INT", "wis": "SAG", "cha": "CHA"}

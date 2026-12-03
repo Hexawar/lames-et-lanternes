@@ -6,7 +6,7 @@ assets/logo_menu.png (menu principal) en est détouré par écart à la couleur 
 """
 import sys, time, json, urllib.request, urllib.parse
 from pathlib import Path
-sys.path.insert(0, r"D:\dev\D&D\tools")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gen_minis as g
 from PIL import Image, ImageDraw, ImageFont
 out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
