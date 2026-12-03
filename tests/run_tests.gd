@@ -298,6 +298,14 @@ func _test_conditions() -> void:
 	var restored := GameState.from_dict(str_to_var(var_to_str(s.to_dict())))
 	var rg := restored.get_creature(ghoul.id)
 	check(rg != null and rg.has_cond("entrave") and int(rg.conditions["entrave"]["dc"]) == 13, "les états sont sauvegardés")
+	# Sauvegarde d'avant les états : la goule y avait des griffes sans paralysie, l'orc aucun trait.
+	var old_ghoul := ghoul.to_dict()
+	old_ghoul["monster_attacks"] = [{"name": "Griffes", "to_hit": 4, "dice": "2d4", "dmg": 2, "range": 1}]
+	var old_orc := orc.to_dict()
+	old_orc["traits"] = []
+	check(str(Creature.from_dict(old_ghoul).attacks()[0]["cond"].get("id", "")) == "paralyse",
+		"une goule d'une ancienne sauvegarde paralyse de nouveau")
+	check(Creature.from_dict(old_orc).traits.has("humanoid"), "un orc d'une ancienne sauvegarde redevient humanoïde")
 	# Présence terrifiante du dragon rouge adulte : une seule fois, la peur vient de lui
 	var dragon := s._spawn("dragon_rouge_adulte", cells[20])
 	s._frightful_presence(dragon)

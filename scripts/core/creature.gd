@@ -407,6 +407,12 @@ static func from_dict(d: Dictionary) -> Creature:
 		if c.weapon_bonus > 0 and c.equipment.has("arme"):
 			c.equipment["arme"]["bonus"] = c.weapon_bonus
 			c.weapon_bonus = 0
+	# Attaques et traits des monstres relus dans les données du jeu : une sauvegarde plus
+	# ancienne ne connaît pas les états infligés (paralysie de la goule…) ni les traits ajoutés depuis.
+	if not c.is_hero and GameData.MONSTERS.has(c.mtype):
+		var md: Dictionary = GameData.MONSTERS[c.mtype]
+		c.monster_attacks = (md["attacks"] as Array).duplicate(true)
+		c.traits = (md.get("traits", []) as Array).duplicate()
 	# Réserve de sorts recalculée (la table a changé avec la progression jusqu'au niveau 20).
 	if c.is_hero:
 		var sm := GameData.slots_for(c.cls, c.level)
