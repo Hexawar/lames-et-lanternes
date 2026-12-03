@@ -84,6 +84,9 @@ static func _combat_action(s: GameState) -> Dictionary:
 	var dead := _dead_hero(s)
 	if dead != null and c.spells().has("retour_a_la_vie") and _can_cast(c, "retour_a_la_vie"):
 		return {"type": "spell", "spell": "retour_a_la_vie", "target": dead.id, "actor": c.id}
+	var revive_scroll := int(s.scrolls.get("parchemin_retour_a_la_vie", 0)) > 0 and GameData.can_use(c.cls, "parchemin_retour_a_la_vie")
+	if dead != null and revive_scroll and not c.action_used:
+		return {"type": "scroll", "item": "parchemin_retour_a_la_vie", "target": dead.id, "actor": c.id}
 	# 0 bis. Délivrer un allié paralysé, empoisonné ou aveuglé à portée de main
 	if c.spells().has("restauration_partielle") and _can_cast(c, "restauration_partielle"):
 		for h in s.living_heroes():
@@ -146,6 +149,12 @@ static func _combat_action(s: GameState) -> Dictionary:
 				continue
 			if d <= int(sp["range"]) and s.dungeon.line_clear(c.pos, t.pos):
 				return {"type": "spell", "spell": sp_id, "target": t.id, "actor": c.id}
+	# 2 bis. Baguette (projectiles magiques, toile d'araignée, boules de feu)
+	var wand = c.equipment.get("baguette")
+	if wand != null and not c.action_used and visible and int(wand.get("charges", 0)) > 0 and GameData.can_use(c.cls, wand["id"]):
+		var wsp: Dictionary = GameData.SPELLS[GameData.ITEMS[wand["id"]]["spell"]]
+		if d <= int(wsp["range"]) and s.dungeon.line_clear(c.pos, t.pos) and (wsp.has("dice") or _control_worth_it(s, wsp, t)):
+			return {"type": "wand", "target": t.id, "actor": c.id}
 	# 3. Attaque avec une arme (témérité du barbare en forme, châtiment du paladin sur une cible coriace)
 	if (not c.action_used or c.attacks_left > 0) and not s.best_attack(c, t).is_empty():
 		if d <= 1 and c.cls == "barbare" and c.level >= 2 and not c.reckless and c.hp > c.max_hp / 2:

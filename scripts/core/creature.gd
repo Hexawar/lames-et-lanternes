@@ -63,6 +63,8 @@ var reckless: bool = false
 var smite_armed: bool = false
 ## Ennemi marqué par la Marque du chasseur du rôdeur (-1 : aucun).
 var marked_id: int = -1
+## Cape de déplacement : touché depuis le début de son dernier tour (l'illusion est dissipée).
+var displacement_broken: bool = false
 # À terre / mort (héros)
 var dead: bool = false
 var stable: bool = false
@@ -173,9 +175,9 @@ func _base_ac() -> int:
 		# Défense sans armure du barbare : + CON.
 		if GameData.CLASSES[cls].get("unarmored_con", false):
 			total += mod("con")
-	for slot in ["bouclier", "amulette"]:
+	for slot in ["bouclier", "amulette", "anneau", "cape"]:
 		var it = equipment.get(slot)
-		if it != null:
+		if it != null and GameData.ITEMS[it["id"]].has("ac"):
 			total += int(GameData.ITEMS[it["id"]]["ac"]) + int(it.get("bonus", 0))
 	return total + ac_bonus
 
@@ -215,7 +217,30 @@ func save_mod(ab: String) -> int:
 	var m := mod(ab) + save_bonus
 	if is_hero and (GameData.CLASSES[cls].get("saves", []) as Array).has(ab):
 		m += prof()
+	# Anneau et cape de protection.
+	for slot in ["anneau", "cape"]:
+		var it = equipment.get(slot)
+		if it != null:
+			m += int(GameData.ITEMS[it["id"]].get("save", 0))
 	return m
+
+
+## Propriété magique d'un objet porté (anneau, cape...) : sa valeur, ou null si aucun objet ne l'a.
+func gear_property(key: String):
+	for slot in equipment:
+		var it = equipment[slot]
+		if it != null and GameData.ITEMS[it["id"]].has(key):
+			return GameData.ITEMS[it["id"]][key]
+	return null
+
+
+## Objet porté qui a cette propriété (null sinon).
+func gear_with(key: String):
+	for slot in equipment:
+		var it = equipment[slot]
+		if it != null and GameData.ITEMS[it["id"]].has(key):
+			return it
+	return null
 
 
 func has_cond(cond_id: String) -> bool:
@@ -254,6 +279,10 @@ func restore_features() -> void:
 	for sp_id in spells():
 		if GameData.is_arcanum(sp_id):
 			uses[sp_id] = 1
+	# Baguette : charges rechargées.
+	var wand = equipment.get("baguette")
+	if wand != null:
+		wand["charges"] = int(GameData.ITEMS[wand["id"]]["charges"])
 
 
 ## Après une montée de niveau : ajoute les capacités nouvellement acquises sans recharger
@@ -344,6 +373,8 @@ func cannot_equip_reason(it: Dictionary) -> String:
 		return "Seuls les héros portent de l'équipement."
 	if dead:
 		return "%s est mort." % name
+	if GameData.ITEMS[it["id"]]["slot"] == "parchemin":
+		return "Un parchemin ne s'équipe pas : on le lit pendant l'expédition."
 	if not GameData.can_use(cls, it["id"]):
 		return "Un %s ne sait pas utiliser : %s." % [GameData.CLASSES[cls]["name"].to_lower(), GameData.item_name(it)]
 	return ""
@@ -394,7 +425,22 @@ func attack_summary() -> String:
 			s += " — peut rendre %s (JS %s DD %d)" % [GameData.CONDITIONS[cond["id"]]["name"].to_lower(),
 				GameData.ABILITY_SHORT[cond["save"]], int(cond["dc"])]
 		parts.append(s)
+	var br := breath()
+	if not br.is_empty():
+		parts.append("%s (cône de %d cases, %s, JS %s DD %d pour moitié, recharge 5-6)%s" % [br["name"], int(br["range"]), br["dice"],
+			GameData.ABILITY_SHORT[br["save"]], int(br["dc"]), "" if breath_ready() else " — à recharger"])
 	return ", ".join(parts)
+
+
+## Souffle du monstre (dragons) : {name, dice, dc, save, range}, vide s'il n'en a pas.
+func breath() -> Dictionary:
+	if is_hero:
+		return {}
+	return GameData.MONSTERS.get(mtype, {}).get("breath", {})
+
+
+func breath_ready() -> bool:
+	return not breath().is_empty() and not uses.has("breath_spent")
 
 
 func to_dict() -> Dictionary:

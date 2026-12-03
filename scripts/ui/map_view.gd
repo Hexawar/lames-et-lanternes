@@ -36,11 +36,13 @@ const SNAP_DIST := 8.0       # au-delà, la figurine est posée sans glisser (no
 const FLOAT_TIME := 1.1      # durée d'un chiffre flottant, en secondes
 const FLASH_TIME := 0.35
 const SHAKE_TIME := 0.2
+const CONE_TIME := 0.8       # souffle de dragon : cases embrasées qui s'éteignent
 var _disp: Dictionary = {}   # id -> position affichée (en cases, flottante)
 var _paths: Dictionary = {}  # id -> étapes restantes (Vector2i) d'un déplacement de monstre
 var _floats: Array = []      # chiffres flottants : {id, pos, text, color, big, age, delay}
 var _flashes: Array = []     # éclairs des coups critiques : {pos, age}
 var _shake := 0.0
+var _cones: Array = []       # souffles : {cells, age}
 var _cam := Vector2.ZERO
 var _cam_ready := false
 var _anim_state: GameState = null
@@ -124,6 +126,7 @@ func _process(delta: float) -> void:
 		_paths.clear()
 		_floats.clear()
 		_flashes.clear()
+		_cones.clear()
 		_cam_ready = false
 	var busy := _update_motion(delta)
 	busy = _update_effects(delta) or busy
@@ -197,8 +200,11 @@ func _update_effects(delta: float) -> bool:
 	for fl in _flashes:
 		fl["age"] += delta
 	_flashes = _flashes.filter(func(fl): return fl["age"] < FLASH_TIME)
+	for co in _cones:
+		co["age"] += delta
+	_cones = _cones.filter(func(co): return co["age"] < CONE_TIME)
 	_shake = maxf(0.0, _shake - delta)
-	return not _floats.is_empty() or not _flashes.is_empty() or _shake > 0.0
+	return not _floats.is_empty() or not _flashes.is_empty() or not _cones.is_empty() or _shake > 0.0
 
 
 ## Effets envoyés par la partie (Session.fx_played) : chiffres de dégâts et de soins, ratés,
@@ -220,6 +226,9 @@ func play_fx(events: Array) -> void:
 				_add_float(e, "+%d" % int(e["amount"]), Color("#7dff8a"), false)
 			"miss":
 				_add_float(e, "raté", Color("#c8c8d4"), false)
+			"cone":
+				_cones.append({"cells": (e["cells"] as Array).duplicate(), "age": 0.0})
+				_shake = SHAKE_TIME * 2.0
 	queue_redraw()
 
 
@@ -357,6 +366,7 @@ func _draw() -> void:
 		if view.intersects(_creature_rect(c)):
 			shown.append(c)
 	shown.sort_custom(func(a, b): return _disp_of(a.id, Vector2(a.pos)).y < _disp_of(b.id, Vector2(b.pos)).y)
+	_draw_cones()
 	var current := state.current_actor()
 	for c in shown:
 		_draw_creature(c, font, state.mode == GameState.COMBAT and c == current)
@@ -377,6 +387,17 @@ func _ring(center: Vector2, radius: Vector2, col: Color, width: float) -> void:
 	var pts := _ellipse(center, radius)
 	pts.append(pts[0])
 	draw_polyline(pts, col, width, true)
+
+
+## Souffle de dragon : les cases du cône s'embrasent (jaune au centre, orange au bord) puis s'éteignent.
+func _draw_cones() -> void:
+	for co in _cones:
+		var k: float = co["age"] / CONE_TIME
+		var alpha := 0.75 * (1.0 - k * k)
+		for p in co["cells"]:
+			var r := tile_rect(p)
+			draw_rect(r, Color(1.0, 0.42, 0.1, alpha))
+			draw_rect(r.grow(-tile * (0.18 + 0.12 * k)), Color(1.0, 0.85, 0.35, alpha * 0.8))
 
 
 func _draw_effects(font: Font) -> void:

@@ -462,8 +462,40 @@ func _cast(index: int) -> void:
 		_cast_id(spells[index], c)
 
 
-func _cast_id(sp_id: String, c: Creature) -> void:
+## Sort d'une entrée du menu des sorts : un sort connu, un parchemin (clé d'objet) ou "baguette".
+func _entry_spell(c: Creature, entry: String) -> String:
+	if entry == "baguette":
+		var w = c.equipment.get("baguette")
+		return str(GameData.ITEMS[w["id"]]["spell"]) if w != null else ""
+	if GameData.ITEMS.has(entry):
+		return str(GameData.ITEMS[entry]["spell"])
+	return entry
+
+
+## Baguette et parchemins que c peut utiliser (only_support : ceux qui servent hors combat).
+func _item_entries(c: Creature, only_support: bool = false) -> Array:
 	var s: GameState = Session.state
+	var out: Array = []
+	var w = c.equipment.get("baguette")
+	if w != null and not only_support and GameData.can_use(c.cls, w["id"]):
+		out.append("baguette")
+	var hurt := s.living_heroes().any(func(x): return x.hp < x.max_hp)
+	var dead := s.heroes().any(func(x): return x.dead)
+	for id in GameData.scroll_ids():
+		if int(s.scrolls.get(id, 0)) <= 0 or not GameData.can_use(c.cls, id):
+			continue
+		var kind: String = GameData.SPELLS[GameData.ITEMS[id]["spell"]]["kind"]
+		if only_support and not (((kind == "heal" or kind == "heal_all") and hurt) or (kind == "revive" and dead)):
+			continue
+		out.append(id)
+	return out
+
+
+func _cast_id(entry: String, c: Creature) -> void:
+	var s: GameState = Session.state
+	var sp_id := _entry_spell(c, entry)
+	if sp_id == "":
+		return
 	var sp: Dictionary = GameData.SPELLS[sp_id]
 	var tid := -1
 	match sp["kind"]:
@@ -485,7 +517,12 @@ func _cast_id(sp_id: String, c: Creature) -> void:
 		_:
 			_ensure_target()
 			tid = target_id
-	Session.submit({"type": "spell", "spell": sp_id, "target": tid, "actor": c.id})
+	if entry == "baguette":
+		Session.submit({"type": "wand", "target": tid, "actor": c.id})
+	elif entry != sp_id:
+		Session.submit({"type": "scroll", "item": entry, "target": tid, "actor": c.id})
+	else:
+		Session.submit({"type": "spell", "spell": sp_id, "target": tid, "actor": c.id})
 
 
 func _potion() -> void:
@@ -751,7 +788,8 @@ func _refresh() -> void:
 		_last_floor = s.floor_num
 		if Session.save_game("auto"):
 			_note("Nouvel étage : sauvegarde automatique.")
-	header.text = "Étage %d / %d  ·  profondeur %d  ·  %s\nOr : %d   ·   Potions : %d" % [s.floor_num, GameData.FLOORS, s.depth, GameData.DIFFICULTIES[s.difficulty]["name"], s.gold, s.potions]
+	header.text = "Étage %d / %d  ·  profondeur %d  ·  %s\nOr : %d   ·   Potions : %d   ·   Parchemins : %d" % [s.floor_num, GameData.FLOORS, s.depth, GameData.DIFFICULTIES[s.difficulty]["name"], s.gold, s.potions,
+		s.scrolls.values().reduce(func(acc, n): return acc + int(n), 0)]
 	header.tooltip_text = _wrap("Profondeur : niveau de danger de l'étage (monstres, or, objets).\n\n" + GameData.DIFFICULTIES[s.difficulty]["desc"])
 	_refresh_party(s)
 	_refresh_turn(s)
@@ -1009,6 +1047,13 @@ func _fill_actions(s: GameState) -> void:
 				"Ouvre la liste des sorts de %s : %d sort(s) lançable(s) maintenant, %d emplacement(s) restant(s), DD des sorts %d.\nLes touches 1 à 9 et 0 lancent directement un sort." % [
 					c.name, n_ready, c.slots, c.spell_dc()],
 				"plus assez d'emplacements, ou action déjà utilisée ce tour-ci.")
+		var magic_items := _item_entries(c)
+		if not magic_items.is_empty():
+			var n_items := magic_items.filter(func(id): return _can_cast_now(c, id)).size()
+			_btn("Objets magiques (%d) ▾" % n_items, _open_spell_menu.bind(c, magic_items), n_items > 0,
+				"Baguette et parchemins que %s peut utiliser : une action chacun, sans emplacement de sort.\nParchemins du groupe : %s." % [
+					c.name, Guild.scrolls_text(s.scrolls)],
+				"baguette vide, ou action déjà utilisée ce tour-ci.")
 		if c.cls == "guerrier":
 			_btn("Second souffle [B]", _bonus, c.second_wind_ready and not c.bonus_used,
 				"Action bonus : %s récupère 1d10 + %d PV (PV actuels %d / %d).\nUne fois par repos." % [c.name, c.level, c.hp, c.max_hp],
@@ -1081,9 +1126,10 @@ func _fill_actions(s: GameState) -> void:
 	# Sorts utiles hors combat (soins seulement si quelqu'un est blessé, Retour à la vie si un héros est mort).
 	for h in s.living_heroes():
 		var useful := _explore_spells(s, h)
+		useful.append_array(_item_entries(h, true))
 		if not useful.is_empty():
 			var n_ready := useful.filter(func(id): return _can_cast_now(h, id)).size()
-			var names: Array = useful.map(func(id): return GameData.SPELLS[id]["name"])
+			var names: Array = useful.map(func(id): return GameData.ITEMS[id]["name"] if GameData.ITEMS.has(id) else GameData.SPELLS[id]["name"])
 			_btn("Sorts de %s (%d) ▾" % [h.name, n_ready], _open_spell_menu.bind(h, useful), n_ready > 0,
 				"Sorts utiles maintenant (%s). %s a %d emplacement(s) de sort." % [", ".join(names), h.name, h.slots],
 				"plus assez d'emplacements de sort : reposez-vous.")
@@ -1115,12 +1161,23 @@ func _explore_spells(s: GameState, h: Creature) -> Array:
 
 
 ## Le sort peut-il être lancé maintenant (emplacements, une fois par repos, action disponible) ?
-func _can_cast_now(c: Creature, sp_id: String) -> bool:
+func _can_cast_now(c: Creature, entry: String) -> bool:
+	var sp_id := _entry_spell(c, entry)
+	if sp_id == "":
+		return false
 	var sp: Dictionary = GameData.SPELLS[sp_id]
-	if c.slots < c.spell_cost(sp_id):
-		return false
-	if GameData.is_arcanum(sp_id) and c.uses_left(sp_id) <= 0:
-		return false
+	if entry == "baguette":
+		var w: Dictionary = c.equipment["baguette"]
+		if int(w.get("charges", GameData.ITEMS[w["id"]]["charges"])) <= 0:
+			return false
+	elif entry != sp_id:
+		if int(Session.state.scrolls.get(entry, 0)) <= 0:
+			return false
+	else:
+		if c.slots < c.spell_cost(sp_id):
+			return false
+		if GameData.is_arcanum(sp_id) and c.uses_left(sp_id) <= 0:
+			return false
 	if Session.state.mode == GameState.COMBAT:
 		return not c.bonus_used if sp.get("bonus", false) else not c.action_used
 	return true
@@ -1133,20 +1190,37 @@ func _open_spell_menu(c: Creature, spells: Array) -> void:
 	_spell_menu_caster = c
 	var combat := Session.state.mode == GameState.COMBAT
 	for i in spells.size():
-		var sp: Dictionary = GameData.SPELLS[spells[i]]
+		var entry: String = spells[i]
+		var sp_id := _entry_spell(c, entry)
+		var sp: Dictionary = GameData.SPELLS[sp_id]
 		var label: String = sp["name"]
-		var cost := c.spell_cost(spells[i])
 		var details: Array = []
-		details.append("tour de magie" if cost == 0 else "%d emplacement%s" % [cost, "s" if cost > 1 else ""])
+		var tip: String = sp["desc"]
+		if entry == "baguette":
+			var w: Dictionary = c.equipment["baguette"]
+			var d: Dictionary = GameData.ITEMS[w["id"]]
+			label = d["name"]
+			details.append("%d/%d charges" % [int(w.get("charges", d["charges"])), int(d["charges"])])
+			if d.has("dc"):
+				details.append("DD %d" % int(d["dc"]))
+			tip = "%s\n\n%s : %s" % [d["desc"], sp["name"], sp["desc"]]
+		elif entry != sp_id:
+			label = GameData.ITEMS[entry]["name"]
+			details.append("× %d" % int(Session.state.scrolls.get(entry, 0)))
+			details.append("sans emplacement")
+			tip = "Parchemin à usage unique (DD des sorts de %s).\n\n%s : %s" % [c.name, sp["name"], sp["desc"]]
+		else:
+			var cost := c.spell_cost(entry)
+			details.append("tour de magie" if cost == 0 else "%d emplacement%s" % [cost, "s" if cost > 1 else ""])
+			if GameData.is_arcanum(entry):
+				details.append("une fois par repos")
 		if sp.get("bonus", false):
 			details.append("action bonus")
-		if GameData.is_arcanum(spells[i]):
-			details.append("une fois par repos")
 		label += "  ·  " + ", ".join(details)
-		if combat and i < 10:
+		if combat and i < 10 and entry == sp_id:
 			label = "[%d]  %s" % [(i + 1) % 10, label]
 		_spell_menu.add_item(label, i)
-		_spell_menu.set_item_tooltip(i, _wrap(sp["desc"]))
+		_spell_menu.set_item_tooltip(i, _wrap(tip))
 		_spell_menu.set_item_disabled(i, not _can_cast_now(c, spells[i]))
 	_spell_menu.reset_size()
 	# Ouvert à gauche du pointeur (le panneau est à droite), sans sortir de l'écran.

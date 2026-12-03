@@ -7,7 +7,7 @@ signal recruit_requested
 var hero_list: ItemList
 var sheet_mini: TextureRect
 var sheet_text: RichTextLabel
-var slots_box: VBoxContainer
+var slots_box: GridContainer
 var dismiss_btn: Button
 var stash_list: ItemList
 var stash_info: RichTextLabel
@@ -45,6 +45,7 @@ func _ready() -> void:
 	gold_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gold_label.add_theme_font_size_override("font_size", 20)
 	gold_label.add_theme_color_override("font_color", Color("#ffd75e"))
+	gold_label.mouse_filter = Control.MOUSE_FILTER_PASS   # bulle d'aide : détail des parchemins
 	top.add_child(gold_label)
 	var back := Button.new()
 	back.text = "Retour au menu"
@@ -93,8 +94,11 @@ func _ready() -> void:
 	sheet_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sheet_text)
 	c2.add_child(UiAssets.title("Équipement", 20))
-	slots_box = VBoxContainer.new()
-	slots_box.add_theme_constant_override("separation", 6)
+	# Emplacements sur deux colonnes : les 8 tiennent sous la fiche sans défiler.
+	slots_box = GridContainer.new()
+	slots_box.columns = 2
+	slots_box.add_theme_constant_override("h_separation", 6)
+	slots_box.add_theme_constant_override("v_separation", 6)
 	c2.add_child(slots_box)
 
 	# --- colonne 3 : coffre et marchand
@@ -194,7 +198,8 @@ func _save() -> void:
 
 func refresh() -> void:
 	var g: Guild = Session.guild
-	gold_label.text = "Or : %d po   ·   Potions de soins : %d" % [g.gold, g.potions]
+	gold_label.text = "Or : %d po   ·   Potions de soins : %d   ·   Parchemins : %d" % [g.gold, g.potions, Guild.scrolls_count(g.scrolls)]
+	gold_label.tooltip_text = "Parchemins de la guilde : %s." % Guild.scrolls_text(g.scrolls)
 	hero_list.clear()
 	_hero_uids.clear()
 	for h in g.heroes:
@@ -264,6 +269,7 @@ func _refresh_sheet() -> void:
 	for slot in GameData.EQUIP_SLOTS:
 		var row := PanelContainer.new()
 		row.add_theme_stylebox_override("panel", UiAssets.panel_box(Color(0.16, 0.16, 0.2)))
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slots_box.add_child(row)
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 12)
@@ -316,7 +322,10 @@ func _build_shop() -> void:
 	_shop_ids.clear()
 	shop_list.add_item("Potion de soins (2d4+2 PV) — %d po" % GameData.POTION_PRICE, UiAssets.item_icon("potion"))
 	_shop_ids.append("potion")
-	for id in GameData.ITEMS:
+	# Parchemins juste après les potions, puis l'équipement.
+	var ids: Array = GameData.scroll_ids()
+	ids.append_array(GameData.ITEMS.keys().filter(func(id): return GameData.ITEMS[id]["slot"] != "parchemin"))
+	for id in ids:
 		var d: Dictionary = GameData.ITEMS[id]
 		if not d.get("shop", true):
 			continue
@@ -352,6 +361,9 @@ func _refresh_buttons() -> void:
 		buy_btn.disabled = Session.guild.gold < price
 		if id == "potion":
 			shop_info.text = "Les potions de la guilde partent toutes avec le groupe en expédition."
+		elif GameData.ITEMS[id]["slot"] == "parchemin":
+			var who := ", ".join(GameData.scroll_classes(id))
+			shop_info.text = "À usage unique, lu pendant l'expédition par un héros de cette classe : %s. Les parchemins de la guilde partent tous avec le groupe." % who
 		elif h != null:
 			var ok := GameData.can_use(h.cls, id)
 			shop_info.text = ("[color=#8ef08e]%s saurait l'utiliser.[/color]" % h.name) if ok else ("[color=#ff8080]Un %s ne sait pas utiliser cet objet.[/color]" % GameData.CLASSES[h.cls]["name"].to_lower())

@@ -76,9 +76,11 @@ PROPS = {
 
 
 # Objets générés debout puis couchés en diagonale (angle en degrés, sens antihoraire).
-ROTATE = {"arc_court": -40, "arc_long": -40, "dague": 140, "epee_deux_mains": 140, "masse": -40}
+ROTATE = {"arc_court": -40, "arc_long": -40, "dague": 140, "epee_deux_mains": 140, "masse": -40,
+          "baguette_projectiles": -40, "baguette_toile": -40, "baguette_boules_de_feu": -40}
 # Images retenues (graines) : arbalete 34, arc_court 45, arc_long 42, dague 42 (tournée de 180°),
 # epee_deux_mains 41, masse 41 ; epee_courte et epee_longue viennent du prompt epee_deux_mains, graines 43 et 51.
+# Objets magiques (C10) : graine 1 pour tous, sauf anneau_regeneration (graine 2) et parchemin_sommeil (graine 5).
 
 # Objets (icônes de l'écran de gestion) : style accessoire de figurine, détourés.
 ITEMS = {
@@ -103,6 +105,19 @@ ITEMS = {
     "bouclier": "A round wooden shield with a steel rim and boss, painted blue, front view.",
     "amulette": "A golden amulet with a glowing blue gemstone on a gold chain.",
     "potion": "A round glass potion bottle with a cork, filled with glowing red liquid.",
+    # objets magiques (C10) : parchemins, baguettes, anneaux, capes
+    "parchemin_sommeil": "Only one single rolled-up parchment scroll (just one roll, not two) lying diagonally, slightly unrolled at one end, tied in the middle with a pale blue ribbon and closed with a round deep blue wax seal. Blank parchment, no writing.",
+    "parchemin_soins": "A single rolled-up parchment scroll lying diagonally, slightly unrolled at one end, tied in the middle with a bright green ribbon and closed with a round green wax seal. Blank parchment, no writing.",
+    "parchemin_boule_de_feu": "A single rolled-up parchment scroll lying diagonally, slightly unrolled at one end, tied in the middle with a bright red ribbon and closed with a round red wax seal, small glowing embers around it. Blank parchment, no writing.",
+    "parchemin_retour_a_la_vie": "A single rolled-up parchment scroll lying diagonally, slightly unrolled at one end, tied in the middle with a golden ribbon and closed with a round golden wax seal, soft warm golden glow around it. Blank parchment, no writing.",
+    "baguette_projectiles": "A single short magic wand standing perfectly vertical, tip up, about as long as a forearm, a thick sturdy rod clearly visible: polished dark brown wood with a silver handle at the bottom and a large glowing violet crystal at the tip, violet sparks. Simple, nothing else, not a staff, not a spear.",
+    "baguette_toile": "A single short magic wand standing perfectly vertical, tip up, about as long as a forearm, a thick sturdy rod clearly visible: pale ivory bone wrapped with white spider silk threads and cobwebs, a silver spider ornament at the tip. Simple, nothing else, not a staff, not a spear.",
+    "baguette_boules_de_feu": "A single short magic wand standing perfectly vertical, tip up, about as long as a forearm, a thick sturdy rod clearly visible: charred black wood with a gold handle at the bottom and a large glowing orange fire gem at the tip, small flames around the gem. Simple, nothing else, not a staff, not a spear.",
+    "anneau_protection": "A single small finger ring, a piece of jewelry, close-up macro view from a three-quarter angle: a thin round polished silver band forming a perfect circle with an empty round hole in the middle clearly visible, one small round blue sapphire set on top of the band. Small, simple, elegant, nothing else, not a shield, not a pendant.",
+    "anneau_liberte": "A single small finger ring, a piece of jewelry, close-up macro view from a three-quarter angle: a thin round polished gold band forming a perfect circle with an empty round hole in the middle clearly visible, the band engraved with tiny feathers, two small golden wings on top of the band. Small, simple, elegant, nothing else, not a shield, not a pendant.",
+    "anneau_regeneration": "A single small finger ring, a piece of jewelry, close-up macro view from a three-quarter angle: a thin round polished gold band forming a perfect circle with an empty round hole in the middle clearly visible, one round green emerald set on top of the band, a soft green glow. Small, simple, elegant, nothing else, not a shield, not a pendant.",
+    "cape_protection": "A long bright royal blue cloak with a hood on its own, with silver embroidered trim along the edges, displayed flat and spread open, front view, a round silver clasp at the collar, well lit.",
+    "cape_deplacement": "A long bright violet cloak with a hood on its own, displayed flat and spread open, front view, well lit, its edges shimmering and blurred with a faint ghostly double outline in light violet, as if shifting.",
 }
 
 

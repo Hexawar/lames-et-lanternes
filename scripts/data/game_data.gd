@@ -215,14 +215,22 @@ const CLASSES := {
 }
 
 ## Emplacements d'équipement d'un héros.
-const EQUIP_SLOTS := ["arme", "distance", "armure", "bouclier", "amulette"]
+const EQUIP_SLOTS := ["arme", "distance", "armure", "bouclier", "amulette", "anneau", "cape", "baguette"]
 const SLOT_NAMES := {
 	"arme": "Arme", "distance": "Arme à distance", "armure": "Armure",
-	"bouclier": "Bouclier", "amulette": "Amulette",
+	"bouclier": "Bouclier", "amulette": "Amulette", "anneau": "Anneau", "cape": "Cape", "baguette": "Baguette",
 }
 ## Objets (SRD 5.1). cat : catégorie de maîtrise ; price en pièces d'or ; shop : vendu par le marchand.
 ## Armes : dice, ability (str, dex ou finesse = la meilleure des deux), range en cases, two_handed.
 ## Armures : base, dex_max (-1 = illimité, 0 = aucun). Bouclier / amulette : ac.
+## Objets magiques (wondrous : trouvés seulement dans les coffres, à partir de min_depth) :
+##   anneaux et capes : ac et save (bonus à la CA et aux JS), immune (états évités),
+##   regen (PV regagnés au début de chacun de ses tours), displacement (attaques contre lui avec
+##   le désavantage tant qu'il n'a pas été touché depuis son dernier tour) ;
+##   baguettes : spell (sort lancé, sans emplacement), charges (rechargées à chaque repos long),
+##   dc (DD fixe de la baguette), caster (réservée aux lanceurs de sorts).
+## Parchemins (slot « parchemin ») : consommables comme les potions, lus par un héros dont la
+## classe connaît le sort (spell), sans emplacement. Vendus par le marchand, trouvés dans les coffres.
 const ITEMS := {
 	"dague": {"name": "Dague", "slot": "arme", "cat": "simple", "dice": "1d4", "ability": "finesse", "range": 1, "price": 2},
 	"baton": {"name": "Bâton", "slot": "arme", "cat": "simple", "dice": "1d6", "ability": "str", "range": 1, "price": 1},
@@ -243,7 +251,27 @@ const ITEMS := {
 	"cotte_mailles": {"name": "Cotte de mailles", "slot": "armure", "cat": "lourde", "base": 16, "dex_max": 0, "price": 75},
 	"harnois": {"name": "Harnois", "slot": "armure", "cat": "lourde", "base": 18, "dex_max": 0, "price": 1500},
 	"bouclier": {"name": "Bouclier", "slot": "bouclier", "cat": "bouclier", "ac": 2, "price": 10},
-	"amulette": {"name": "Amulette de protection", "slot": "amulette", "cat": "", "ac": 1, "price": 400, "shop": false},
+	"amulette": {"name": "Amulette de protection", "slot": "amulette", "cat": "", "ac": 1, "price": 400, "shop": false, "wondrous": true},
+	"anneau_protection": {"name": "Anneau de protection", "slot": "anneau", "cat": "", "ac": 1, "save": 1, "price": 3500,
+		"shop": false, "wondrous": true, "min_depth": 3, "desc": "+1 à la CA et à tous les jets de sauvegarde."},
+	"anneau_liberte": {"name": "Anneau de liberté d'action", "slot": "anneau", "cat": "", "immune": ["paralyse", "entrave", "ralenti"], "price": 4000,
+		"shop": false, "wondrous": true, "min_depth": 5, "desc": "Le porteur ne peut être ni paralysé, ni entravé, ni ralenti."},
+	"anneau_regeneration": {"name": "Anneau de régénération", "slot": "anneau", "cat": "", "regen": "1d6", "price": 12000,
+		"shop": false, "wondrous": true, "min_depth": 11, "desc": "Au début de chacun de ses tours de combat, le porteur récupère 1d6 PV (s'il n'est pas à 0 PV)."},
+	"cape_protection": {"name": "Cape de protection", "slot": "cape", "cat": "", "ac": 1, "save": 1, "price": 3500,
+		"shop": false, "wondrous": true, "min_depth": 1, "desc": "+1 à la CA et à tous les jets de sauvegarde."},
+	"cape_deplacement": {"name": "Cape de déplacement", "slot": "cape", "cat": "", "displacement": true, "price": 6000,
+		"shop": false, "wondrous": true, "min_depth": 7, "desc": "Le porteur paraît être à côté de sa position réelle : les attaques contre lui ont le désavantage, jusqu'à ce qu'il soit touché ; l'effet revient au début de son tour."},
+	"baguette_projectiles": {"name": "Baguette de projectiles magiques", "slot": "baguette", "cat": "", "spell": "projectile_magique", "charges": 7, "price": 800,
+		"shop": false, "wondrous": true, "min_depth": 1, "desc": "Action : lance Projectile magique (une charge). 7 charges, rechargées à chaque repos long. Utilisable par tous."},
+	"baguette_toile": {"name": "Baguette de toile d'araignée", "slot": "baguette", "cat": "", "spell": "toile_d_araignee", "charges": 7, "dc": 15, "caster": true, "price": 1500,
+		"shop": false, "wondrous": true, "min_depth": 3, "desc": "Action : lance Toile d'araignée, DD 15 (une charge). 7 charges, rechargées à chaque repos long. Réservée aux lanceurs de sorts."},
+	"baguette_boules_de_feu": {"name": "Baguette de boules de feu", "slot": "baguette", "cat": "", "spell": "boule_de_feu", "charges": 7, "dc": 15, "caster": true, "price": 5000,
+		"shop": false, "wondrous": true, "min_depth": 7, "desc": "Action : lance Boule de feu, DD 15 (une charge). 7 charges, rechargées à chaque repos long. Réservée aux lanceurs de sorts."},
+	"parchemin_sommeil": {"name": "Parchemin de sommeil", "slot": "parchemin", "cat": "", "spell": "sommeil", "price": 75, "min_depth": 1},
+	"parchemin_soins": {"name": "Parchemin de soins", "slot": "parchemin", "cat": "", "spell": "soins", "price": 60, "min_depth": 1},
+	"parchemin_boule_de_feu": {"name": "Parchemin de boule de feu", "slot": "parchemin", "cat": "", "spell": "boule_de_feu", "price": 300, "min_depth": 3},
+	"parchemin_retour_a_la_vie": {"name": "Parchemin de retour à la vie", "slot": "parchemin", "cat": "", "spell": "retour_a_la_vie", "price": 500, "min_depth": 3},
 }
 const POTION_PRICE := 50
 
@@ -478,6 +506,8 @@ const SPELLS := {
 ## traits : pack (tactique de groupe), undead (mort-vivant), regen (régénère 10 PV par tour),
 ## humanoid (cible d'Immobilisation de personne), construct (insensible au poison, à la paralysie
 ## et à la peur), frightful (Présence terrifiante à son premier tour).
+## breath : souffle en cône de range cases devant le monstre, dice dégâts (moitié si le JS save
+## contre dc réussit) ; recharge sur 5-6 au d6, au début de chacun de ses tours.
 ## cond d'une attaque : état infligé à la cible touchée qui rate son JS (dc) ; immune_race : race insensible.
 const MONSTERS := {
 	"rat": {
@@ -601,6 +631,7 @@ const MONSTERS := {
 		"name": "Jeune dragon rouge", "letter": "D", "color": "#d03030", "ac": 18, "hp": "17d10+85", "speed": 8, "dex": 10, "xp": 5900,
 		"multi": 3, "save": 6,
 		"attacks": [{"name": "Morsure et griffes", "to_hit": 10, "dice": "2d8", "dmg": 6, "range": 1}],
+		"breath": {"name": "Souffle de feu", "dice": "16d6", "dc": 17, "save": "dex", "range": 6},
 	},
 	"geant_tempetes": {
 		"name": "Géant des tempêtes", "letter": "G", "color": "#7090e0", "ac": 16, "hp": "20d12+100", "speed": 10, "dex": 14, "xp": 10000,
@@ -624,6 +655,7 @@ const MONSTERS := {
 		"name": "Dragon rouge adulte", "letter": "D", "color": "#ff3020", "ac": 19, "hp": "19d12+133", "speed": 8, "dex": 10, "xp": 18000,
 		"multi": 3, "save": 9, "traits": ["frightful"],
 		"attacks": [{"name": "Morsure et griffes", "to_hit": 14, "dice": "2d8", "dmg": 8, "range": 1}],
+		"breath": {"name": "Souffle de feu", "dice": "18d6", "dc": 21, "save": "dex", "range": 12},
 	},
 	"balor": {
 		"name": "Balor", "letter": "B", "color": "#ff5010", "ac": 19, "hp": "21d12+136", "speed": 8, "dex": 15, "xp": 22000,
@@ -830,8 +862,47 @@ static func item_stats(it: Dictionary) -> String:
 			var dm: int = d["dex_max"]
 			var dex := " + DEX" if dm < 0 else ("" if dm == 0 else " + DEX (max %d)" % dm)
 			return "CA %d%s%s" % [int(d["base"]) + b, dex, ""]
+		"baguette":
+			var maxc: int = d["charges"]
+			var t := "%s, %d/%d charges" % [SPELLS[d["spell"]]["name"], int(it.get("charges", maxc)), maxc]
+			if d.has("dc"):
+				t += ", DD %d" % int(d["dc"])
+			return t
+		"parchemin":
+			return "%s, à usage unique (%s)" % [SPELLS[d["spell"]]["name"], ", ".join(scroll_classes(it["id"]))]
 		_:
-			return "CA +%d" % (int(d["ac"]) + b)
+			if d.has("immune"):
+				return "insensible : " + ", ".join((d["immune"] as Array).map(func(c): return CONDITIONS[c]["name"].to_lower()))
+			if d.has("regen"):
+				return "régénère %s PV par tour" % d["regen"]
+			if d.get("displacement", false):
+				return "attaques contre lui avec désavantage"
+			var t := "CA +%d" % (int(d["ac"]) + b)
+			if d.has("save"):
+				t += ", JS +%d" % (int(d["save"]) + b)
+			return t
+
+
+## Nouvel objet (charges pleines pour une baguette).
+static func new_item(item_id: String, bonus: int = 0) -> Dictionary:
+	var it := {"id": item_id, "bonus": bonus}
+	if ITEMS[item_id].has("charges"):
+		it["charges"] = int(ITEMS[item_id]["charges"])
+	return it
+
+
+## Noms des classes qui peuvent lire ce parchemin (celles qui connaissent son sort).
+static func scroll_classes(item_id: String) -> Array:
+	var out: Array = []
+	for cls in CLASSES:
+		if (CLASSES[cls]["spells"] as Array).has(ITEMS[item_id]["spell"]):
+			out.append(CLASSES[cls]["name"].to_lower())
+	return out
+
+
+## Parchemins dans l'ordre du catalogue.
+static func scroll_ids() -> Array:
+	return ITEMS.keys().filter(func(id): return ITEMS[id]["slot"] == "parchemin")
 
 
 ## Le héros de cette classe sait-il utiliser cet objet ?
@@ -844,6 +915,10 @@ static func can_use(cls: String, item_id: String) -> bool:
 			return wp.has(d["cat"]) or wp.has(item_id)
 		"armure", "bouclier":
 			return (cd["armor_prof"] as Array).has(d["cat"])
+		"parchemin":
+			return (cd["spells"] as Array).has(d["spell"])
+		"baguette":
+			return not d.get("caster", false) or cd["spell_ability"] != ""
 		_:
 			return true
 
