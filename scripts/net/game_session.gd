@@ -10,6 +10,8 @@ extends Node
 signal state_changed
 signal log_added(lines: Array)
 signal sounds_played(ids: Array)
+## Effets visuels de la dernière action (chiffres de dégâts, chemins des monstres...).
+signal fx_played(events: Array)
 
 ## Dossier des sauvegardes (les tests en utilisent un autre pour ne jamais toucher à celles du joueur).
 var save_dir := "user://sauvegardes/"
@@ -139,6 +141,9 @@ func _flush() -> void:
 	if not state.sounds.is_empty():
 		sounds_played.emit(state.sounds.duplicate())
 		state.sounds.clear()
+	if not state.fx.is_empty():
+		fx_played.emit(state.fx.duplicate())
+		state.fx.clear()
 	state_changed.emit()
 
 

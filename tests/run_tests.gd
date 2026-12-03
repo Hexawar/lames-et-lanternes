@@ -537,6 +537,12 @@ func _test_sounds() -> void:
 	s._perform_attack(h, m, s._melee_attack(h))
 	check(s.sounds.has("touche") or s.sounds.has("rate") or s.sounds.has("critique"), "une attaque au corps à corps fait un bruit (%s)" % str(s.sounds))
 	check(not s.to_dict().has("sounds"), "les bruitages ne sont pas sauvegardés")
+	var fx_ok := s.fx.any(func(e): return e["t"] in ["hit", "miss"] and e["id"] == m.id)
+	check(fx_ok, "une attaque produit un effet visuel (chiffre de dégâts ou raté)")
+	check(not s.to_dict().has("fx"), "les effets visuels ne sont pas sauvegardés")
+	s.fx.clear()
+	s._heal(h, 3, "test")
+	check(s.fx.size() == 1 and s.fx[0]["t"] == "heal" and int(s.fx[0]["amount"]) == 3, "un soin produit un chiffre vert")
 
 
 ## Groupe de 4 héros montés au niveau donné.
