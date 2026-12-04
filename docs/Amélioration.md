@@ -39,7 +39,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 
 | N° | Amélioration | Priorité | Statut | Notes |
 |---|---|---|---|---|
-| P1 | **Améliorations de la guilde** : forge, temple (résurrection contre de l'or), bibliothèque | 2 | ⬜ À faire | Donne un usage à l'or accumulé |
+| P1 | **Améliorations de la guilde** : forge, temple (résurrection contre de l'or), bibliothèque | 2 | 🔨 Fait | Onglet « Bâtiments » de la guilde : forge (500 po ; arme, armure ou bouclier du coffre jusqu'à +3, 500 po par point de bonus visé), temple (750 po ; résurrection à 200 po par niveau), bibliothèque (500 po ; un niveau pour 1 po par 2 PX manquants, jusqu'au meilleur héros moins 1) |
 | P2 | **Quêtes et campagne** : suite de donjons avec un fil conducteur, ou contrats | 3 | ⬜ À faire | |
 | P3 | **Succès et statistiques** : monstres vaincus, plus grande profondeur, héros tombés | 3 | ⬜ À faire | |
 

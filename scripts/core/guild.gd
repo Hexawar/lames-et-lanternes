@@ -1,11 +1,25 @@
 class_name Guild
 extends RefCounted
-## La guilde : héros permanents, coffre commun (objets non équipés), or et potions.
+## La guilde : héros permanents, coffre commun (objets non équipés), or, potions et bâtiments.
 ## Persiste d'une expédition à l'autre (fichier séparé des sauvegardes de partie).
 
 const MAX_HEROES := 12
 const START_GOLD := 50
 const START_POTIONS := 3
+## Bâtiments de la guilde, construits une fois pour toutes contre de l'or.
+const BUILDINGS := {
+	"forge": {"name": "Forge", "price": 500,
+		"desc": "Améliore une arme, une armure ou un bouclier du coffre : +1, puis +2, puis +3. Prix : 500 po par point de bonus visé (+1 : 500 po, +2 : 1000 po, +3 : 1500 po)."},
+	"temple": {"name": "Temple", "price": 750,
+		"desc": "Ramène à la vie un héros mort, pour 200 po par niveau du héros. L'équipement perdu dans le donjon ne revient pas."},
+	"bibliotheque": {"name": "Bibliothèque", "price": 500,
+		"desc": "Un héros étudie pour gagner un niveau : 1 po pour 2 PX manquants, sans dépasser le niveau du meilleur héros de la guilde moins 1."},
+}
+## Emplacements des objets que la forge sait améliorer.
+const FORGE_SLOTS := ["arme", "distance", "armure", "bouclier"]
+const FORGE_MAX := 3
+const FORGE_PRICE := 500
+const RAISE_PRICE := 200
 
 var heroes: Array = []      # Creature (uid > 0)
 var stash: Array = []       # objets {"id", "bonus"}
@@ -14,6 +28,8 @@ var potions: int = START_POTIONS
 ## Parchemins : clé d'objet (parchemin_...) -> nombre. Ils partent tous avec le groupe, comme les potions.
 var scrolls: Dictionary = {}
 var next_uid: int = 1
+## Bâtiments construits (clés de BUILDINGS).
+var buildings: Array = []
 
 
 func hero(uid: int) -> Creature:
@@ -120,11 +136,146 @@ func sell_scroll(item_id: String) -> int:
 	return value
 
 
+# ---------------------------------------------------------------- bâtiments
+
+func has_building(id: String) -> bool:
+	return buildings.has(id)
+
+
+## Construit un bâtiment. Retourne un message d'erreur ou "".
+func build(id: String) -> String:
+	if not BUILDINGS.has(id):
+		return "Bâtiment inconnu."
+	if has_building(id):
+		return "%s : déjà construite." % BUILDINGS[id]["name"]
+	var price: int = BUILDINGS[id]["price"]
+	if gold < price:
+		return "Pas assez d'or (%d po nécessaires)." % price
+	gold -= price
+	buildings.append(id)
+	return ""
+
+
+## Prix pour faire passer l'objet au bonus suivant à la forge.
+static func forge_cost(it: Dictionary) -> int:
+	return FORGE_PRICE * (int(it.get("bonus", 0)) + 1)
+
+
+## Pourquoi la forge ne peut pas améliorer cet objet ("" si elle le peut, or mis à part).
+static func forge_reason(it: Dictionary) -> String:
+	var d: Dictionary = GameData.ITEMS[it["id"]]
+	if not FORGE_SLOTS.has(d["slot"]):
+		return "La forge ne travaille que les armes, les armures et les boucliers."
+	if d.get("unique", false):
+		return "Un objet unique ne se reforge pas."
+	if int(it.get("bonus", 0)) >= FORGE_MAX:
+		return "Déjà au plus haut (+%d)." % FORGE_MAX
+	return ""
+
+
+## Améliore l'objet n° index du coffre d'un point de bonus. Retourne un message d'erreur ou "".
+func forge(index: int) -> String:
+	if not has_building("forge"):
+		return "Il faut d'abord construire la forge."
+	if index < 0 or index >= stash.size():
+		return "Objet introuvable."
+	var it: Dictionary = stash[index]
+	var err := forge_reason(it)
+	if err != "":
+		return err
+	var price := forge_cost(it)
+	if gold < price:
+		return "Pas assez d'or (%d po nécessaires)." % price
+	gold -= price
+	it["bonus"] = int(it.get("bonus", 0)) + 1
+	return ""
+
+
+## Prix de la résurrection d'un héros au temple.
+static func raise_cost(h: Creature) -> int:
+	return RAISE_PRICE * h.level
+
+
+## Ressuscite un héros mort au temple. Retourne un message d'erreur ou "".
+func raise_dead(uid: int) -> String:
+	if not has_building("temple"):
+		return "Il faut d'abord construire le temple."
+	var h := hero(uid)
+	if h == null:
+		return "Héros introuvable."
+	if not h.dead:
+		return "%s est bien vivant." % h.name
+	var price := raise_cost(h)
+	if gold < price:
+		return "Pas assez d'or (%d po nécessaires)." % price
+	gold -= price
+	h.dead = false
+	h.hp = h.max_hp
+	h.slots = h.slots_max
+	h.conditions.clear()
+	h.stable = false
+	h.death_successes = 0
+	h.death_failures = 0
+	return ""
+
+
+## Niveau qu'un héros peut atteindre en étudiant : celui du meilleur héros vivant moins 1.
+func study_cap() -> int:
+	var best := 0
+	for h in living():
+		best = maxi(best, h.level)
+	return best - 1
+
+
+## PX qui manquent au héros pour le niveau suivant.
+static func study_xp(h: Creature) -> int:
+	if h.level >= GameData.MAX_LEVEL:
+		return 0
+	return maxi(0, int(GameData.XP_THRESHOLDS[h.level]) - h.xp)
+
+
+## Prix de l'étude : 1 po pour 2 PX manquants.
+static func study_cost(h: Creature) -> int:
+	return maxi(1, (study_xp(h) + 1) / 2)
+
+
+## Pourquoi le héros ne peut pas étudier ("" s'il le peut, or mis à part).
+func study_reason(h: Creature) -> String:
+	if h.dead:
+		return "%s est mort." % h.name
+	if h.level >= GameData.MAX_LEVEL:
+		return "%s a atteint le niveau maximal." % h.name
+	if h.level + 1 > study_cap():
+		return "Les livres n'apprennent rien à %s : on ne dépasse pas, en étudiant, le niveau du meilleur héros de la guilde moins 1 (niveau %d)." % [h.name, maxi(1, study_cap())]
+	return ""
+
+
+## Le héros étudie à la bibliothèque et gagne un niveau. Retourne un message d'erreur ou "".
+func study(uid: int) -> String:
+	if not has_building("bibliotheque"):
+		return "Il faut d'abord construire la bibliothèque."
+	var h := hero(uid)
+	if h == null:
+		return "Héros introuvable."
+	var err := study_reason(h)
+	if err != "":
+		return err
+	var price := study_cost(h)
+	if gold < price:
+		return "Pas assez d'or (%d po nécessaires)." % price
+	gold -= price
+	GameState.new().gain_xp(h, study_xp(h))
+	h.hp = h.max_hp
+	h.slots = h.slots_max
+	return ""
+
+
 func to_dict() -> Dictionary:
 	var hs: Array = []
 	for h in heroes:
 		hs.append(h.to_dict())
-	return {"heroes": hs, "stash": stash.duplicate(true), "gold": gold, "potions": potions, "scrolls": scrolls.duplicate(), "next_uid": next_uid}
+	return {"heroes": hs, "stash": stash.duplicate(true), "gold": gold, "potions": potions, "scrolls": scrolls.duplicate(), "next_uid": next_uid,
+		"buildings": buildings.duplicate()}
 
 
 ## Parchemins en texte (« 2 × Parchemin de soins, 1 × ... »), "aucun" s'il n'y en a pas.
@@ -159,4 +310,5 @@ static func from_dict(d: Dictionary) -> Guild:
 	g.potions = d.get("potions", START_POTIONS)
 	g.scrolls = (d.get("scrolls", {}) as Dictionary).duplicate()
 	g.next_uid = d.get("next_uid", 1)
+	g.buildings = (d.get("buildings", []) as Array).duplicate()
 	return g

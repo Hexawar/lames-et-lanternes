@@ -19,6 +19,7 @@ func _initialize() -> void:
 	_test_control_spells()
 	_test_magic_items()
 	_test_unique_items()
+	_test_guild_buildings()
 	_test_dragon_breath()
 	_test_themes()
 	_test_traps_secrets()
@@ -585,6 +586,65 @@ func _hit_line(s: GameState, att: Creature, tgt: Creature, atk: Dictionary) -> S
 		if tgt.hp < before:
 			return "\n".join(s.log_lines.slice(n))
 	return ""
+
+
+func _test_guild_buildings() -> void:
+	print("- Bâtiments de la guilde")
+	var g := Guild.new()
+	g.gold = 5000
+	check(g.build("chateau") != "" and g.buildings.is_empty(), "bâtiment inconnu refusé")
+	# Forge : +1, +2, +3 sur une arme, une armure ou un bouclier du coffre
+	g.stash.append(GameData.new_item("epee_longue"))
+	check(g.forge(0) != "" and int(g.stash[0]["bonus"]) == 0, "pas de forge sans l'avoir construite")
+	check(g.build("forge") == "" and g.has_building("forge") and g.gold == 4500, "forge construite (500 po)")
+	check(g.build("forge") != "" and g.gold == 4500, "on ne construit pas deux fois la forge")
+	check(Guild.forge_cost(g.stash[0]) == 500 and g.forge(0) == "" and int(g.stash[0]["bonus"]) == 1 and g.gold == 4000, "forge : épée longue +1 pour 500 po")
+	check(g.forge(0) == "" and g.forge(0) == "" and int(g.stash[0]["bonus"]) == 3 and g.gold == 1500, "forge : +2 pour 1000 po, +3 pour 1500 po")
+	check(g.forge(0) != "" and int(g.stash[0]["bonus"]) == 3 and g.gold == 1500, "forge : pas au-delà de +3")
+	check(Guild.forge_reason(GameData.new_item("bouclier")) == "" and Guild.forge_reason(GameData.new_item("armure_cuir")) == "", "la forge travaille boucliers et armures")
+	check(Guild.forge_reason(GameData.new_item("anneau_protection")) != "" and Guild.forge_reason(GameData.new_item("langue_de_feu")) != "",
+		"ni anneau ni objet unique à la forge")
+	g.gold = 100
+	g.stash.append(GameData.new_item("bouclier"))
+	check(g.forge(1) != "" and int(g.stash[1]["bonus"]) == 0 and g.gold == 100, "forge : pas assez d'or")
+	# Temple : 200 po par niveau du héros
+	g.gold = 5000
+	var leveler := GameState.new()
+	var vet := Creature.make_hero("Vétéran", "humain", "guerrier", GameData.assign_scores("guerrier", GameData.STANDARD_ARRAY))
+	leveler.gain_xp(vet, GameData.XP_THRESHOLDS[4])
+	g.recruit(vet)
+	var fallen := Creature.make_hero("Défunt", "nain", "clerc", GameData.assign_scores("clerc", GameData.STANDARD_ARRAY))
+	leveler.gain_xp(fallen, GameData.XP_THRESHOLDS[2])
+	g.recruit(fallen)
+	fallen.dead = true
+	fallen.hp = 0
+	check(g.raise_dead(fallen.uid) != "" and fallen.dead, "pas de résurrection sans temple")
+	check(g.build("temple") == "" and g.gold == 4250, "temple construit (750 po)")
+	check(Guild.raise_cost(fallen) == 600 and g.raise_dead(fallen.uid) == "" and not fallen.dead and fallen.hp == fallen.max_hp and g.gold == 3650,
+		"temple : héros de niveau 3 ressuscité pour 600 po")
+	check(g.raise_dead(fallen.uid) != "" and g.gold == 3650, "on ne ressuscite pas un vivant")
+	# Bibliothèque : 1 po pour 2 PX, jusqu'au niveau du meilleur héros moins 1
+	var rookie := Creature.make_hero("Recrue", "elfe", "magicien", GameData.assign_scores("magicien", GameData.STANDARD_ARRAY))
+	g.recruit(rookie)
+	check(g.study(rookie.uid) != "" and rookie.level == 1, "pas d'étude sans bibliothèque")
+	check(g.build("bibliotheque") == "" and g.gold == 3150, "bibliothèque construite (500 po)")
+	check(g.study_cap() == 4, "on étudie jusqu'au niveau du meilleur héros moins 1 (%d)" % g.study_cap())
+	var hp1 := rookie.max_hp
+	check(Guild.study_cost(rookie) == 150 and g.study(rookie.uid) == "" and rookie.level == 2 and rookie.xp == 300 and g.gold == 3000 and rookie.max_hp > hp1,
+		"bibliothèque : niveau 2 pour 150 po (%d po, niveau %d)" % [g.gold, rookie.level])
+	check(rookie.hp == rookie.max_hp and rookie.slots == rookie.slots_max, "PV et réserve de sorts pleins après l'étude")
+	check(g.study(rookie.uid) == "" and rookie.level == 3 and g.gold == 2700, "bibliothèque : niveau 3 pour 300 po")
+	check(g.study(rookie.uid) == "" and rookie.level == 4, "bibliothèque : niveau 4")
+	check(g.study_reason(rookie) != "" and g.study(rookie.uid) != "" and rookie.level == 4, "pas au-delà du meilleur héros moins 1")
+	check(g.study_reason(vet) != "", "le meilleur héros n'apprend rien dans les livres")
+	vet.dead = true
+	check(g.study_cap() == 3 and g.study_reason(vet) != "", "un mort n'étudie pas, et ne compte plus comme le meilleur héros")
+	# Sauvegarde
+	var back := Guild.from_dict(str_to_var(var_to_str(g.to_dict())))
+	check(back.buildings == ["forge", "temple", "bibliotheque"] and int(back.stash[0]["bonus"]) == 3, "bâtiments et objets forgés sauvegardés")
+	var old := g.to_dict()
+	old.erase("buildings")
+	check(Guild.from_dict(old).buildings.is_empty(), "guilde d'avant les bâtiments : aucun bâtiment")
 
 
 func _test_themes() -> void:
