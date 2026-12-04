@@ -1091,6 +1091,38 @@ func _yes(b: bool) -> String:
 	return "[color=#8ef08e]disponible[/color]" if b else "[color=#9a9a9a]utilisée[/color]"
 
 
+## Ordre d'initiative sur une seule ligne, à partir du combattant dont c'est le tour : ceux qui
+## ne tiennent pas dans la largeur du panneau sont résumés par « +N ».
+func _initiative_line(s: GameState) -> String:
+	var entries: Array = []   # [bbcode, texte brut]
+	var n := s.order.size()
+	for k in n:
+		var i := (s.turn_index + k) % n
+		var o := s.get_creature(s.order[i])
+		if o == null or o.dead:
+			continue
+		var nm := ("[b][u]%s[/u][/b]" % o.name) if i == s.turn_index else o.name
+		entries.append(["[color=%s]%s[/color]" % [o.color, nm], o.name])
+	var font := turn_label.get_theme_font("normal_font")
+	var fsize := turn_label.get_theme_font_size("normal_font_size")
+	var width: float = (turn_label.size.x if turn_label.size.x > 50.0 else 456.0) - 12.0
+	var plain := "Initiative : "
+	var shown: Array = []
+	for j in entries.size():
+		var cand: String = plain + ("" if j == 0 else " › ") + entries[j][1]
+		var rest: int = entries.size() - j - 1
+		var suffix := (" › +%d" % rest) if rest > 0 else ""
+		if j > 0 and font.get_string_size(cand + suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x > width:
+			break
+		plain = cand
+		shown.append(entries[j][0])
+	var line := "Initiative : " + " › ".join(shown)
+	var hidden := entries.size() - shown.size()
+	if hidden > 0:
+		line += " › [color=#9a9aa8]+%d[/color]" % hidden
+	return line
+
+
 func _refresh_turn(s: GameState) -> void:
 	var c := s.current_actor()
 	round_banner.visible = s.mode == GameState.COMBAT and not s.game_over and not s.victory
@@ -1099,16 +1131,7 @@ func _refresh_turn(s: GameState) -> void:
 		var lead_name: String = c.name if c != null else "?"
 		turn_label.text = "[b]Exploration[/b] — %s mène le groupe. Ouvrez les coffres et trouvez l'escalier qui descend.%s" % [lead_name, _bless_text(s)]
 		return
-	var names: Array = []
-	for i in s.order.size():
-		var o := s.get_creature(s.order[i])
-		if o == null or o.dead:
-			continue
-		var nm := o.name
-		if i == s.turn_index:
-			nm = "[b][u]%s[/u][/b]" % nm
-		names.append("[color=%s]%s[/color]" % [o.color, nm])
-	var t := "Initiative : %s\n" % " › ".join(names)
+	var t := _initiative_line(s) + "\n"
 	if c != null and c.is_hero:
 		var act := _yes(not c.action_used)
 		if c.attacks_left > 0:

@@ -303,6 +303,13 @@ func _run() -> void:
 	var clead := fcs.leader()
 	var kob := fcs._spawn("kobold", fcs._cells_near(clead.pos, 30).filter(func(p): return fcs.creature_at(p) == null and GameData.dist(p, clead.pos) >= 3)[0])
 	kob.awake = true
+	# beaucoup de monstres : l'ordre d'initiative doit tenir sur une ligne
+	var crowd: Array = []
+	for i in 8:
+		var cell: Array = fcs._cells_near(clead.pos, 120).filter(func(p): return fcs.creature_at(p) == null and GameData.dist(p, clead.pos) >= 2)
+		var extra := fcs._spawn("necrophage" if i % 2 == 0 else "kobold", cell[0])
+		extra.awake = true
+		crowd.append(extra)
 	fcs.start_combat()
 	fcs.turn_index = fcs.order.find(clead.id)
 	clead.moves_left = 0
@@ -329,6 +336,11 @@ func _run() -> void:
 	check(game0.actions_scroll.size.y < 40, "répartition périmée simulée (actions %d px)" % game0.actions_scroll.size.y)
 	game0.turn_label.resized.emit()
 	await _frames(3)
+	var init_line: String = game0.turn_label.get_parsed_text().split("\n")[0]
+	var tfont: Font = game0.turn_label.get_theme_font("normal_font")
+	var init_w: float = tfont.get_string_size(init_line, HORIZONTAL_ALIGNMENT_LEFT, -1, game0.turn_label.get_theme_font_size("normal_font_size")).x
+	check(init_line.begins_with("Initiative : " + clead.name) and init_line.contains("+") and init_w <= game0.turn_label.size.x,
+		"%d combattants : initiative sur une ligne, à partir du héros actif (%s ; %d / %d px)" % [fcs.order.size(), init_line, init_w, game0.turn_label.size.x])
 	var ban: Label = game0.round_banner
 	var map_r: Rect2 = game0.map_view.get_global_rect()
 	var ban_r: Rect2 = ban.get_global_rect()
@@ -372,6 +384,8 @@ func _run() -> void:
 		check(inside, "Fin du tour visible sans faire défiler (bouton %s, fenêtre %d px)" % [er, game0.size.y])
 		check(not eb.disabled and eb.text.contains("plus rien à faire"), "Fin du tour possible, signalé quand il ne reste rien à faire (%s)" % eb.text)
 	fcs.creatures.erase(kob)
+	for extra in crowd:
+		fcs.creatures.erase(extra)
 	fcs.mode = GameState.EXPLORE
 	fcs.order.clear()
 	game0._refresh()
