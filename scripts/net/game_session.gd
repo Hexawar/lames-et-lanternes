@@ -136,8 +136,12 @@ func finish_expedition() -> String:
 			contract_ok = true
 			prime = int(state.contract.get("prime", 0))
 			guild.gold += prime
-			guild.renown += 1
-			var reward := "Contrat rempli : prime de %d po, renommée de la guilde %d." % [prime, guild.renown]
+			var reward := "Contrat rempli : prime de %d po" % prime
+			if Contracts.gives_renown(state.difficulty):
+				guild.renown += 1
+				reward += ", renommée de la guilde %d." % guild.renown
+			else:
+				reward += " (pas de renommée en difficulté facile)."
 			if state.contract.get("unique", false):
 				var it := state._random_unique(1.0)
 				if not it.is_empty():

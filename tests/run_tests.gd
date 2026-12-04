@@ -750,6 +750,7 @@ func _test_contracts() -> void:
 	g.renown = 4
 	var gb := Guild.from_dict(str_to_var(var_to_str(g.to_dict())))
 	check(gb.renown == 4 and gb.contracts == g.contracts, "renommée et tableau sauvegardés")
+	check(not Contracts.gives_renown("facile") and Contracts.gives_renown("normal") and Contracts.gives_renown("difficile"), "pas de renommée en difficulté facile")
 
 
 func _test_achievements() -> void:

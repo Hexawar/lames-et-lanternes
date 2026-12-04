@@ -30,7 +30,7 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
 ## Principe
 
 1. **La guilde** (menu « Héros et équipement ») : vos héros sont permanents. Recrutez-en jusqu'à 12 : race (humain, elfe, nain, halfelin), classe (guerrier, roublard, magicien, clerc, barbare, paladin, rôdeur), caractéristiques au **4d6 en gardant les 3 meilleurs** ou au tableau standard. Chaque recrue arrive avec l'équipement de base de sa classe. La fiche de chaque héros montre sa figurine, ses statistiques et son équipement (arme, arme à distance, armure, bouclier, amulette, anneau, cape, baguette), que l'on change depuis le **coffre commun**. Le **marchand** vend armes, armures, potions et parchemins aux prix du SRD et rachète à moitié prix (parchemins compris : le coffre les liste après l'équipement, avec les classes qui savent les lire). Les maîtrises de classe sont respectées (un magicien ne porte ni armure ni bouclier, une arme à deux mains exclut le bouclier).
-   **Contrats** : la guilde propose 3 contrats de types différents, renouvelés après chaque expédition. On en choisit un au départ (ou aucun : expédition libre). La prime est versée si le groupe revient victorieux avec l'objectif rempli ; elle vaut le taux du contrat × la profondeur du dernier étage, +10 % par point de renommée (jusqu'à +100 %). Chaque contrat réussi donne 1 point de renommée ; à partir de 3, un contrat du tableau (★) promet aussi un objet unique, s'il en reste à trouver. L'avancement s'affiche en jeu sous l'en-tête.
+   **Contrats** : la guilde propose 3 contrats de types différents, renouvelés après chaque expédition. On en choisit un au départ (ou aucun : expédition libre). La prime est versée si le groupe revient victorieux avec l'objectif rempli ; elle vaut le taux du contrat × la profondeur du dernier étage, +10 % par point de renommée (jusqu'à +100 %). Chaque contrat réussi donne 1 point de renommée, sauf en difficulté facile (la prime reste versée) ; à partir de 3, un contrat du tableau (★) promet aussi un objet unique, s'il en reste à trouver. L'avancement s'affiche en jeu sous l'en-tête.
 
    | Contrat | Objectif | Taux |
    |---|---|---|
@@ -58,6 +58,7 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
    | Or des coffres / PX des monstres | × 0,75 / × 0,75 | × 1 / × 1 | × 1,5 / × 1,25 |
    | Coffres avec un objet magique | 15 % | 25 % | 40 % |
    | Bonus maximum des objets | selon la profondeur | selon la profondeur | un cran de plus (jusqu'à +3) |
+   | Renommée d'un contrat réussi | aucune | +1 | +1 |
 
    Exemple avec un héros de niveau 6 et un de niveau 1 : profondeur 1 en facile, 4 en normal, 6 en difficile. La difficulté est enregistrée avec la partie (les anciennes sauvegardes sont en normal).
 3. **Exploration** d'un donjon de 5 étages générés aléatoirement, dont le **thème** est tiré au sort à chaque expédition (affiché en haut du panneau et dans les sauvegardes) :
