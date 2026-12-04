@@ -17,7 +17,7 @@ const ACTIONS_MAX_H := 250
 const HELP_TEXT := """Se déplacer : flèches, ZQSD ou pavé numérique (7-9-1-3 en diagonale). Vers un monstre : attaque au contact.
 Clic gauche : cibler un monstre (deux clics = attaquer), choisir un allié, se déplacer vers une case. Clic droit : examiner. Molette : zoom.
 
-F : attaquer la cible
+F : attaquer la cible (hors d'atteinte, le héros s'en approche d'abord)
 1 à 9, 0 : sorts du héros actif (dans l'ordre du menu Sorts)
 B : action bonus (second souffle, ruse)
 G / V : foncer / esquiver
@@ -59,6 +59,8 @@ var target_id := -1
 var ally_id := -1
 var hover_tile := Vector2i(-1, -1)
 var walk_path: Array = []
+## Cible à frapper une fois la marche d'approche finie (voir _attack) ; -1 sinon.
+var _attack_after_walk := -1
 var _ai_timer := 0.0
 var _walk_timer := 0.0
 var _auto_timer := 0.0
@@ -227,6 +229,7 @@ func _process(delta: float) -> void:
 		return
 	if s.is_ai_turn():
 		walk_path.clear()
+		_attack_after_walk = -1
 		# On laisse le monstre précédent finir de se déplacer avant de faire jouer le suivant.
 		if map_view.is_moving():
 			return
@@ -257,6 +260,7 @@ func _walk_step() -> void:
 	var actor := s.current_actor()
 	if actor == null or not actor.is_hero:
 		walk_path.clear()
+		_attack_after_walk = -1
 		return
 	var nxt: Vector2i = walk_path.pop_front()
 	var dir := nxt - actor.pos
@@ -265,6 +269,15 @@ func _walk_step() -> void:
 	# La marche s'arrête aussi sur un piège (déclenché ou repéré) et sur une porte secrète.
 	if absi(dir.x) > 1 or absi(dir.y) > 1 or not Session.submit({"type": "move", "dir": dir}) or s.mode != mode_before or s.alerts != alerts_before:
 		walk_path.clear()
+		_attack_after_walk = -1
+		return
+	# Arrivé au contact de la cible : l'attaque demandée part.
+	if walk_path.is_empty() and _attack_after_walk >= 0:
+		var tid := _attack_after_walk
+		_attack_after_walk = -1
+		if s.mode == GameState.COMBAT and s.current_actor() == actor and actor.is_conscious():
+			target_id = tid
+			Session.submit({"type": "attack", "target": tid})
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -300,6 +313,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var dir := _dir_for(k)
 	if dir != Vector2i.ZERO:
 		walk_path.clear()
+		_attack_after_walk = -1
 		Session.submit({"type": "move", "dir": dir})
 		get_viewport().set_input_as_handled()
 		return
@@ -422,6 +436,18 @@ func _attack() -> void:
 	if target_id < 0:
 		_note("Aucune cible en vue.")
 		return
+	# Cible hors d'atteinte : le héros s'en approche (en enjambant ses alliés), puis frappe.
+	var s: GameState = Session.state
+	var c := s.current_actor()
+	var t := s.get_creature(target_id)
+	if s.mode == GameState.COMBAT and c != null and c.is_hero and t != null and s.best_attack(c, t).is_empty() \
+			and (not c.action_used or c.attacks_left > 0):
+		var path := s.approach_path(c, t)
+		if not path.is_empty():
+			walk_path = path
+			_walk_timer = WALK_DELAY
+			_attack_after_walk = t.id
+			return
 	Session.submit({"type": "attack", "target": target_id})
 
 
@@ -817,6 +843,7 @@ func _on_tile_clicked(tile: Vector2i, button: int) -> void:
 	else:
 		path = s.find_path(actor.pos, tile, true, true)
 	walk_path = path
+	_attack_after_walk = -1
 	_walk_timer = WALK_DELAY
 
 
@@ -1189,7 +1216,7 @@ func _fill_actions(s: GameState) -> void:
 		var can_attack := not c.action_used or c.attacks_left > 0
 		var n_att := c.num_attacks()
 		_btn("Attaquer la cible [F]", _attack, can_attack,
-			"Attaque la cible sélectionnée avec l'arme adaptée à la distance (contact ou tir).\n%s : %s.\nArmes : %s" % [
+			"Attaque la cible sélectionnée avec l'arme adaptée à la distance (contact ou tir). Hors d'atteinte, le héros s'en approche d'abord s'il le peut (en enjambant ses alliés), puis frappe.\n%s : %s.\nArmes : %s" % [
 				c.name, "%d attaques par action" % n_att if n_att > 1 else "1 attaque par action", c.attack_summary()],
 			action_why)
 		var spells := _usable_spells(c)

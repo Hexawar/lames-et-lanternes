@@ -462,6 +462,29 @@ func best_attack(c: Creature, t: Creature) -> Dictionary:
 	return best
 
 
+## Chemin le plus court, dans la limite du déplacement restant, vers une case au contact de t d'où
+## c peut frapper avec une arme de corps à corps. Les alliés se traversent en échangeant de place
+## (un allié inconscient dans un couloir étroit ne bloque donc pas). Vide si c est déjà au contact,
+## n'a pas d'arme de contact ou ne peut pas atteindre t ce tour-ci.
+func approach_path(c: Creature, t: Creature) -> Array:
+	if _melee_attack(c).is_empty() or GameData.dist(c.pos, t.pos) <= 1:
+		return []
+	var best: Array = []
+	for d in DIRS:
+		var p: Vector2i = t.pos + d
+		if not dungeon.is_floor(p) or known_trap(p):
+			continue
+		var o := creature_at(p)
+		if o != null and o.team != c.team:
+			continue
+		var path := find_path(c.pos, p, false, true, c.team)
+		if path.is_empty() or path.size() > c.moves_left:
+			continue
+		if best.is_empty() or path.size() < best.size():
+			best = path
+	return best
+
+
 func _melee_attack(c: Creature) -> Dictionary:
 	for a in c.attacks():
 		if a["range"] == 1:
