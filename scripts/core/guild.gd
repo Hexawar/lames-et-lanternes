@@ -93,6 +93,20 @@ func sell(index: int) -> int:
 	return value
 
 
+## Vend un parchemin de la guilde à moitié prix. Retourne l'or gagné (0 s'il n'y en a pas).
+func sell_scroll(item_id: String) -> int:
+	var n := int(scrolls.get(item_id, 0))
+	if n <= 0:
+		return 0
+	var value := GameData.item_value({"id": item_id, "bonus": 0}) / 2
+	if n == 1:
+		scrolls.erase(item_id)
+	else:
+		scrolls[item_id] = n - 1
+	gold += value
+	return value
+
+
 func to_dict() -> Dictionary:
 	var hs: Array = []
 	for h in heroes:
