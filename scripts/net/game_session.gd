@@ -129,9 +129,12 @@ func finish_expedition() -> String:
 		lines.append("Rapporté au coffre : %d po, %d objet(s), %d potion(s)." % [state.gold, state.loot.size(), state.potions])
 	else:
 		lines.append("L'or, le butin et l'équipement du groupe sont perdus dans le donjon.")
+	var prime := 0
+	var contract_ok := false
 	if not state.contract.is_empty():
 		if state.victory and state.contract_done():
-			var prime := int(state.contract.get("prime", 0))
+			contract_ok = true
+			prime = int(state.contract.get("prime", 0))
 			guild.gold += prime
 			var reward := "Contrat rempli : prime de %d po" % prime
 			if Contracts.gives_renown(state.difficulty):
@@ -147,6 +150,7 @@ func finish_expedition() -> String:
 			lines.append(reward)
 		else:
 			lines.append("Contrat non rempli : pas de prime.")
+	lines.append_array(guild.record_expedition(state, prime, contract_ok))
 	guild.new_contracts()
 	save_guild()
 	delete_save("auto")

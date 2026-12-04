@@ -41,7 +41,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 |---|---|---|---|---|
 | P1 | **Améliorations de la guilde** : forge, temple (résurrection contre de l'or), bibliothèque | 2 | 🔨 Fait | Onglet « Bâtiments » de la guilde : forge (500 po ; arme, armure ou bouclier du coffre jusqu'à +3, 500 po par point de bonus visé), temple (750 po ; résurrection à 200 po par niveau), bibliothèque (500 po ; un niveau pour 1 po par 2 PX manquants, jusqu'au meilleur héros moins 1) |
 | P2 | **Quêtes et campagne** : suite de donjons avec un fil conducteur, ou contrats | 3 | 🔨 Fait | Contrats faits (la campagne reste à faire) : 3 contrats au choix au départ (purge, chasse, sauvetage, relique, marche forcée), renouvelés après chaque expédition ; prime si retour victorieux avec l'objectif rempli ; renommée (+10 % de prime par point, objet unique promis dès 3 ; aucune en difficulté facile) ; avancement affiché en jeu |
-| P3 | **Succès et statistiques** : monstres vaincus, plus grande profondeur, héros tombés | 3 | ⬜ À faire | |
+| P3 | **Succès et statistiques** : monstres vaincus, plus grande profondeur, héros tombés | 3 | 🔨 Fait | Onglet « Succès » de la guilde : 11 statistiques cumulées (expéditions, victoires, défaites, monstres, seigneurs, dragons, profondeur maximale, héros tombés et morts, or rapporté, contrats) et 16 succès, annoncés au bilan de l'expédition ou dans la guilde, avec l'avancement des succès à venir |
 
 ## 3. Confort et finition
 
@@ -49,7 +49,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 |---|---|---|---|---|
 | F1 | **Animations** : déplacement fluide des figurines, chiffres de dégâts, éclair au critique | 1 | ✅ Validé | `2026.12.03.2` : figurines et caméra qui glissent, chiffres de dégâts / soins / ratés, éclair et secousse au critique |
 | F2 | **Tutoriel** pour la première expédition | 2 | ⬜ À faire | |
-| F3 | **Jeu à la souris seule** amélioré | 2 | ⬜ À faire | |
+| F3 | **Jeu à la souris seule** amélioré | 2 | 🔨 Fait | Trajet affiché au survol (nombre de cases, rouge au-delà du déplacement restant, « ! » d'attaque d'opportunité) ; sorts visés à la souris avec la zone touchée au survol (clic droit ou Échap pour annuler) ; menu du clic droit (attaquer, sorts, potion, soins, désamorcer, descendre, aller ici, examiner) ; curseur selon la case survolée ; double-clic sur un ennemi = attaquer ; carte qu'on fait glisser au bouton du milieu |
 | F4 | **Manette** | 3 | ⬜ À faire | |
 | F5 | **Version anglaise** | 2 | ⬜ À faire | Élargit le public (GitHub, itch.io) |
 | F6 | **Version Linux** | 3 | ⬜ À faire | |

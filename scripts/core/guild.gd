@@ -34,6 +34,10 @@ var buildings: Array = []
 var contracts: Array = []
 ## Contrats réussis : chaque point augmente les primes de 10 % (jusqu'à +100 %).
 var renown: int = 0
+## Statistiques cumulées de toutes les expéditions (clés : Achievements.STATS).
+var stats: Dictionary = {}
+## Succès débloqués (identifiants d'Achievements.LIST), dans l'ordre.
+var achievements: Array = []
 
 
 func hero(uid: int) -> Creature:
@@ -299,12 +303,56 @@ func board() -> Array:
 	return contracts
 
 
+# ---------------------------------------------------------------- statistiques et succès
+
+func stat(key: String) -> int:
+	return int(stats.get(key, 0))
+
+
+func _add_stat(key: String, n: int) -> void:
+	stats[key] = stat(key) + n
+
+
+## Reporte une expédition terminée dans les statistiques ; prime : or du contrat versé.
+## Retourne les lignes du bilan pour les succès débloqués.
+func record_expedition(st: GameState, prime: int = 0, contract_ok: bool = false) -> Array:
+	var es: Dictionary = st.stats
+	_add_stat("expeditions", 1)
+	_add_stat("victories" if st.victory else "defeats", 1)
+	for k in ["kills", "bosses", "dragons", "downs"]:
+		_add_stat(k, int(es.get(k, 0)))
+	# Héros perdus : morts à la fin de l'expédition (tout le groupe en cas de défaite).
+	_add_stat("deaths", st.heroes().filter(func(h): return h.dead or st.game_over).size())
+	stats["max_depth"] = maxi(stat("max_depth"), st.depth)
+	if st.victory:
+		_add_stat("gold", st.gold + prime)
+		if int(es.get("downs", 0)) == 0:
+			_add_stat("flawless", 1)
+		if int(es.get("rests", 0)) == 0:
+			_add_stat("no_rest", 1)
+	if contract_ok:
+		_add_stat("contracts", 1)
+	var lines: Array = []
+	for a in unlock_achievements():
+		lines.append("Succès débloqué : %s — %s" % [a["name"], a["desc"]])
+	return lines
+
+
+## Débloque les succès atteints. Retourne les succès nouvellement débloqués.
+func unlock_achievements() -> Array:
+	var got := Achievements.newly_reached(self)
+	for a in got:
+		achievements.append(a["id"])
+	return got
+
+
 func to_dict() -> Dictionary:
 	var hs: Array = []
 	for h in heroes:
 		hs.append(h.to_dict())
 	return {"heroes": hs, "stash": stash.duplicate(true), "gold": gold, "potions": potions, "scrolls": scrolls.duplicate(), "next_uid": next_uid,
-		"buildings": buildings.duplicate(), "contracts": contracts.duplicate(true), "renown": renown}
+		"buildings": buildings.duplicate(), "contracts": contracts.duplicate(true), "renown": renown,
+		"stats": stats.duplicate(), "achievements": achievements.duplicate()}
 
 
 ## Parchemins en texte (« 2 × Parchemin de soins, 1 × ... »), "aucun" s'il n'y en a pas.
@@ -342,4 +390,6 @@ static func from_dict(d: Dictionary) -> Guild:
 	g.buildings = (d.get("buildings", []) as Array).duplicate()
 	g.contracts = (d.get("contracts", []) as Array).duplicate(true)
 	g.renown = int(d.get("renown", 0))
+	g.stats = (d.get("stats", {}) as Dictionary).duplicate()
+	g.achievements = (d.get("achievements", []) as Array).duplicate()
 	return g

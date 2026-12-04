@@ -25,6 +25,20 @@ var target_id := -1
 var ally_id := -1
 var reach: Dictionary = {}
 var hover := Vector2i(-1, -1)
+## Aperçu du trajet au survol : cases du chemin, nombre de cases que le héros peut encore
+## parcourir (-1 : sans limite, hors combat), cases d'où partirait une attaque d'opportunité.
+var preview_path: Array = []
+var preview_limit := -1
+var preview_risky: Dictionary = {}
+## Visée d'un sort : cases de la zone touchée, cibles possibles (ids), cible hors de portée.
+var aim_cells: Dictionary = {}
+var aim_ids: Array = []
+var aim_bad := false
+## Vue déplacée en faisant glisser la carte (bouton du milieu), en cases. Remise à zéro quand
+## la vue se recentre sur un autre héros ou une autre case.
+var pan := Vector2.ZERO
+var _dragging := false
+var _pan_focus := Vector2i(-99999, -99999)
 var tile: int = TILE_DEFAULT
 var _offset := Vector2.ZERO
 var _minis: Dictionary = {}   # clé (classe ou type de monstre) -> Texture2D ou null
@@ -287,6 +301,11 @@ func _compute_offset() -> void:
 	var d := state.dungeon
 	var map_px := Vector2(d.width, d.height) * tile
 	var cam := _cam if _cam_ready else Vector2(focus)
+	if focus != _pan_focus:
+		_pan_focus = focus
+		pan = Vector2.ZERO
+	pan = (cam + pan).clamp(Vector2.ZERO, Vector2(d.width - 1, d.height - 1)) - cam
+	cam += pan
 	var o := size / 2.0 - (cam + Vector2(0.5, 0.5)) * tile
 	if map_px.x <= size.x:
 		o.x = (size.x - map_px.x) / 2.0
@@ -381,9 +400,52 @@ func _draw() -> void:
 	var current := state.current_actor()
 	for c in shown:
 		_draw_creature(c, font, state.mode == GameState.COMBAT and c == current)
+	_draw_aim()
+	_draw_preview(font)
 	_draw_effects(font)
 	if d.in_bounds(hover) and d.is_explored(hover):
 		draw_rect(tile_rect(hover), Color(1, 1, 1, 0.5), false, 1.0)
+
+
+## Trajet survolé : un point par case (rouge au-delà du déplacement restant), un « ! » orange là où
+## le héros quitterait le contact d'un ennemi (attaque d'opportunité), le nombre de cases au bout.
+func _draw_preview(font: Font) -> void:
+	if preview_path.is_empty():
+		return
+	var ok_col := Color(0.6, 0.85, 1.0, 0.95)
+	var far_col := Color(1.0, 0.38, 0.38, 0.95)
+	for i in preview_path.size():
+		var r := tile_rect(preview_path[i])
+		var col := ok_col if preview_limit < 0 or i < preview_limit else far_col
+		draw_circle(r.get_center(), maxf(2.5, tile * 0.09), Color(0, 0, 0, 0.6))
+		draw_circle(r.get_center(), maxf(2.0, tile * 0.07), col)
+	for p in preview_risky:
+		var r := tile_rect(p)
+		var c := r.position + Vector2(tile * 0.22, tile * 0.22)
+		draw_circle(c, tile * 0.17, Color(0, 0, 0, 0.75))
+		draw_circle(c, tile * 0.14, Color("#ff9a50"))
+		_text(font, Rect2(c - Vector2(tile * 0.14, tile * 0.14), Vector2(tile * 0.28, tile * 0.28)), "!", int(tile * 0.26), Color.BLACK)
+	var n := preview_path.size()
+	var end := tile_rect(preview_path[n - 1])
+	var txt := "%d case%s" % [n, "s" if n > 1 else ""]
+	var fsize := maxi(11, int(tile * 0.3))
+	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x + 10
+	var box := Rect2(end.get_center() + Vector2(-w / 2.0, -tile * 0.95), Vector2(w, fsize + 6))
+	draw_rect(box, Color(0, 0, 0, 0.75))
+	_text(font, box, txt, fsize, ok_col if preview_limit < 0 or n <= preview_limit else far_col)
+
+
+## Visée d'un sort : zone touchée teintée (rouge si la cible est hors de portée), cibles possibles cerclées.
+func _draw_aim() -> void:
+	var zone := Color(1.0, 0.35, 0.35, 0.30) if aim_bad else Color(1.0, 0.6, 0.15, 0.30)
+	for p in aim_cells:
+		draw_rect(tile_rect(p), zone)
+	for id in aim_ids:
+		var c := state.get_creature(id)
+		if c == null:
+			continue
+		var r := tile_rect(c.pos)
+		draw_rect(r.grow(-1.5), Color(1.0, 0.6, 0.15, 0.9), false, 2.0)
 
 
 ## Salles spéciales (fontaine, autel, prisonnier, grimoire), assombries une fois résolues.
@@ -584,6 +646,8 @@ func set_zoom(new_tile: int) -> void:
 
 func _notification(what: int) -> void:
 	# Souris sortie de la carte : plus de case survolée, donc plus de bulle.
+	if what == NOTIFICATION_MOUSE_EXIT:
+		_dragging = false
 	if what == NOTIFICATION_MOUSE_EXIT and hover != Vector2i(-1, -1):
 		hover = Vector2i(-1, -1)
 		tile_hovered.emit(hover)
@@ -593,7 +657,11 @@ func _notification(what: int) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if state == null:
 		return
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE:
+		# Faire glisser la carte pour regarder ailleurs ; elle se recentre au mouvement suivant.
+		_dragging = event.pressed
+		accept_event()
+	elif event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT:
 				tile_clicked.emit(tile_at(event.position), event.button_index)
@@ -605,6 +673,9 @@ func _gui_input(event: InputEvent) -> void:
 				set_zoom(tile - 4)
 				accept_event()
 	elif event is InputEventMouseMotion:
+		if _dragging:
+			pan -= event.relative / float(tile)
+			queue_redraw()
 		var t := tile_at(event.position)
 		if t != hover:
 			hover = t

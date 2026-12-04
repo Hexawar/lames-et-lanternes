@@ -1,5 +1,6 @@
 extends Control
-## Gestion de la guilde : héros (fiche, équipement), coffre commun, marchand et bâtiments.
+## Gestion de la guilde : héros (fiche, équipement), coffre commun, marchand, bâtiments,
+## statistiques et succès.
 
 signal back_requested
 signal recruit_requested
@@ -25,6 +26,10 @@ var bld_info: Dictionary = {}
 var bld_build: Dictionary = {}
 var bld_action: Dictionary = {}
 var tabs: TabContainer
+## Onglet Succès : statistiques de la guilde et liste des succès.
+var achievements_text: RichTextLabel
+## Succès débloqués par la dernière action, annoncés avec son message.
+var _unlocked: Array = []
 
 var selected_uid := -1
 var _hero_uids: Array = []
@@ -177,6 +182,16 @@ func _ready() -> void:
 			a.pressed.connect(_on_raise if id == "temple" else _on_study)
 			row.add_child(a)
 			bld_action[id] = a
+	var ach_scroll := ScrollContainer.new()
+	ach_scroll.name = "Succès"
+	ach_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(ach_scroll)
+	achievements_text = RichTextLabel.new()
+	achievements_text.bbcode_enabled = true
+	achievements_text.fit_content = true
+	achievements_text.scroll_active = false
+	achievements_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ach_scroll.add_child(achievements_text)
 
 	message = Label.new()
 	message.add_theme_color_override("font_color", Color("#8fd3ff"))
@@ -227,9 +242,18 @@ func _hero() -> Creature:
 func _say(text: String, ok: bool = true) -> void:
 	message.add_theme_color_override("font_color", Color("#8fd3ff") if ok else Color("#ff8080"))
 	message.text = text
+	if not _unlocked.is_empty():
+		message.add_theme_color_override("font_color", Color("#ffd75e"))
+		message.text += "   ★ Succès débloqué : %s !" % ", ".join(_unlocked.map(func(a): return a["name"]))
+		_unlocked.clear()
 
 
+## Enregistre la guilde, après avoir débloqué les succès que l'action vient d'atteindre
+## (bâtiments, objets uniques, niveau des héros).
 func _save() -> void:
+	_unlocked = Session.guild.unlock_achievements()
+	if not _unlocked.is_empty():
+		Sons.play("niveau")
 	Session.save_guild()
 
 
@@ -253,6 +277,24 @@ func refresh() -> void:
 	_refresh_stash()
 	_refresh_buttons()
 	_refresh_buildings()
+	_refresh_achievements()
+
+
+## Onglet Succès : statistiques cumulées, puis succès débloqués (dorés) et à venir (avec l'avancement).
+func _refresh_achievements() -> void:
+	var g: Guild = Session.guild
+	var t := "[b]Statistiques de la guilde[/b]\n"
+	for pair in Achievements.STAT_LABELS:
+		t += "%s : [b]%d[/b]\n" % [pair[1], g.stat(pair[0])]
+	t += "\n[b]Succès : %d / %d[/b]\n" % [g.achievements.size(), Achievements.LIST.size()]
+	for a in Achievements.LIST:
+		if g.achievements.has(a["id"]):
+			t += "[color=#ffd75e]★ [b]%s[/b] — %s[/color]\n" % [a["name"], a["desc"]]
+	for a in Achievements.LIST:
+		if not g.achievements.has(a["id"]):
+			var cur := mini(Achievements.value(g, a["stat"]), int(a["target"]))
+			t += "[color=#7a7a88]★ %s — %s (%d / %d)[/color]\n" % [a["name"], a["desc"], cur, int(a["target"])]
+	achievements_text.text = t.strip_edges()
 
 
 ## Bâtiments : état, prix, et action sur le héros choisi (temple, bibliothèque).
