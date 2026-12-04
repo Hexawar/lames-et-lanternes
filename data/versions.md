@@ -4,6 +4,18 @@ Notes de chaque version publiée, de la plus récente à la plus ancienne. **Ell
 
 **Pour publier une version** : dans la pull request de version, passer `application/config/version` (project.godot) au nouveau numéro `AAAA.MM.JJ.x` et ajouter ici sa section `## AAAA.MM.JJ.x` (liste des changements pour les joueurs). À la fusion, une fois les tests passés sur `main`, le workflow « Publier » exporte le jeu, construit le zip et crée la release : son texte est l'en-tête d'installation, puis cette section, puis l'empreinte SHA-256 du zip.
 
+## 2026.12.04.1
+
+**Nouveau : des salles spéciales.** Une ou deux par étage, signalées par un liseré doré. Arrêtez-vous dessus pour choisir quoi faire : chaque choix a ses risques et ses récompenses.
+
+- **Fontaine mystérieuse** : boire (de l'eau croupie à l'eau miraculeuse qui restaure PV et sorts) ou remplir une fiole pour une potion de plus.
+- **Autel oublié** : prier ou faire une offrande pour que le groupe soit **béni** jusqu'à la fin de l'étage (+1d4 aux attaques avec une arme et aux jets de sauvegarde)… ou le piller, au risque de réveiller ses gardiens.
+- **Prisonnier enchaîné** : brisez ses chaînes ou crochetez ses fers ; libéré, il vous révèle tous les pièges et passages secrets de l'étage.
+- **Grimoire runique** : le déchiffrer (de l'expérience pour tout le groupe et un parchemin, ou des dégâts pour le lecteur) ou l'emporter pour le revendre.
+- « Partir » laisse la salle en place ; le bouton **Examiner** permet d'y revenir plus tard.
+- **Attaquer** [F] une cible hors d'atteinte fait maintenant avancer le héros jusqu'à elle, en enjambant ses compagnons à terre, puis il frappe.
+- Corrections : le bouton **Fin du tour** reste toujours visible en combat (il pouvait disparaître sous les autres actions) ; les parchemins trouvés apparaissent dans le **Sac du groupe**, même quand personne ne sait les lire.
+
 ## 2026.12.04.0
 
 **Nouveau : des donjons à thème.** Chaque expédition tire au sort son décor : le donjon classique, une **crypte oubliée**, des **cavernes** ou une **forteresse naine**. Chaque thème a sa forme d'étages, ses textures et ses monstres favoris, dont 7 nouveaux : spectre, momie, araignée géante, otyugh, armure animée, gargouille et golem de chair.
