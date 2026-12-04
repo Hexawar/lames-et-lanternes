@@ -199,6 +199,25 @@ func _run() -> void:
 	game0._spell_menu.hide()
 	check(game0.actions_scroll.custom_minimum_size.y <= game0.ACTIONS_MAX_H, "zone des actions limitée en hauteur")
 	check(game0.log_box.size.y >= game0.LOG_MIN_H - 1, "journal visible (%d px)" % game0.log_box.size.y)
+	# Panneau surchargé (combat, héros avec des états) : rien ne sort de la fenêtre.
+	# (fenêtre à la taille du jeu : sans affichage, elle fait 1600 × 1600 par défaut)
+	var old_size := root.size
+	root.size = Vector2i(1600, 900)
+	var lines: Array = []
+	for i in 16:
+		lines.append("Ligne de tour %d" % i)
+	game0.turn_label.text = "\n".join(lines)
+	await _frames(2)
+	game0._fit_side()
+	await _frames(3)
+	var bottom: float = game0.side_box.get_global_rect().end.y
+	check(bottom <= game0.size.y + 0.5, "panneau surchargé : rien ne dépasse de la fenêtre (bas à %d px sur %d)" % [bottom, game0.size.y])
+	check(game0.log_box.get_global_rect().end.y <= game0.size.y and game0.log_box.size.y >= 59, "journal entier et visible (%d px)" % game0.log_box.size.y)
+	game0._refresh()
+	await _frames(3)
+	check(game0.log_box.size.y >= game0.LOG_MIN_H - 1, "le journal retrouve sa place (%d px)" % game0.log_box.size.y)
+	root.size = old_size
+	await _frames(2)
 
 	# --- sauvegarde / chargement (fenêtre)
 	var game = main._screen

@@ -43,6 +43,8 @@ var turn_label: RichTextLabel
 var target_label: RichTextLabel
 var actions_box: GridContainer
 var actions_scroll: ScrollContainer
+## Colonne du panneau de droite (pour répartir la hauteur, voir _fit_side).
+var side_box: VBoxContainer
 var log_box: RichTextLabel
 var _spell_menu: PopupMenu
 var _spell_menu_ids: Array = []
@@ -90,6 +92,7 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	side.add_child(v)
+	side_box = v
 
 	header = Label.new()
 	header.add_theme_font_size_override("font_size", 19)
@@ -141,6 +144,7 @@ func _ready() -> void:
 	add_child(_spell_menu)
 
 	_build_overlay()
+	resized.connect(_fit_side)
 	_last_floor = Session.state.floor_num
 	Session.state_changed.connect(_refresh)
 	Session.log_added.connect(_on_log)
@@ -980,6 +984,7 @@ func _refresh_target(s: GameState) -> void:
 	if a != null:
 		lines.append("[b]Allié sélectionné[/b] : %s (soins, potion)" % a.name)
 	target_label.text = "\n".join(lines)
+	_fit_side.call_deferred()
 	# Créature survolée : bulle posée près de sa figurine sur la carte (plus dans ce panneau).
 	var h: Creature = null
 	if s.dungeon.in_bounds(hover_tile) and s.visible_tiles.has(hover_tile):
@@ -1038,10 +1043,33 @@ func _refresh_actions(s: GameState) -> void:
 		actions_box.remove_child(ch)
 		ch.queue_free()
 	_fill_actions(s)
-	# Les actions prennent au plus ACTIONS_MAX_H ; au-delà elles défilent.
-	var h := actions_box.get_combined_minimum_size().y
-	actions_scroll.custom_minimum_size.y = minf(h, ACTIONS_MAX_H)
-	actions_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if h > ACTIONS_MAX_H else ScrollContainer.SCROLL_MODE_DISABLED
+	_fit_side()
+	_fit_side.call_deferred()   # les textes à hauteur variable ne connaissent leur taille qu'après coup
+
+
+## Répartit la hauteur du panneau de droite pour qu'il ne dépasse jamais de la fenêtre : en haut
+## (en-tête, groupe, tour, cible) chacun prend sa place ; les actions prennent au plus ACTIONS_MAX_H
+## et défilent pour laisser au journal ses LOG_MIN_H ; si la place manque encore, le journal rétrécit.
+func _fit_side() -> void:
+	if side_box == null or actions_scroll == null:
+		return
+	var avail := size.y - 20.0   # marges haute et basse du panneau
+	var used := 0.0
+	var shown := 0
+	for ch in side_box.get_children():
+		if not (ch is Control) or not ch.visible:
+			continue
+		shown += 1
+		if ch != actions_scroll and ch != log_box:
+			used += ch.get_combined_minimum_size().y
+	used += side_box.get_theme_constant("separation") * maxi(0, shown - 1)
+	var room := avail - used
+	var content := actions_box.get_combined_minimum_size().y
+	var row := 38.0   # une rangée de boutons
+	var act_h := clampf(room - LOG_MIN_H, minf(content, row), minf(content, ACTIONS_MAX_H))
+	actions_scroll.custom_minimum_size.y = act_h
+	actions_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if content > act_h + 0.5 else ScrollContainer.SCROLL_MODE_DISABLED
+	log_box.custom_minimum_size.y = clampf(room - act_h, 60.0, LOG_MIN_H)
 
 
 func _fill_actions(s: GameState) -> void:
