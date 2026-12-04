@@ -229,6 +229,15 @@ const SLOT_NAMES := {
 ##   le désavantage tant qu'il n'a pas été touché depuis son dernier tour) ;
 ##   baguettes : spell (sort lancé, sans emplacement), charges (rechargées à chaque repos long),
 ##   dc (DD fixe de la baguette), caster (réservée aux lanceurs de sorts).
+## Objets uniques (unique : un seul exemplaire, jamais vendus ; coffre caché ou trésor du seigneur
+## du donjon, à partir de min_depth). base_item : objet ordinaire dont ils reprennent la maîtrise et
+## les caractéristiques. short : résumé de l'effet ; desc : effet en toutes lettres. Effets :
+##   hit_dice / hit_type / hit_vs (undead, construct, dragon ; tous si absent) : dégâts en plus à
+##   chaque coup porté ; hit_cond : état infligé à une cible de hit_vs ; to_hit : bonus au toucher ;
+##   close_shot : pas de désavantage au tir avec un ennemi au contact ; no_crit : les critiques
+##   contre le porteur deviennent des coups normaux ; auto_stable : à 0 PV, stabilisé sans jet
+##   contre la mort ; initiative : bonus d'initiative ; retaliate : dégâts de feu à qui le
+##   frappe au contact.
 ## Parchemins (slot « parchemin ») : consommables comme les potions, lus par un héros dont la
 ## classe connaît le sort (spell), sans emplacement. Vendus par le marchand, trouvés dans les coffres.
 const ITEMS := {
@@ -268,6 +277,37 @@ const ITEMS := {
 		"shop": false, "wondrous": true, "min_depth": 3, "desc": "Action : lance Toile d'araignée, DD 15 (une charge). 7 charges, rechargées à chaque repos long. Réservée aux lanceurs de sorts."},
 	"baguette_boules_de_feu": {"name": "Baguette de boules de feu", "slot": "baguette", "cat": "", "spell": "boule_de_feu", "charges": 7, "dc": 15, "caster": true, "price": 5000,
 		"shop": false, "wondrous": true, "min_depth": 7, "desc": "Action : lance Boule de feu, DD 15 (une charge). 7 charges, rechargées à chaque repos long. Réservée aux lanceurs de sorts."},
+	# Objets uniques (C11)
+	"langue_de_feu": {"name": "Langue de feu", "slot": "arme", "cat": "guerre", "base_item": "epee_longue", "dice": "1d8", "ability": "str", "range": 1,
+		"unique": true, "shop": false, "min_depth": 3, "price": 5000, "hit_dice": "2d6", "hit_type": "feu",
+		"short": "+2d6 feu", "desc": "À chaque coup porté, la lame s'embrase : +2d6 dégâts de feu."},
+	"masse_de_l_aube": {"name": "Masse de l'aube", "slot": "arme", "cat": "simple", "base_item": "masse", "dice": "1d6", "ability": "str", "range": 1,
+		"unique": true, "shop": false, "min_depth": 3, "price": 4000, "hit_dice": "2d6", "hit_type": "radiants", "hit_vs": "undead",
+		"hit_cond": {"id": "effraye", "save": "wis", "dc": 15, "rounds": 3, "repeat": true},
+		"short": "+2d6 radiants contre les morts-vivants",
+		"desc": "Contre un mort-vivant : +2d6 dégâts radiants, et il doit réussir un JS de Sagesse DD 15 ou être effrayé."},
+	"fleau_des_dragons": {"name": "Fléau des dragons", "slot": "arme", "cat": "guerre", "base_item": "epee_deux_mains", "dice": "2d6", "ability": "str", "range": 1,
+		"two_handed": true, "unique": true, "shop": false, "min_depth": 3, "price": 6000, "hit_dice": "3d6", "hit_type": "", "hit_vs": "dragon",
+		"short": "+3d6 contre les dragons", "desc": "Contre un dragon : +3d6 dégâts."},
+	"brise_rouages": {"name": "Brise-rouages", "slot": "arme", "cat": "guerre", "base_item": "hache", "dice": "1d8", "ability": "str", "range": 1,
+		"unique": true, "shop": false, "min_depth": 3, "price": 4000, "hit_dice": "2d6", "hit_type": "", "hit_vs": "construct",
+		"short": "+2d6 contre les créatures artificielles",
+		"desc": "Contre une créature artificielle (golem, armure animée, gargouille…) : +2d6 dégâts."},
+	"arc_de_la_sentinelle": {"name": "Arc de la sentinelle", "slot": "distance", "cat": "guerre", "base_item": "arc_long", "dice": "1d8", "ability": "dex", "range": 30,
+		"unique": true, "shop": false, "min_depth": 3, "price": 4000, "to_hit": 2, "close_shot": true,
+		"short": "+2 au toucher, tir au contact",
+		"desc": "+2 aux jets d'attaque, et pas de désavantage pour tirer avec un ennemi au contact."},
+	"harnois_d_adamantium": {"name": "Harnois d'adamantium", "slot": "armure", "cat": "lourde", "base_item": "harnois", "base": 18, "dex_max": 0,
+		"unique": true, "shop": false, "min_depth": 3, "price": 6000, "no_crit": true,
+		"short": "aucun coup critique", "desc": "Les coups critiques contre le porteur deviennent des coups normaux."},
+	"amulette_de_cicatrisation": {"name": "Amulette de cicatrisation", "slot": "amulette", "cat": "", "unique": true, "shop": false, "min_depth": 3, "price": 3000,
+		"auto_stable": true, "short": "stabilisé à 0 PV",
+		"desc": "À 0 PV, le porteur se stabilise tout seul, sans jet contre la mort."},
+	"anneau_de_vigilance": {"name": "Anneau de vigilance", "slot": "anneau", "cat": "", "unique": true, "shop": false, "min_depth": 3, "price": 3000,
+		"initiative": 5, "short": "+5 à l'initiative", "desc": "+5 aux jets d'initiative : le porteur agit plus tôt en combat."},
+	"cape_des_braises": {"name": "Cape des braises", "slot": "cape", "cat": "", "unique": true, "shop": false, "min_depth": 3, "price": 4000,
+		"retaliate": "1d6", "short": "brûle qui le frappe au contact",
+		"desc": "Une créature qui touche le porteur au contact subit 1d6 dégâts de feu."},
 	"parchemin_sommeil": {"name": "Parchemin de sommeil", "slot": "parchemin", "cat": "", "spell": "sommeil", "price": 75, "min_depth": 1},
 	"parchemin_soins": {"name": "Parchemin de soins", "slot": "parchemin", "cat": "", "spell": "soins", "price": 60, "min_depth": 1},
 	"parchemin_boule_de_feu": {"name": "Parchemin de boule de feu", "slot": "parchemin", "cat": "", "spell": "boule_de_feu", "price": 300, "min_depth": 3},
@@ -975,11 +1015,13 @@ static func item_stats(it: Dictionary) -> String:
 				t += ", à deux mains"
 			if int(d["range"]) > 1:
 				t += ", portée %d" % d["range"]
+			if d.has("short"):
+				t += ", " + d["short"]
 			return t
 		"armure":
 			var dm: int = d["dex_max"]
 			var dex := " + DEX" if dm < 0 else ("" if dm == 0 else " + DEX (max %d)" % dm)
-			return "CA %d%s%s" % [int(d["base"]) + b, dex, ""]
+			return "CA %d%s%s" % [int(d["base"]) + b, dex, ", " + d["short"] if d.has("short") else ""]
 		"baguette":
 			var maxc: int = d["charges"]
 			var t := "%s, %d/%d charges" % [SPELLS[d["spell"]]["name"], int(it.get("charges", maxc)), maxc]
@@ -995,6 +1037,8 @@ static func item_stats(it: Dictionary) -> String:
 				return "régénère %s PV par tour" % d["regen"]
 			if d.get("displacement", false):
 				return "attaques contre lui avec désavantage"
+			if d.has("short"):
+				return d["short"]
 			var t := "CA +%d" % (int(d["ac"]) + b)
 			if d.has("save"):
 				t += ", JS +%d" % (int(d["save"]) + b)
@@ -1006,6 +1050,9 @@ static func item_tooltip(it: Dictionary) -> String:
 	var d: Dictionary = ITEMS[it["id"]]
 	var b: int = it.get("bonus", 0)
 	var lines: Array = [item_name(it)]
+	if d.get("unique", false):
+		lines[0] += " (objet unique)"
+		lines.append(d["desc"])
 	match d["slot"]:
 		"arme", "distance":
 			var ab: String = d["ability"]
@@ -1037,9 +1084,23 @@ static func item_tooltip(it: Dictionary) -> String:
 				lines.append("CA +%d : classe d'armure ; plus elle est haute, plus le porteur est difficile à toucher." % (int(d["ac"]) + b))
 				if d.has("save"):
 					lines.append("JS +%d : bonus à tous les jets de sauvegarde, pour résister aux sorts, poisons, souffles…" % (int(d["save"]) + b))
-			elif d.has("desc"):
+			elif d.has("desc") and not d.get("unique", false):
 				lines.append(d["desc"])
 	return "\n".join(lines)
+
+
+## Couleur du nom d'un objet unique.
+const UNIQUE_COLOR := "#ffb84d"
+
+
+## Objet unique (un seul exemplaire, nom doré).
+static func is_unique(it) -> bool:
+	return it is Dictionary and ITEMS.has(it.get("id", "")) and ITEMS[it["id"]].get("unique", false)
+
+
+## Identifiants des objets uniques.
+static func unique_ids() -> Array:
+	return ITEMS.keys().filter(func(id): return ITEMS[id].get("unique", false))
 
 
 ## Nouvel objet (charges pleines pour une baguette).
@@ -1071,7 +1132,7 @@ static func can_use(cls: String, item_id: String) -> bool:
 	match d["slot"]:
 		"arme", "distance":
 			var wp: Array = cd["weapon_prof"]
-			return wp.has(d["cat"]) or wp.has(item_id)
+			return wp.has(d["cat"]) or wp.has(item_id) or wp.has(d.get("base_item", ""))
 		"armure", "bouclier":
 			return (cd["armor_prof"] as Array).has(d["cat"])
 		"parchemin":

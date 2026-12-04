@@ -140,6 +140,14 @@ func _run() -> void:
 	var cape_tip := GameData.item_tooltip(GameData.new_item("cape_protection"))
 	check(cape_tip.contains("CA +1 : classe d'armure") and cape_tip.contains("JS +1 : bonus à tous les jets de sauvegarde"), "bulle de la cape de protection : CA et JS expliqués")
 	check(GameData.item_tooltip(GameData.new_item("baguette_toile")).contains("DD (degré de difficulté)"), "bulle d'une baguette : DD expliqué")
+	# Objet unique dans le coffre : nom doré, bulle « objet unique »
+	session.guild.stash.append(GameData.new_item("langue_de_feu"))
+	gs._refresh_stash()
+	var ui_idx: int = gs.stash_list.item_count - 1
+	check(gs.stash_list.get_item_custom_fg_color(ui_idx) == Color(GameData.UNIQUE_COLOR) and gs.stash_list.get_item_tooltip(ui_idx).contains("(objet unique)"),
+		"objet unique dans le coffre : nom doré et bulle")
+	session.guild.stash.pop_back()
+	gs._refresh_stash()
 	session.guild.gold = 1000
 	var shop_idx: int = gs._shop_ids.find("epee_deux_mains")
 	gs.shop_list.select(shop_idx)

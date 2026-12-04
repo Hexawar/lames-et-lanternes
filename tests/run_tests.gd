@@ -18,6 +18,7 @@ func _initialize() -> void:
 	_test_conditions()
 	_test_control_spells()
 	_test_magic_items()
+	_test_unique_items()
 	_test_dragon_breath()
 	_test_themes()
 	_test_traps_secrets()
@@ -433,6 +434,157 @@ func _test_magic_items() -> void:
 	check(g.buy("parchemin_sommeil") == "" and int(g.scrolls.get("parchemin_sommeil", 0)) == 1 and g.stash.is_empty(), "achat d'un parchemin")
 	check(int(Guild.from_dict(g.to_dict()).scrolls.get("parchemin_sommeil", 0)) == 1, "parchemins de la guilde sauvegardés")
 	check(Guild.scrolls_text(g.scrolls) == "1 × Parchemin de sommeil", "texte des parchemins")
+
+
+func _test_unique_items() -> void:
+	print("- Objets uniques")
+	var ids := GameData.unique_ids()
+	check(ids.size() == 9, "9 objets uniques (%d)" % ids.size())
+	for id in ids:
+		var d: Dictionary = GameData.ITEMS[id]
+		check(not d.get("shop", true) and d.has("desc") and d.has("short") and not d.get("wondrous", false), "objet unique hors boutique, décrit : %s" % id)
+		check(GameData.item_tooltip(GameData.new_item(id)).contains("(objet unique)"), "bulle d'objet unique : %s" % id)
+	check(GameData.item_stats(GameData.new_item("langue_de_feu")) == "1d8, +2d6 feu", "résumé de la Langue de feu")
+	check(GameData.can_use("guerrier", "langue_de_feu") and not GameData.can_use("magicien", "langue_de_feu")
+		and GameData.can_use("clerc", "masse_de_l_aube") and GameData.can_use("roublard", "langue_de_feu") == GameData.can_use("roublard", "epee_longue"),
+		"un objet unique suit la maîtrise de son objet d'origine")
+	var party := _leveled_party(9)
+	var fighter: Creature = party[0]
+	var cleric: Creature = party[1]
+	var rogue: Creature = party[2]
+	var wizard: Creature = party[3]
+	var s := GameState.new()
+	s.setup_new_game(party, 33)
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	var cells: Array = s._cells_near(wizard.pos, 4)
+	wizard.pos = cells[0]
+	cleric.pos = cells[1]
+	fighter.pos = cells[2]
+	rogue.pos = cells[3]
+	# Langue de feu : +2d6 feu à chaque coup ; Masse de l'aube : seulement contre les morts-vivants
+	fighter.equip_item(GameData.new_item("langue_de_feu"))
+	var atk: Dictionary = fighter.attacks()[0]
+	check(atk["item"] == "langue_de_feu", "attaque avec la Langue de feu")
+	var orc := s._spawn("orc", _free_cells(s, fighter.pos, 1)[0])
+	orc.hp = 500
+	orc.max_hp = 500
+	check(_hit_line(s, fighter, orc, atk).contains("+ feu"), "Langue de feu : +2d6 feu au coup porté")
+	cleric.equip_item(GameData.new_item("masse_de_l_aube"))
+	var catk: Dictionary = cleric.attacks()[0]
+	check(not _hit_line(s, cleric, orc, catk).contains("radiants"), "Masse de l'aube : rien en plus contre un orc")
+	var zombie := s._spawn("zombie", _free_cells(s, cleric.pos, 1)[0])
+	zombie.hp = 500
+	zombie.max_hp = 500
+	check(_hit_line(s, cleric, zombie, catk).contains("+ radiants"), "Masse de l'aube : +2d6 radiants contre un mort-vivant")
+	var scared := false
+	for i in 40:
+		_hit_line(s, cleric, zombie, catk)
+		if zombie.has_cond("effraye"):
+			scared = true
+			break
+	check(scared, "Masse de l'aube : le mort-vivant peut être effrayé")
+	s.creatures.erase(zombie)
+	# Familles visées
+	var golem := s._spawn("armure_animee", _free_cells(s, fighter.pos, 3)[0])
+	var drag := s._spawn("jeune_dragon_rouge", _free_cells(s, fighter.pos, 6)[0])
+	check(golem.is_family("construct") and drag.is_family("dragon") and not orc.is_family("dragon") and not golem.is_family("undead"),
+		"créatures artificielles et dragons reconnus")
+	s.creatures.erase(golem)
+	s.creatures.erase(drag)
+	# Arc de la sentinelle : +2 au toucher, tir au contact sans désavantage
+	rogue.equip_item(GameData.new_item("arc_long"))
+	var plain: Dictionary = rogue.attacks()[1]
+	rogue.equip_item(GameData.new_item("arc_de_la_sentinelle"))
+	var sent: Dictionary = rogue.attacks()[1]
+	check(int(sent["to_hit"]) == int(plain["to_hit"]) + 2 and sent["close_shot"] and not plain["close_shot"], "Arc de la sentinelle : +2 au toucher, tir au contact")
+	# Harnois d'adamantium : un coup critique devient un coup normal
+	fighter.equip_item(GameData.new_item("harnois"))
+	var plate_ac := fighter.ac()
+	fighter.equip_item(GameData.new_item("harnois_d_adamantium"))
+	check(fighter.ac() == plate_ac, "Harnois d'adamantium : CA du harnois (%d)" % fighter.ac())
+	fighter.hp = 999
+	fighter.max_hp = 999
+	fighter.conditions["paralyse"] = {"rounds": 9}
+	var line := ""
+	for i in 40:
+		orc.action_used = false
+		orc.attacks_left = 0
+		var before := fighter.hp
+		var n := s.log_lines.size()
+		s._perform_attack(orc, fighter, s._melee_attack(orc))
+		if fighter.hp < before:
+			line = "\n".join(s.log_lines.slice(n))
+			break
+	check(line.contains("annule le critique") and not line.contains("CRITIQUE"), "Harnois d'adamantium : pas de critique (%s)" % line.left(160))
+	fighter.conditions.erase("paralyse")
+	# Amulette de cicatrisation : stabilisé sans jet contre la mort
+	cleric.equip_item(GameData.new_item("amulette_de_cicatrisation"))
+	cleric.hp = 3
+	s._damage(cleric, 4)
+	check(cleric.is_down() and cleric.stable, "Amulette de cicatrisation : stabilisé en tombant")
+	s._damage(cleric, 2)
+	check(not cleric.stable and cleric.death_failures == 1, "un coup reçu à terre compte comme un échec")
+	s._death_save(cleric)
+	check(cleric.stable and cleric.death_failures == 1, "Amulette de cicatrisation : restabilisé sans jet")
+	cleric.hp = cleric.max_hp
+	cleric.stable = false
+	cleric.death_failures = 0
+	# Anneau de vigilance : +5 à l'initiative
+	s.dice.rng.seed = 77
+	var ini := s._roll_initiative(wizard)
+	wizard.equip_item(GameData.new_item("anneau_de_vigilance"))
+	s.dice.rng.seed = 77
+	check(s._roll_initiative(wizard) == ini + 5, "Anneau de vigilance : +5 à l'initiative")
+	# Cape des braises : qui frappe le porteur au contact se brûle
+	rogue.equip_item(GameData.new_item("cape_des_braises"))
+	rogue.hp = 999
+	rogue.max_hp = 999
+	orc.pos = _free_cells(s, rogue.pos, 1)[0]
+	var burned := false
+	for i in 40:
+		orc.action_used = false
+		orc.attacks_left = 0
+		var hp0 := orc.hp
+		var before := rogue.hp
+		s._perform_attack(orc, rogue, s._melee_attack(orc))
+		if rogue.hp < before:
+			burned = orc.hp < hp0
+			break
+	check(burned, "Cape des braises : l'orc qui touche se brûle")
+	# Un seul exemplaire : ni à la guilde, ni dans le sac, ni porté
+	s.depth = 1
+	check(s.free_uniques().is_empty(), "aucun objet unique avant la profondeur 3")
+	s.depth = 5
+	var free := s.free_uniques()
+	check(free.size() == 2 and free.has("fleau_des_dragons") and free.has("brise_rouages"), "les objets portés ne sont plus libres (%s)" % [free])
+	s.owned_uniques = ["fleau_des_dragons"]
+	check(s.free_uniques() == ["brise_rouages"], "ni à la guilde (%s)" % [s.free_uniques()])
+	var last := s._random_unique(1.0)
+	check(last.get("id", "") == "brise_rouages", "objet unique tiré quand il en reste un")
+	s.loot.append(last)
+	check(s.free_uniques().is_empty() and s._random_unique(1.0).is_empty(), "ni dans le sac : plus aucun objet unique à trouver")
+	for i in 300:
+		check(not GameData.is_unique(s._random_item(true)), "jamais d'objet unique dans le butin ordinaire")
+	var restored := GameState.from_dict(str_to_var(var_to_str(s.to_dict())))
+	check(restored.owned_uniques == ["fleau_des_dragons"], "objets uniques de la guilde sauvegardés")
+	var g := Guild.new()
+	g.stash.append(GameData.new_item("langue_de_feu"))
+	g.stash.append(GameData.new_item("epee_longue", 1))
+	check(g.unique_ids() == ["langue_de_feu"], "la guilde connaît ses objets uniques")
+	check(GameData.item_value(GameData.new_item("langue_de_feu")) / 2 == 2500, "un objet unique se revend à moitié prix")
+
+
+## Attaque jusqu'à toucher (cible à PV élevés) et retourne les lignes de journal du coup.
+func _hit_line(s: GameState, att: Creature, tgt: Creature, atk: Dictionary) -> String:
+	for i in 60:
+		att.action_used = false
+		att.attacks_left = 0
+		var before := tgt.hp
+		var n := s.log_lines.size()
+		s._perform_attack(att, tgt, atk)
+		if tgt.hp < before:
+			return "\n".join(s.log_lines.slice(n))
+	return ""
 
 
 func _test_themes() -> void:

@@ -64,6 +64,20 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
 
    Les baguettes ont 7 charges (une par utilisation, une action), rechargées à chaque repos long. Les **parchemins** (Sommeil, Soins, Boule de feu, Retour à la vie) sont des consommables du groupe, comme les potions : un héros dont la classe connaît le sort le lit sans rien coûter sur sa réserve de sorts (menu **Objets magiques ▾** en combat, ou avec les sorts hors combat), avec son propre DD.
 
+   **Objets uniques** (un seul exemplaire chacun, nom doré, bulle d'explication au survol) : à partir de la profondeur 3, rarement dans le coffre d'une salle secrète (8 %) ou dans le trésor du seigneur du donjon (25 %). Un objet que la guilde possède déjà (coffre, héros) ne se retrouve plus. Le marchand ne les vend pas mais les rachète à moitié prix.
+
+   | Objet | Effet |
+   |---|---|
+   | Langue de feu (épée longue) | +2d6 dégâts de feu à chaque coup |
+   | Masse de l'aube (masse d'armes) | Contre un mort-vivant : +2d6 radiants, JS de Sagesse DD 15 ou effrayé |
+   | Fléau des dragons (épée à deux mains) | +3d6 contre les dragons |
+   | Brise-rouages (hache d'armes) | +2d6 contre les créatures artificielles |
+   | Arc de la sentinelle (arc long) | +2 au toucher, pas de désavantage pour tirer avec un ennemi au contact |
+   | Harnois d'adamantium (harnois) | Les coups critiques contre le porteur deviennent des coups normaux |
+   | Amulette de cicatrisation | À 0 PV, stabilisé sans jet contre la mort |
+   | Anneau de vigilance | +5 à l'initiative |
+   | Cape des braises | Qui frappe le porteur au contact subit 1d6 dégâts de feu |
+
    **Pièges et portes secrètes** : chaque étage cache 3 à 5 pièges (loin du départ, un sur deux dans un couloir) et, le plus souvent, une **salle secrète** derrière une porte dérobée, avec un coffre caché (deux fois plus d'or et toujours un objet, magique deux fois plus souvent).
 
    | Piège | Effet (dégâts selon la profondeur : 1d10, 2d10, 4d10, puis 10d10) |

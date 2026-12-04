@@ -64,6 +64,12 @@ var victory: bool = false
 var boss_killed: bool = false
 ## Butin de l'expédition (objets trouvés), rapporté à la guilde en cas de victoire.
 var loot: Array = []
+## Objets uniques que la guilde possède déjà hors de l'expédition (coffre, héros restés à la
+## guilde) : ils ne peuvent pas être trouvés une seconde fois.
+var owned_uniques: Array = []
+## Chances de trouver un objet unique : dans un coffre caché, et sur le seigneur du donjon.
+const UNIQUE_CHANCE_SECRET := 0.08
+const UNIQUE_CHANCE_BOSS := 0.25
 ## Profondeur effective : dépend de l'étage ET du niveau du groupe (le donjon s'adapte).
 var depth: int = 1
 ## Vrai une fois le résultat de l'expédition reporté dans la guilde.
@@ -1172,7 +1178,8 @@ func _roll_initiative(c: Creature) -> int:
 	var r := dice.d(20)
 	if c.is_hero and c.cls == "barbare" and c.level >= 7:
 		r = maxi(r, dice.d(20))
-	return r + c.mod("dex")
+	var vig = c.gear_property("initiative")
+	return r + c.mod("dex") + (int(vig) if vig != null else 0)
 
 
 static func _by_initiative(a: Creature, b: Creature) -> bool:
@@ -1322,6 +1329,10 @@ func _end_combat() -> void:
 			gain_xp(h, share)
 		pending_xp = 0
 	if boss_killed:
+		var treasure := _random_unique(UNIQUE_CHANCE_BOSS)
+		if not treasure.is_empty():
+			loot.append(treasure)
+			say("[color=%s][b]Dans le trésor du seigneur du donjon : un objet unique, %s ![/b] (%s)[/color]" % [C_GOLD, GameData.item_name(treasure), GameData.item_stats(treasure)])
 		victory = true
 		sfx("victoire")
 		say("[color=%s][b]Le seigneur du donjon est vaincu ! Victoire ![/b] Vous repartez avec %d pièces d'or et %d objet(s).[/color]" % [C_GOLD, gold, loot.size()])
@@ -1332,6 +1343,10 @@ func _end_combat() -> void:
 
 func _death_save(c: Creature) -> void:
 	if c.stable:
+		return
+	if c.gear_property("auto_stable") != null:
+		c.stable = true
+		say("[color=%s]%s est stabilisé par son amulette de cicatrisation.[/color]" % [C_GOOD, c.name])
 		return
 	var r := dice.d(20)
 	if r == 20:
@@ -1416,7 +1431,7 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 	var displaced: bool = tgt.gear_property("displacement") != null and not tgt.displacement_broken and tgt.is_conscious()
 	if displaced:
 		dis = true
-	if atk["range"] > 1 and _enemy_adjacent(att):
+	if atk["range"] > 1 and _enemy_adjacent(att) and not atk.get("close_shot", false):
 		dis = true
 	if att.traits.has("pack") and _ally_adjacent(tgt, att):
 		adv = true
@@ -1443,6 +1458,10 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 	# Cible paralysée ou endormie : tout coup porté au contact est un critique.
 	if hit and d <= 1 and GameData.COND_MELEE_CRIT.any(func(cid): return tgt.has_cond(cid)):
 		crit = true
+	var no_crit := false
+	if crit and hit and tgt.gear_property("no_crit") != null:
+		crit = false
+		no_crit = true
 	if atk["range"] > 1:
 		sfx("fleche")
 	var line := "%s attaque %s (%s) : %s%s%s = %d contre CA %d" % [att.name, tgt.name, atk["name"], r["text"], GameData.signed(to_hit), bless_txt, total, tgt.ac()]
@@ -1457,6 +1476,8 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 		_fx({"t": "miss", "id": tgt.id, "pos": tgt.pos})
 		return true
 	sfx("critique" if crit else "touche")
+	if no_crit:
+		line += " — [color=%s]son armure d'adamantium annule le critique[/color]" % C_MISS
 	if displaced:
 		tgt.displacement_broken = true
 		line += " — [color=%s]l'illusion de sa cape se dissipe[/color]" % C_MISS
@@ -1467,6 +1488,12 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 		var extra := _class_damage(att, tgt, atk, crit)
 		amount += int(extra["total"])
 		dtext += extra["text"]
+	var wd: Dictionary = GameData.ITEMS.get(str(atk.get("item", "")), {})
+	var vs_ok: bool = wd.has("hit_dice") and (str(wd.get("hit_vs", "")) == "" or tgt.is_family(str(wd["hit_vs"])))
+	if vs_ok:
+		var hd := dice.roll(str(wd["hit_dice"]), crit)
+		amount += int(hd["total"])
+		dtext += " + %s %s" % [wd["hit_type"] if str(wd["hit_type"]) != "" else wd["name"].to_lower(), hd["text"]]
 	if att.is_hero and att.cls == "clerc" and att.level >= 8 and not att.sneak_used:
 		att.sneak_used = true
 		var ds := dice.roll("%dd8" % (2 if att.level >= 14 else 1), crit)
@@ -1491,6 +1518,14 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 	var cond: Dictionary = atk.get("cond", {})
 	if not cond.is_empty() and tgt.is_conscious():
 		inflict(tgt, cond, int(cond["dc"]), str(cond["save"]), att)
+	if vs_ok and wd.has("hit_cond") and tgt.is_conscious() and not tgt.dead:
+		var hc: Dictionary = wd["hit_cond"]
+		inflict(tgt, hc, int(hc["dc"]), str(hc["save"]), att)
+	var burn = tgt.gear_property("retaliate")
+	if burn != null and d <= 1 and not att.dead and att.hp > 0:
+		var br := dice.roll(str(burn))
+		say("  [color=%s]La cape de %s s'embrase : %s subit %s = %d dégâts de feu.[/color]" % [C_DMG, tgt.name, att.name, br["text"], int(br["total"])])
+		_damage(att, maxi(1, int(br["total"])))
 	return true
 
 
@@ -1522,6 +1557,9 @@ func _damage(t: Creature, amount: int, crit: bool = false) -> void:
 				t.reckless = false
 				sfx("heros_tombe")
 				say("[color=%s][b]%s tombe inconscient ![/b][/color]" % [C_BAD, t.name])
+				if t.gear_property("auto_stable") != null:
+					t.stable = true
+					say("[color=%s]%s est stabilisé par son amulette de cicatrisation.[/color]" % [C_GOOD, t.name])
 	else:
 		t.hp -= amount
 		if t.hp <= 0:
@@ -2360,8 +2398,12 @@ func _loot(c: Creature, rich: bool = false) -> void:
 	gold += g
 	var msg := "%s ouvre un coffre%s : %d pièces d'or" % [c.name, " caché" if rich else "", g]
 	if rich:
-		var magic := float(diff_rule("magic")) * 2.0
-		var it := _random_item(dice.rng.randf() < magic)
+		var it := _random_unique(UNIQUE_CHANCE_SECRET)
+		if not it.is_empty():
+			msg += " et un objet unique"
+		else:
+			var magic := float(diff_rule("magic")) * 2.0
+			it = _random_item(dice.rng.randf() < magic)
 		loot.append(it)
 		msg += " et : %s (%s) — [I] pour l'équiper" % [GameData.item_name(it), GameData.item_stats(it)]
 		say("[color=%s]%s.[/color]" % [C_GOLD, msg])
@@ -2379,6 +2421,26 @@ func _loot(c: Creature, rich: bool = false) -> void:
 		loot.append(it)
 		msg += " et : %s (%s) — [I] pour l'équiper" % [GameData.item_name(it), GameData.item_stats(it)]
 	say("[color=%s]%s.[/color]" % [C_GOLD, msg])
+
+
+## Objets uniques encore libres à cette profondeur : ni à la guilde, ni dans le sac, ni portés.
+func free_uniques() -> Array:
+	var taken: Array = owned_uniques.duplicate()
+	for it in loot:
+		taken.append(it["id"])
+	for h in heroes():
+		for slot in h.equipment:
+			if h.equipment[slot] != null:
+				taken.append(h.equipment[slot]["id"])
+	return GameData.unique_ids().filter(func(id): return not taken.has(id) and depth >= int(GameData.ITEMS[id].get("min_depth", 1)))
+
+
+## Un objet unique libre, avec cette chance ({} sinon).
+func _random_unique(chance: float) -> Dictionary:
+	var free := free_uniques()
+	if free.is_empty() or dice.rng.randf() >= chance:
+		return {}
+	return GameData.new_item(free[dice.rng.randi_range(0, free.size() - 1)])
 
 
 ## Parchemin aléatoire parmi ceux qu'on trouve à cette profondeur.
@@ -3204,7 +3266,7 @@ func to_dict() -> Dictionary:
 		"rested_this_floor": rested_this_floor, "game_over": game_over,
 		"victory": victory, "boss_killed": boss_killed,
 		"loot": loot.duplicate(true), "depth": depth, "settled": settled, "difficulty": difficulty,
-		"theme": theme,
+		"theme": theme, "owned_uniques": owned_uniques.duplicate(),
 	}
 
 
@@ -3239,6 +3301,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.victory = d["victory"]
 	s.boss_killed = d["boss_killed"]
 	s.loot = (d.get("loot", []) as Array).duplicate(true)
+	s.owned_uniques = (d.get("owned_uniques", []) as Array).duplicate()
 	s.depth = d.get("depth", s.floor_num)
 	s.settled = d.get("settled", false)
 	s.difficulty = d.get("difficulty", "normal")

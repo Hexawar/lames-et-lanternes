@@ -23,6 +23,19 @@ func hero(uid: int) -> Creature:
 	return null
 
 
+## Objets uniques que possède la guilde (coffre et équipement de tous ses héros).
+func unique_ids() -> Array:
+	var out: Array = []
+	for it in stash:
+		if GameData.is_unique(it):
+			out.append(it["id"])
+	for h in heroes:
+		for slot in h.equipment:
+			if GameData.is_unique(h.equipment[slot]):
+				out.append(h.equipment[slot]["id"])
+	return out
+
+
 func living() -> Array:
 	return heroes.filter(func(h): return not h.dead)
 

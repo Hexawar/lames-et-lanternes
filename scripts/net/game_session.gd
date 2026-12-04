@@ -34,6 +34,8 @@ func new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, diffic
 		h.owner_peer = local_peer
 	state = GameState.new()
 	state.setup_new_game(heroes, seed_value, start_potions, difficulty)
+	if guild != null:
+		state.owned_uniques = guild.unique_ids()
 	_seen_log = state.log_total
 
 

@@ -102,11 +102,12 @@ PROPS = {
 
 
 # Objets générés debout puis couchés en diagonale (angle en degrés, sens antihoraire).
-ROTATE = {"arc_court": -40, "arc_long": -40, "dague": 140, "epee_deux_mains": 140, "masse": -40,
+ROTATE = {"arc_court": -40, "arc_long": -40, "langue_de_feu": 140, "masse_de_l_aube": -40, "fleau_des_dragons": 140, "brise_rouages": -40, "arc_de_la_sentinelle": -40, "dague": 140, "epee_deux_mains": 140, "masse": -40,
           "baguette_projectiles": -40, "baguette_toile": -40, "baguette_boules_de_feu": -40}
 # Images retenues (graines) : arbalete 34, arc_court 45, arc_long 42, dague 42 (tournée de 180°),
 # epee_deux_mains 41, masse 41 ; epee_courte et epee_longue viennent du prompt epee_deux_mains, graines 43 et 51.
 # Objets magiques (C10) : graine 1 pour tous, sauf anneau_regeneration (graine 2) et parchemin_sommeil (graine 5).
+# Objets uniques (C11) : graine 1 pour tous.
 
 # Objets (icônes de l'écran de gestion) : style accessoire de figurine, détourés.
 ITEMS = {
@@ -144,6 +145,16 @@ ITEMS = {
     "anneau_regeneration": "A single small finger ring, a piece of jewelry, close-up macro view from a three-quarter angle: a thin round polished gold band forming a perfect circle with an empty round hole in the middle clearly visible, one round green emerald set on top of the band, a soft green glow. Small, simple, elegant, nothing else, not a shield, not a pendant.",
     "cape_protection": "A long bright royal blue cloak with a hood on its own, with silver embroidered trim along the edges, displayed flat and spread open, front view, a round silver clasp at the collar, well lit.",
     "cape_deplacement": "A long bright violet cloak with a hood on its own, displayed flat and spread open, front view, well lit, its edges shimmering and blurred with a faint ghostly double outline in light violet, as if shifting.",
+    # objets uniques (C11) : ornés, plus précieux que les objets ordinaires
+    "langue_de_feu": "A single ornate magic flaming longsword standing perfectly vertical, point up, seen flat from the side: a straight double-edged blade glowing red-hot orange like molten metal, engulfed in bright orange and yellow fire from the crossguard to the tip, big flames licking all along both edges of the blade, an ornate golden crossguard shaped like small flames, a red leather grip and a round ruby pommel. Symmetrical, correct shape, only one sword, nothing else.",
+    "masse_de_l_aube": "A single ornate holy mace standing perfectly vertical, head up, seen flat from the side: a polished silver and gold flanged head shaped like a radiant sun with short golden rays, glowing with warm white-gold light, a straight white and gold handle with a leather-wrapped grip. Symmetrical, correct shape, one-handed weapon, nothing else.",
+    "fleau_des_dragons": "A single huge ornate two-handed greatsword standing perfectly vertical, point up, seen flat from the side: one very long straight dark steel blade engraved with red dragon runes, a wide crossguard shaped like two spread dragon wings, a long dark red leather grip and a pommel carved as a dragon head. Symmetrical, correct shape, only one sword, nothing else.",
+    "brise_rouages": "A single ornate one-handed battleaxe standing perfectly vertical, head up, seen flat from the side: a heavy dwarven steel axe head with a crescent blade engraved with glowing blue runes and small brass gears, a straight dark wooden haft bound with brass bands. Correct shape, nothing else.",
+    "arc_de_la_sentinelle": "A single tall elegant elven longbow seen from the side, standing upright: one long gently curved pale silver-white wooden stave with silver leaf engravings and a small glowing green gem above the grip, and one thick, clearly visible, taut bowstring running in a perfectly straight vertical line from the top tip to the bottom tip. No arrow, nothing else.",
+    "harnois_d_adamantium": "A complete full plate armor suit with helmet made of dark gunmetal adamantine metal with a faint purple-blue sheen and polished silver trim, front view, standing on its own.",
+    "amulette_de_cicatrisation": "A silver amulet on a silver chain: a round pendant holding a glowing soft red heart-shaped ruby surrounded by small silver leaves, a gentle warm healing glow.",
+    "anneau_de_vigilance": "A single small finger ring, a piece of jewelry, close-up macro view from a three-quarter angle: a thin round polished silver band forming a perfect circle with an empty round hole in the middle clearly visible, one small round amber gemstone set on top of the band, carved like a watchful open eye. Small, simple, elegant, nothing else, not a shield, not a pendant.",
+    "cape_des_braises": "A long dark charcoal-grey cloak with a hood on its own, displayed flat and spread open, front view, well lit, its whole lower half burning with bright glowing orange embers and lively flames, glowing orange cracks like hot coals running up the fabric, a round copper clasp at the collar.",
 }
 
 
