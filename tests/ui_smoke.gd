@@ -187,6 +187,18 @@ func _run() -> void:
 	await _frames(2)
 	check(session.state.heroes()[1].equipment["arme"]["id"] == "dague", "le magicien équipe la Dague +2 depuis le sac")
 	check(session.state.loot[session.state.loot.size() - 1]["id"] == "baton", "le bâton retourne dans le sac")
+	# Parchemins trouvés : listés dans le sac (après le butin), même sans personne pour les lire
+	session.state.scrolls = {"parchemin_boule_de_feu": 2}
+	inv.selected_id = session.state.heroes()[0].id   # le guerrier
+	inv.refresh()
+	var n_loot: int = session.state.loot.size()
+	check(inv.bag_list.item_count == n_loot + 1 and inv.bag_list.get_item_text(n_loot).contains("boule de feu") and inv.bag_list.get_item_text(n_loot).contains("2"), "parchemins listés dans le sac (%s)" % (inv.bag_list.get_item_text(n_loot) if inv.bag_list.item_count > n_loot else "absents"))
+	if inv.bag_list.item_count > n_loot:
+		inv.bag_list.select(n_loot)
+		inv._refresh_buttons()
+		check(inv.equip_btn.disabled and inv.bag_info.text.contains("magicien"), "parchemin : pas à équiper, on dit qui peut le lire (%s)" % inv.bag_info.text)
+	session.state.scrolls = {}
+	inv.refresh()
 	inv._close()
 	await _frames(2)
 	check(game0._modal == null, "fenêtre du sac refermée")
