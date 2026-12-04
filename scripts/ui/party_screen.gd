@@ -135,7 +135,7 @@ func _ready() -> void:
 	renown.add_theme_color_override("font_color", Color("#ffd75e"))
 	renown.text = "Renommée de la guilde : %d" % Session.guild.renown
 	renown.mouse_filter = Control.MOUSE_FILTER_PASS
-	renown.tooltip_text = "Chaque contrat réussi rapporte 1 point de renommée : +10 %% de prime par point (jusqu'à +100 %%) ; à partir de %d, un contrat du tableau promet aussi un objet unique." % Contracts.UNIQUE_RENOWN
+	renown.tooltip_text = "Chaque contrat réussi rapporte 1 point de renommée (sauf en difficulté facile) : +10 %% de prime par point (jusqu'à +100 %%) ; à partir de %d, un contrat du tableau promet aussi un objet unique." % Contracts.UNIQUE_RENOWN
 	ctitle.add_child(renown)
 	var cgrid := GridContainer.new()
 	cgrid.columns = 2
@@ -228,6 +228,8 @@ func _update_contract(sel: Array) -> void:
 		party.append(Session.guild.hero(uid))
 	var pr: int = Session.contract_prime(c, party, difficulty) if not party.is_empty() else 0
 	_contract_info.text = Contracts.describe(c, pr).replace("\n", "\n[color=#ffd75e]") + "[/color]"
+	if not Contracts.gives_renown(difficulty):
+		_contract_info.text += " [color=#9a9aa8](Pas de renommée en difficulté %s.)[/color]" % str(GameData.DIFFICULTIES[difficulty]["name"]).to_lower()
 
 
 func _start() -> void:

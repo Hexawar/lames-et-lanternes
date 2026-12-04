@@ -29,7 +29,7 @@ const FLOORS := 5
 const DIFFICULTY_ORDER := ["facile", "normal", "difficile"]
 const DIFFICULTIES := {
 	"facile": {"name": "Facile", "depth": "min", "encounter": 0.75, "gold": 0.75, "xp": 0.75, "magic": 0.15, "bonus_step": 0,
-		"desc": "Le donjon s'adapte au héros le plus faible du groupe. Rencontres plus petites (×0,75), mais or et PX réduits (×0,75) et objets magiques plus rares (15 % des coffres)."},
+		"desc": "Le donjon s'adapte au héros le plus faible du groupe. Rencontres plus petites (×0,75), mais or et PX réduits (×0,75) et objets magiques plus rares (15 % des coffres). Un contrat réussi ne rapporte pas de renommée."},
 	"normal": {"name": "Normal", "depth": "avg", "encounter": 1.0, "gold": 1.0, "xp": 1.0, "magic": 0.25, "bonus_step": 0,
 		"desc": "Le donjon s'adapte au niveau moyen du groupe. Or, PX et objets magiques (25 % des coffres) normaux."},
 	"difficile": {"name": "Difficile", "depth": "max", "encounter": 1.3, "gold": 1.5, "xp": 1.25, "magic": 0.40, "bonus_step": 1,

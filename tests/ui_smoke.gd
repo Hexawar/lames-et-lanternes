@@ -542,6 +542,29 @@ func _run() -> void:
 	check(main._screen.overlay_summary.text.contains("Contrat rempli"), "bilan : contrat rempli")
 	check(session.guild.contracts.size() == Contracts.BOARD_SIZE, "tableau renouvelé après l'expédition")
 
+	# --- contrat en difficulté facile : prime versée, pas de renommée
+	main.show_party()
+	await _frames(2)
+	pc = main._screen
+	pc._diff_btns["facile"].pressed.emit()
+	pc._contract_btns[1].pressed.emit()
+	check(pc.difficulty == "facile" and "Pas de renommée en difficulté facile" in pc._contract_info.text, "facile : le contrat prévient qu'il ne rapporte pas de renommée")
+	pc._start()
+	await _frames(10)
+	st = session.state
+	prime = int(st.contract["prime"])
+	gold_c = session.guild.gold
+	st.boss_killed = true
+	st.contract["kills"] = 99
+	st.contract["rescued"] = true
+	st.contract["relic"] = true
+	st.victory = true
+	session.state_changed.emit()
+	await _frames(3)
+	check(session.guild.gold == gold_c + prime and session.guild.renown == 1, "facile : prime versée, renommée inchangée")
+	check(main._screen.overlay_summary.text.contains("pas de renommée en difficulté facile"), "bilan : pas de renommée en facile")
+	session.last_difficulty = "normal"
+
 	# --- défaite : le groupe meurt, l'équipement est perdu
 	main.show_party()
 	await _frames(2)

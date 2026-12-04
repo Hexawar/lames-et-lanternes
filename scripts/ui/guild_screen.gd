@@ -238,7 +238,7 @@ func _save() -> void:
 func refresh() -> void:
 	var g: Guild = Session.guild
 	gold_label.text = "Or : %d po   ·   Potions de soins : %d   ·   Parchemins : %d   ·   Renommée : %d" % [g.gold, g.potions, Guild.scrolls_count(g.scrolls), g.renown]
-	gold_label.tooltip_text = "Parchemins de la guilde : %s.\nRenommée : un point par contrat réussi ; +10 %% de prime par point (jusqu'à +100 %%)." % Guild.scrolls_text(g.scrolls)
+	gold_label.tooltip_text = "Parchemins de la guilde : %s.\nRenommée : un point par contrat réussi (sauf en difficulté facile) ; +10 %% de prime par point (jusqu'à +100 %%)." % Guild.scrolls_text(g.scrolls)
 	hero_list.clear()
 	_hero_uids.clear()
 	for h in g.heroes:

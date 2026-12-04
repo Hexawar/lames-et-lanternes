@@ -28,6 +28,8 @@ const RENOWN_BONUS := 0.1
 const RENOWN_CAP := 10
 ## Renommée à partir de laquelle un contrat du tableau promet un objet unique.
 const UNIQUE_RENOWN := 3
+## Difficultés où un contrat réussi ne rapporte pas de renommée (la prime reste versée).
+const NO_RENOWN_DIFFICULTIES := ["facile"]
 
 
 ## Tableau de BOARD_SIZE contrats de types différents, pour une guilde de ce niveau.
@@ -63,6 +65,11 @@ static func generate(rng: RandomNumberGenerator, level: int, renown: int) -> Arr
 ## Familles qu'on peut chasser à ce niveau de guilde.
 static func hunts_for(level: int) -> Array:
 	return HUNTS.keys().filter(func(f): return level <= int(HUNTS[f]["max_level"]))
+
+
+## Un contrat réussi dans cette difficulté rapporte-t-il un point de renommée ?
+static func gives_renown(difficulty: String) -> bool:
+	return not NO_RENOWN_DIFFICULTIES.has(difficulty)
 
 
 ## Profondeur du dernier étage (celui du seigneur) pour un groupe de ce niveau de référence.
