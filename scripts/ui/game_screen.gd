@@ -44,6 +44,8 @@ var turn_label: RichTextLabel
 var target_label: RichTextLabel
 var actions_box: GridContainer
 var actions_scroll: ScrollContainer
+## « Fin du tour », hors de la grille qui défile : toujours visible pendant le tour d'un héros.
+var end_turn_btn: Button
 ## Colonne du panneau de droite (pour répartir la hauteur, voir _fit_side).
 var side_box: VBoxContainer
 var log_box: RichTextLabel
@@ -122,6 +124,13 @@ func _ready() -> void:
 	actions_box.add_theme_constant_override("h_separation", 6)
 	actions_box.add_theme_constant_override("v_separation", 6)
 	actions_scroll.add_child(actions_box)
+	end_turn_btn = Button.new()
+	end_turn_btn.custom_minimum_size = Vector2(0, 34)
+	end_turn_btn.focus_mode = Control.FOCUS_NONE
+	end_turn_btn.add_theme_font_size_override("font_size", 15)
+	end_turn_btn.visible = false
+	end_turn_btn.pressed.connect(func(): Session.submit({"type": "end_turn"}))
+	v.add_child(end_turn_btn)
 	v.add_child(HSeparator.new())
 	log_box = RichTextLabel.new()
 	log_box.bbcode_enabled = true
@@ -1174,6 +1183,7 @@ func _refresh_actions(s: GameState) -> void:
 	for ch in actions_box.get_children():
 		actions_box.remove_child(ch)
 		ch.queue_free()
+	end_turn_btn.visible = false
 	_fill_actions(s)
 	_fit_side()
 	_fit_side.call_deferred()   # les textes à hauteur variable ne connaissent leur taille qu'après coup
@@ -1284,8 +1294,15 @@ func _fill_actions(s: GameState) -> void:
 		_btn("Potion (%d) [P]" % s.potions, _potion, s.potions > 0 and not c.action_used,
 			"Action : fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné s'il est au contact, sinon au héros le plus blessé à portée de main (%s compris). Permet de relever un allié inconscient." % c.name,
 			"le groupe n'a plus de potion." if s.potions <= 0 else action_why)
-		_btn("Fin du tour [Espace]", func(): Session.submit({"type": "end_turn"}), true,
-			"Termine le tour de %s (déplacement restant : %d case(s)). La créature suivante dans l'ordre d'initiative joue." % [c.name, c.moves_left])
+		# Plus de déplacement ni d'action : seul reste de finir le tour, le bouton le signale.
+		var spent := c.moves_left <= 0 and c.action_used and c.attacks_left <= 0
+		end_turn_btn.text = "Fin du tour [Espace]%s" % (" — plus rien à faire" if spent else "")
+		end_turn_btn.tooltip_text = _wrap("Termine le tour de %s (déplacement restant : %d case(s)). La créature suivante dans l'ordre d'initiative joue." % [c.name, c.moves_left])
+		if spent:
+			end_turn_btn.add_theme_color_override("font_color", Color("#ffd75e"))
+		else:
+			end_turn_btn.remove_theme_color_override("font_color")
+		end_turn_btn.visible = true
 		return
 	var someone_hurt := s.living_heroes().any(func(x): return x.hp < x.max_hp)
 	_btn("Sac du groupe (%d) [I]" % s.loot.size(), _open_inventory, true,

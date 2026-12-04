@@ -701,6 +701,20 @@ func _test_follow() -> void:
 	for h in hs:
 		cells[h.pos] = true
 	check(cells.size() == 4, "jamais deux héros sur la même case")
+	# En combat, un allié inconscient dans un couloir ne bloque pas le passage : on échange de place.
+	s = _corridor_state()
+	hs = s.heroes()
+	for i in hs.size():
+		hs[i].pos = Vector2i(8 - i, 5)
+	hs[1].hp = 0
+	var foe := s._spawn("kobold", Vector2i(20, 5))
+	foe.awake = true
+	s.start_combat()
+	s.turn_index = s.order.find(hs[2].id)
+	hs[2].moves_left = 6
+	var down_pos: Vector2i = hs[1].pos
+	check(s.find_path(hs[2].pos, Vector2i(10, 5), false, true, hs[2].team).size() == 4, "le chemin traverse l'allié inconscient")
+	check(s.apply_action({"type": "move", "dir": Vector2i(1, 0)}) and hs[2].pos == down_pos and hs[1].pos == Vector2i(6, 5), "on enjambe un allié inconscient (échange de place)")
 	# Couloir d'une case : monstre, allié inconscient, puis le héros actif. Le héros s'approche en
 	# enjambant l'allié pour frapper au contact.
 	s = _corridor_state()
@@ -708,19 +722,19 @@ func _test_follow() -> void:
 	for i in hs.size():
 		hs[i].pos = Vector2i(9 - i, 5)
 	hs[0].hp = 0
-	var foe := s._spawn("kobold", Vector2i(10, 5))
-	foe.awake = true
+	var kob := s._spawn("kobold", Vector2i(10, 5))
+	kob.awake = true
 	s.start_combat()
 	s.turn_index = s.order.find(hs[1].id)
 	hs[1].moves_left = 6
-	check(s.best_attack(hs[1], foe).is_empty(), "hors de portée derrière l'allié inconscient")
-	var app := s.approach_path(hs[1], foe)
+	check(s.best_attack(hs[1], kob).is_empty(), "hors de portée derrière l'allié inconscient")
+	var app := s.approach_path(hs[1], kob)
 	check(app == [Vector2i(9, 5)], "approche : la case de l'allié inconscient, au contact du monstre (%s)" % [app])
 	check(s.apply_action({"type": "move", "dir": Vector2i(1, 0)}) and hs[1].pos == Vector2i(9, 5) and hs[0].pos == Vector2i(8, 5), "le héros enjambe l'allié inconscient")
-	check(not s.best_attack(hs[1], foe).is_empty() and s.approach_path(hs[1], foe).is_empty(), "au contact : plus besoin de s'approcher")
-	check(s.apply_action({"type": "attack", "target": foe.id}), "attaque au contact après l'approche")
+	check(not s.best_attack(hs[1], kob).is_empty() and s.approach_path(hs[1], kob).is_empty(), "au contact : plus besoin de s'approcher")
+	check(s.apply_action({"type": "attack", "target": kob.id}), "attaque au contact après l'approche")
 	hs[2].moves_left = 1
-	check(s.approach_path(hs[2], foe).is_empty(), "pas d'approche au-delà du déplacement restant")
+	check(s.approach_path(hs[2], kob).is_empty(), "pas d'approche au-delà du déplacement restant")
 
 
 func _event(p: Vector2i, kind: String, dc: int) -> Dictionary:
