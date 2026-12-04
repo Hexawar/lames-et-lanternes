@@ -14,6 +14,8 @@ const AUTOPLAY_DELAY := 0.05
 ## Hauteur minimale du journal (environ 9 lignes) et hauteur maximale de la zone des actions.
 const LOG_MIN_H := 190
 const ACTIONS_MAX_H := 250
+## Hauteur en dessous de laquelle le journal ne descend pas pour laisser la place aux actions (4 lignes).
+const LOG_FLOOR_H := 90
 const HELP_TEXT := """Se déplacer : flèches, ZQSD ou pavé numérique (7-9-1-3 en diagonale). Vers un monstre : attaque au contact.
 Clic gauche : cibler un monstre (deux clics = attaquer), choisir un allié, se déplacer vers une case. Clic droit : examiner. Molette : zoom.
 
@@ -48,6 +50,7 @@ var actions_scroll: ScrollContainer
 var end_turn_btn: Button
 ## Colonne du panneau de droite (pour répartir la hauteur, voir _fit_side).
 var side_box: VBoxContainer
+var _fit_queued := false
 var log_box: RichTextLabel
 var _spell_menu: PopupMenu
 var _spell_menu_ids: Array = []
@@ -114,7 +117,7 @@ func _ready() -> void:
 	v.add_child(HSeparator.new())
 	turn_label = _rich(v)
 	target_label = _rich(v)
-	# Les actions défilent au-delà de ACTIONS_MAX_H : le journal garde toujours sa place.
+	# Les actions passent avant le journal ; elles ne défilent qu'au-delà de ACTIONS_MAX_H ou quand la place manque.
 	actions_scroll = ScrollContainer.new()
 	actions_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(actions_scroll)
@@ -160,6 +163,12 @@ func _ready() -> void:
 
 	_build_overlay()
 	resized.connect(_fit_side)
+	# Les textes du haut (groupe, tour, cible) ne connaissent leur hauteur qu'une fois mis en page,
+	# parfois plusieurs images après _refresh : la répartition est refaite à chaque changement.
+	for ch in side_box.get_children():
+		if ch is Control and ch != actions_scroll and ch != log_box:
+			ch.resized.connect(_queue_fit_side)
+			ch.visibility_changed.connect(_queue_fit_side)
 	_last_floor = Session.state.floor_num
 	Session.state_changed.connect(_refresh)
 	Session.log_added.connect(_on_log)
@@ -1190,8 +1199,21 @@ func _refresh_actions(s: GameState) -> void:
 
 
 ## Répartit la hauteur du panneau de droite pour qu'il ne dépasse jamais de la fenêtre : en haut
-## (en-tête, groupe, tour, cible) chacun prend sa place ; les actions prennent au plus ACTIONS_MAX_H
-## et défilent pour laisser au journal ses LOG_MIN_H ; si la place manque encore, le journal rétrécit.
+## (en-tête, groupe, tour, cible) chacun prend sa place ; les actions passent avant le journal :
+## elles s'affichent en entier (jusqu'à ACTIONS_MAX_H) tant que le journal garde LOG_FLOOR_H, et ne
+## défilent qu'au-delà ; le journal prend tout le reste (LOG_MIN_H quand la fenêtre le permet).
+func _queue_fit_side() -> void:
+	if _fit_queued:
+		return
+	_fit_queued = true
+	_fit_side_queued.call_deferred()
+
+
+func _fit_side_queued() -> void:
+	_fit_queued = false
+	_fit_side()
+
+
 func _fit_side() -> void:
 	if side_box == null or actions_scroll == null:
 		return
@@ -1208,7 +1230,7 @@ func _fit_side() -> void:
 	var room := avail - used
 	var content := actions_box.get_combined_minimum_size().y
 	var row := 38.0   # une rangée de boutons
-	var act_h := clampf(room - LOG_MIN_H, minf(content, row), minf(content, ACTIONS_MAX_H))
+	var act_h := clampf(room - LOG_FLOOR_H, minf(content, row), minf(content, ACTIONS_MAX_H))
 	actions_scroll.custom_minimum_size.y = act_h
 	actions_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if content > act_h + 0.5 else ScrollContainer.SCROLL_MODE_DISABLED
 	log_box.custom_minimum_size.y = clampf(room - act_h, 60.0, LOG_MIN_H)
