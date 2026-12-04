@@ -29,6 +29,7 @@ Tab : cible suivante (combat), changer de chef (exploration)
 Espace : fin du tour
 R : repos long · Entrée : descendre l'escalier
 X : fouiller (pièges, portes secrètes) · N : désamorcer un piège repéré
+Salles spéciales (fontaine, autel, prisonnier, grimoire) : marchez dessus pour choisir quoi faire (touches 1 à 9 dans la fenêtre)
 I : sac du groupe
 F5 / F9 : sauvegarder / charger
 M : couper / rétablir le son
@@ -62,6 +63,9 @@ var _ai_timer := 0.0
 var _walk_timer := 0.0
 var _auto_timer := 0.0
 var _modal: Control = null      # fenêtre ouverte (pause, sauvegarde) : le jeu est suspendu
+## Choix de la fenêtre d'événement ouverte (ids d'options, dans l'ordre des touches 1 à 9, "" pour une
+## option indisponible) ; vide sinon.
+var _event_choices: Array = []
 var _last_floor := -1
 
 
@@ -674,9 +678,97 @@ func _close_modal() -> void:
 	if _modal != null:
 		_modal.queue_free()
 		_modal = null
+	_event_choices = []
+
+
+## Fenêtre d'un événement à choix (fontaine, autel...) : une ligne par option, avec ce qu'elle
+## risque ou rapporte. Échap revient à « Partir ».
+func _open_event(ev: Dictionary) -> void:
+	var s: GameState = Session.state
+	_close_modal()
+	var ed: Dictionary = GameData.EVENTS[ev["kind"]]
+	var p := Control.new()
+	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	p.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	p.add_child(center)
+	var box := _framed_box(center, 8)
+	box.custom_minimum_size = Vector2(560, 0)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 14)
+	box.add_child(head)
+	var tex_path := "res://assets/decor/evenement_%s.png" % ev["kind"]
+	if ResourceLoader.exists(tex_path):
+		var img := TextureRect.new()
+		img.texture = load(tex_path)
+		img.custom_minimum_size = Vector2(96, 96)
+		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		head.add_child(img)
+	var head_text := VBoxContainer.new()
+	head_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(head_text)
+	var title := Label.new()
+	title.text = ed["name"]
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Color("#ffd75e"))
+	head_text.add_child(title)
+	var desc := Label.new()
+	desc.text = ed["desc"]
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size = Vector2(420, 0)
+	desc.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
+	head_text.add_child(desc)
+	_event_choices = []
+	for o in s.event_options(ev):
+		_event_choices.append(o["id"] if o["enabled"] else "")
+		var b := Button.new()
+		b.text = "%d. %s" % [_event_choices.size(), o["label"]]
+		b.custom_minimum_size = Vector2(0, 42)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 17)
+		b.disabled = not o["enabled"]
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_event_choice.bind(o["id"]))
+		box.add_child(b)
+		var tip := Label.new()
+		tip.text = o["tip"] if o["enabled"] else "%s %s" % [o["why"], o["tip"]]
+		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tip.custom_minimum_size = Vector2(520, 0)
+		tip.add_theme_font_size_override("font_size", 13)
+		tip.add_theme_color_override("font_color", Color(0.68, 0.68, 0.74))
+		box.add_child(tip)
+	_modal = p
+	add_child(p)
+
+
+func _event_choice(id: String) -> void:
+	_close_modal()
+	Session.submit({"type": "event", "choice": id})
 
 
 func _input(event: InputEvent) -> void:
+	if not _event_choices.is_empty() and event is InputEventKey and event.pressed and not event.echo:
+		var k: int = (event as InputEventKey).keycode
+		if k == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			_event_choice("partir")
+			return
+		var n := -1
+		if k >= KEY_1 and k <= KEY_9:
+			n = k - KEY_1
+		elif k >= KEY_KP_1 and k <= KEY_KP_9:
+			n = k - KEY_KP_1
+		if n >= 0 and n < _event_choices.size():
+			get_viewport().set_input_as_handled()
+			if _event_choices[n] != "":
+				_event_choice(_event_choices[n])
+		return
 	# Échap referme le menu pause (la fenêtre de sauvegarde gère son propre Échap).
 	if _modal != null and not (_modal is SavePanel or _modal is InventoryPanel) and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
@@ -754,6 +846,11 @@ func _describe(tile: Vector2i) -> void:
 				if ch["pos"] == tile:
 					_note("Un coffre (vide)." if ch["opened"] else "Un coffre fermé. Marchez dessus pour l'ouvrir.")
 					return
+			var ev = s.event_at(tile)
+			if ev != null:
+				var ed: Dictionary = GameData.EVENTS[ev["kind"]]
+				_note("%s : %s" % [ed["name"], "il n'y a plus rien à faire ici." if ev["done"] else ed["desc"] + "\nMarchez dessus pour choisir quoi faire."])
+				return
 			var t = s.trap_at(tile)
 			if t != null and t["found"]:
 				var td: Dictionary = GameData.TRAPS[t["kind"]]
@@ -818,6 +915,8 @@ func _refresh() -> void:
 	_refresh_turn(s)
 	_refresh_target(s)
 	_refresh_actions(s)
+	if not s.pending_event.is_empty() and _modal == null and not autoplay and not s.game_over:
+		_open_event(s.pending_event)
 	if s.game_over or s.victory:
 		if not s.settled:
 			overlay_summary.text = Session.finish_expedition()
@@ -924,7 +1023,7 @@ func _refresh_turn(s: GameState) -> void:
 	var c := s.current_actor()
 	if s.mode == GameState.EXPLORE:
 		var lead_name: String = c.name if c != null else "?"
-		turn_label.text = "[b]Exploration[/b] — %s mène le groupe. Ouvrez les coffres et trouvez l'escalier qui descend." % lead_name
+		turn_label.text = "[b]Exploration[/b] — %s mène le groupe. Ouvrez les coffres et trouvez l'escalier qui descend.%s" % [lead_name, _bless_text(s)]
 		return
 	var names: Array = []
 	for i in s.order.size():
@@ -967,7 +1066,13 @@ func _refresh_turn(s: GameState) -> void:
 			t += "\n[color=#8ef08e]Désengagé : se déplace sans provoquer d'attaque d'opportunité.[/color]"
 	elif c != null:
 		t += "[color=#ff9a50]%s agit...[/color]" % c.name
-	turn_label.text = t
+	turn_label.text = t + _bless_text(s)
+
+
+func _bless_text(s: GameState) -> String:
+	if not s.blessed:
+		return ""
+	return "\n[color=#ffd75e]Groupe béni : +1d4 aux attaques avec une arme et aux jets de sauvegarde, jusqu'à la fin de l'étage.[/color]"
 
 
 func _refresh_target(s: GameState) -> void:
@@ -1163,6 +1268,11 @@ func _fill_actions(s: GameState) -> void:
 		"un héros doit se tenir sur l'escalier.")
 	_btn("Fouiller [X]", func(): Session.submit({"type": "search"}), true,
 		"Chaque héros fait un jet de Sagesse (Perception) pour repérer les pièges et les portes secrètes à 5 cases et en vue. Une même cachette ne se fouille qu'une fois.\nLes héros repèrent aussi d'eux-mêmes ce qui est à leur portée (Perception passive : 10 + bonus).")
+	var lead := s.leader()
+	var here = s.event_at(lead.pos) if lead != null else null
+	if here != null and not here["done"]:
+		_btn("Examiner : %s" % GameData.EVENTS[here["kind"]]["name"].to_lower(), _open_event.bind(here), true,
+			"Rouvre les choix de cet événement, laissé de côté tout à l'heure.")
 	var trap_near := s.traps.any(func(t): return t["found"] and not t["spent"] and s.conscious_heroes().any(func(h): return GameData.dist(h.pos, t["pos"]) <= 1))
 	_btn("Désamorcer le piège [N]", func(): Session.submit({"type": "disarm"}), trap_near,
 		"Le héros le plus habile du groupe tente de désamorcer le piège repéré au contact (jet de Dextérité, expertise du roublard avec ses outils de voleur). Raté de 5 ou plus : le piège se déclenche.",

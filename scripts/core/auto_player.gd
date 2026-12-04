@@ -177,6 +177,11 @@ static func _explore_action(s: GameState) -> Dictionary:
 	var lead := s.leader()
 	if lead == null:
 		return {}
+	# Événement à choix : la première option possible.
+	if not s.pending_event.is_empty():
+		for o in s.event_options(s.pending_event):
+			if o["enabled"]:
+				return {"type": "event", "choice": o["id"]}
 	var hurt := _most_wounded(s)
 	var dead := _dead_hero(s)
 	if dead != null:
