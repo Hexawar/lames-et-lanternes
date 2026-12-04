@@ -4,6 +4,17 @@ Notes de chaque version publiée, de la plus récente à la plus ancienne. **Ell
 
 **Pour publier une version** : dans la pull request de version, passer `application/config/version` (project.godot) au nouveau numéro `AAAA.MM.JJ.x` et ajouter ici sa section `## AAAA.MM.JJ.x` (liste des changements pour les joueurs). À la fusion, une fois les tests passés sur `main`, le workflow « Publier » exporte le jeu, construit le zip et crée la release : son texte est l'en-tête d'installation, puis cette section, puis l'empreinte SHA-256 du zip.
 
+## 2026.12.04.2
+
+**Un panneau de combat plus lisible.**
+
+- Le **round** s'affiche dans un bandeau en haut au milieu de la carte, sur un fond léger qui laisse voir le donjon.
+- L'**ordre d'initiative** tient sur une ligne, à partir du combattant dont c'est le tour ; ceux qui ne tiennent pas sont résumés par « +N ».
+- En combat, les fiches du groupe sont plus compactes : les détails (expérience, sorts, capacités prêtes) passent dans la bulle des points de vie.
+- Les sorts affichent leur **coût** (« coût 2 », « tour de magie, gratuit ») au lieu d'« emplacement », et la ligne du tour rappelle la **réserve de sorts** du héros actif.
+- Correction : les **actions** restent toujours visibles en combat, même quand le panneau est chargé ; si elles doivent défiler, elles s'affichent par rangées entières.
+- Correction : les parchemins de la guilde apparaissent enfin dans le **coffre de la guilde**, après l'équipement, avec les classes qui savent les lire. On peut aussi les **revendre** un par un au marchand, à moitié prix (pratique pour ceux qu'aucun de vos héros ne sait lire).
+
 ## 2026.12.04.1
 
 **Nouveau : des salles spéciales.** Une ou deux par étage, signalées par un liseré doré. Arrêtez-vous dessus pour choisir quoi faire : chaque choix a ses risques et ses récompenses.
