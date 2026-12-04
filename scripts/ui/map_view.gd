@@ -367,6 +367,7 @@ func _draw() -> void:
 			var cr := tile_rect(cp).grow(-tile * 0.25)
 			draw_rect(cr, Color(0.45, 0.4, 0.35) if opened else Color(0.85, 0.6, 0.2))
 			draw_rect(cr, Color(0, 0, 0, 0.6), false, 1.5)
+	_draw_hidden()
 	# créatures, de haut en bas pour que les figurines du premier plan passent devant
 	var shown: Array = []
 	for c in state.creatures:
@@ -382,6 +383,42 @@ func _draw() -> void:
 	_draw_effects(font)
 	if d.in_bounds(hover) and d.is_explored(hover):
 		draw_rect(tile_rect(hover), Color(1, 1, 1, 0.5), false, 1.0)
+
+
+## Portes secrètes trouvées et pièges repérés (assombris une fois déclenchés ou désamorcés).
+func _draw_hidden() -> void:
+	var d := state.dungeon
+	var door_tex := _deco("porte_secrete")
+	for sd in d.secrets:
+		var sp: Vector2i = sd["pos"]
+		if not sd["found"] or not d.is_explored(sp):
+			continue
+		var smod := Color.WHITE if state.visible_tiles.has(sp) else Color(0.4, 0.4, 0.45)
+		var r := tile_rect(sp)
+		if door_tex != null:
+			draw_texture_rect(door_tex, r, false, smod)
+		else:
+			draw_rect(r.grow(-tile * 0.15), Color(0.45, 0.3, 0.15) * smod)
+			draw_rect(r.grow(-tile * 0.15), Color(0, 0, 0, 0.6), false, 1.5)
+	for t in state.traps:
+		var tp: Vector2i = t["pos"]
+		if not t["found"] or not d.is_explored(tp):
+			continue
+		var tmod := Color.WHITE if state.visible_tiles.has(tp) else Color(0.4, 0.4, 0.45)
+		if t["spent"]:
+			tmod = tmod * Color(0.55, 0.55, 0.55)
+		var r := tile_rect(tp)
+		var tex := _deco("piege_%s" % t["kind"])
+		if tex != null:
+			draw_texture_rect(tex, r.grow(-tile * 0.04), false, tmod)
+		else:
+			var col := Color(0.9, 0.25, 0.2) * tmod
+			var inner := r.grow(-tile * 0.22)
+			draw_line(inner.position, inner.end, col, 3.0)
+			draw_line(Vector2(inner.end.x, inner.position.y), Vector2(inner.position.x, inner.end.y), col, 3.0)
+		if not t["spent"] and state.visible_tiles.has(tp):
+			# liseré rouge : piège encore armé
+			draw_rect(r.grow(-1.5), Color(1.0, 0.3, 0.25, 0.85), false, 2.0)
 
 
 func _ellipse(center: Vector2, radius: Vector2) -> PackedVector2Array:

@@ -28,9 +28,9 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 | C5 | **Souffle des dragons** | 2 | 🔨 Fait | Cône de feu (jeune dragon rouge : 16d6, 6 cases, DD 17 ; adulte : 18d6, 12 cases, DD 21), JS DEX pour moitié, recharge sur 5-6 au d6 ; le dragon vise le plus de héros possible ; cases embrasées à l'écran |
 | C6 | **Sorts de contrôle** (Immobilisation, Sommeil, Toile d'araignée…) | 2 | 🔨 Fait | Immobilisation et Toile d'araignée avec C1 ; ajoutés : Sommeil, Terreur, Lenteur, Mot de pouvoir étourdissant (magicien), Injonction (clerc) et 3 états (endormi, étourdi, ralenti) |
 | C7 | **Thèmes de donjon** (crypte, caverne, forteresse naine…) avec décor et monstres propres | 2 | 🔨 Fait | Crypte, cavernes, forteresse naine (plus le donjon classique), tirés au sort à chaque expédition : forme des étages, textures, monstres favoris ; 7 nouveaux monstres (spectre, momie, araignée géante, otyugh, armure animée, gargouille, golem de chair) ; 12 images (7 figurines, 5 textures) validées |
-| C8 | **Pièges et portes secrètes** | 2 | ⬜ À faire | |
+| C8 | **Pièges et portes secrètes** | 2 | 🔨 Fait | 4 pièges (fosse, fléchettes empoisonnées, jet de flammes, plafond piégé), 3 à 5 par étage ; salle secrète avec coffre caché ; Perception passive, Fouiller [X], Désamorcer [N] (expertise du roublard) ; 5 images (4 pièges, porte secrète) validées |
 | C9 | **Salles spéciales et événements à choix** (autel, fontaine, prisonnier à libérer…) | 2 | ⬜ À faire | |
-| C10 | **Nouveaux objets** : parchemins, baguettes, anneaux, capes | 2 | 🔨 Fait | 4 parchemins (Sommeil, Soins, Boule de feu, Retour à la vie), 3 baguettes, 3 anneaux, 2 capes ; 12 images validées |
+| C10 | **Nouveaux objets** : parchemins, baguettes, anneaux, capes | 2 | ✅ Validé | 4 parchemins (Sommeil, Soins, Boule de feu, Retour à la vie), 3 baguettes, 3 anneaux, 2 capes ; 12 images validées |
 | C11 | **Objets uniques** avec un effet propre (pas seulement +1/+2/+3) | 3 | ⬜ À faire | |
 | C12 | **Longueur de donjon variable** : de 2 à 10 étages au lieu de 5 | 4 | ⬜ À faire | À voir : choix libre à chaque expédition, ou seulement dans les quêtes et campagnes (P2) |
 

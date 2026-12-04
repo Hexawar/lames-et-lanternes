@@ -20,8 +20,6 @@ Clic gauche : cibler un monstre (deux clics = attaquer), choisir un allié, se d
 F : attaquer la cible
 1 à 9, 0 : sorts du héros actif (dans l'ordre du menu Sorts)
 B : action bonus (second souffle, ruse)
-C : Fougue (guerrier)
-T : Renvoi des morts-vivants (clerc)
 G / V : foncer / esquiver
 C : fougue (guerrier), attaque téméraire (barbare), châtiment divin (paladin)
 T : renvoi des morts-vivants (clerc), imposition des mains (paladin)
@@ -30,6 +28,7 @@ P : potion
 Tab : cible suivante (combat), changer de chef (exploration)
 Espace : fin du tour
 R : repos long · Entrée : descendre l'escalier
+X : fouiller (pièges, portes secrètes) · N : désamorcer un piège repéré
 I : sac du groupe
 F5 / F9 : sauvegarder / charger
 M : couper / rétablir le son
@@ -254,7 +253,9 @@ func _walk_step() -> void:
 	var nxt: Vector2i = walk_path.pop_front()
 	var dir := nxt - actor.pos
 	var mode_before := s.mode
-	if absi(dir.x) > 1 or absi(dir.y) > 1 or not Session.submit({"type": "move", "dir": dir}) or s.mode != mode_before:
+	var alerts_before := s.alerts
+	# La marche s'arrête aussi sur un piège (déclenché ou repéré) et sur une porte secrète.
+	if absi(dir.x) > 1 or absi(dir.y) > 1 or not Session.submit({"type": "move", "dir": dir}) or s.mode != mode_before or s.alerts != alerts_before:
 		walk_path.clear()
 
 
@@ -323,6 +324,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_disengage()
 		KEY_F5:
 			_save()
+		KEY_X:
+			Session.submit({"type": "search"})
+		KEY_N:
+			Session.submit({"type": "disarm"})
 		_:
 			handled = false
 	if not handled:
@@ -745,6 +750,20 @@ func _describe(tile: Vector2i) -> void:
 				if ch["pos"] == tile:
 					_note("Un coffre (vide)." if ch["opened"] else "Un coffre fermé. Marchez dessus pour l'ouvrir.")
 					return
+			var t = s.trap_at(tile)
+			if t != null and t["found"]:
+				var td: Dictionary = GameData.TRAPS[t["kind"]]
+				if t.get("disarmed", false):
+					_note("%s, désamorcé." % td["name"])
+				elif t["spent"]:
+					_note("%s, déjà déclenché." % td["name"])
+				else:
+					_note("%s (DD %d). %s\nLes héros refusent d'y marcher : contournez-le, ou désamorcez-le [N] depuis une case voisine." % [td["name"], t["dc"], td["desc"]])
+				return
+			for sd in s.dungeon.secrets:
+				if sd["pos"] == tile and sd["found"]:
+					_note("Une porte secrète, ouverte.")
+					return
 			_note("Le sol du donjon.")
 
 
@@ -1114,6 +1133,12 @@ func _fill_actions(s: GameState) -> void:
 	_btn("Descendre [Entrée]", func(): Session.submit({"type": "descend"}), s.party_on_stairs(),
 		"Le groupe descend à l'étage %d. L'étage %d abrite le seigneur du donjon. Sauvegarde automatique à l'arrivée." % [s.floor_num + 1, GameData.FLOORS],
 		"un héros doit se tenir sur l'escalier.")
+	_btn("Fouiller [X]", func(): Session.submit({"type": "search"}), true,
+		"Chaque héros fait un jet de Sagesse (Perception) pour repérer les pièges et les portes secrètes à 5 cases et en vue. Une même cachette ne se fouille qu'une fois.\nLes héros repèrent aussi d'eux-mêmes ce qui est à leur portée (Perception passive : 10 + bonus).")
+	var trap_near := s.traps.any(func(t): return t["found"] and not t["spent"] and s.conscious_heroes().any(func(h): return GameData.dist(h.pos, t["pos"]) <= 1))
+	_btn("Désamorcer le piège [N]", func(): Session.submit({"type": "disarm"}), trap_near,
+		"Le héros le plus habile du groupe tente de désamorcer le piège repéré au contact (jet de Dextérité, expertise du roublard avec ses outils de voleur). Raté de 5 ou plus : le piège se déclenche.",
+		"aucun piège repéré au contact du groupe.")
 	_btn("Repos long [R]", func(): Session.submit({"type": "rest"}), not s.rested_this_floor,
 		"Tout le groupe récupère ses PV, ses emplacements de sorts et ses capacités (second souffle, fougue, renvoi...).\nUne fois par étage, avec 30 % de risque d'être surpris par des monstres errants.",
 		"le groupe s'est déjà reposé à cet étage.")

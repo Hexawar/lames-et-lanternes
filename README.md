@@ -63,6 +63,19 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
    | Baguettes de toile d'araignée / de boules de feu | Toile d'araignée / Boule de feu, DD 15, réservées aux lanceurs de sorts |
 
    Les baguettes ont 7 charges (une par utilisation, une action), rechargées à chaque repos long. Les **parchemins** (Sommeil, Soins, Boule de feu, Retour à la vie) sont des consommables du groupe, comme les potions : un héros dont la classe connaît le sort le lit sans dépenser d'emplacement (menu **Objets magiques ▾** en combat, ou avec les sorts hors combat), avec son propre DD.
+
+   **Pièges et portes secrètes** : chaque étage cache 3 à 5 pièges (loin du départ, un sur deux dans un couloir) et, le plus souvent, une **salle secrète** derrière une porte dérobée, avec un coffre caché (deux fois plus d'or et toujours un objet, magique deux fois plus souvent).
+
+   | Piège | Effet (dégâts selon la profondeur : 1d10, 2d10, 4d10, puis 10d10) |
+   |---|---|
+   | Fosse dissimulée | JS DEX pour se rattraper au bord, sinon dégâts contondants |
+   | Fléchettes empoisonnées | Jet d'attaque du piège contre la CA, puis JS CON pour moitié (poison) |
+   | Jet de flammes (profondeur 2+) | JS DEX pour moitié (feu), touche aussi les héros au contact |
+   | Plafond piégé (profondeur 3+) | JS DEX pour moitié (contondants), touche aussi les héros au contact |
+
+   - **Repérer** : un héros repère de lui-même un piège à 3 cases ou une porte secrète à 2 cases si sa Perception passive (10 + Sagesse, + maîtrise pour le roublard, le rôdeur et l'elfe) atteint le DD (12 à 15, +2 par palier de profondeur). **Fouiller [X]** (hors combat) : chaque héros fait un jet de Perception pour ce qui est à 5 cases et en vue ; une même cachette ne se fouille qu'une fois.
+   - **Désamorcer [N]** (hors combat, piège repéré au contact) : le plus habile du groupe fait un jet de Dextérité (le roublard double sa maîtrise : expertise des outils de voleur) ; réussite : 10 PX par profondeur pour chaque héros ; raté de 5 ou plus : le piège se déclenche.
+   - Les héros refusent de marcher sur un piège repéré et les chemins cliqués le contournent ; un piège ne sert qu'une fois. Les monstres ne les déclenchent jamais. Hors combat, un héros tombé dans un piège est relevé avec 1 PV par ses compagnons.
 4. **Combat** dès qu'un monstre vous repère : initiative (d20 + DEX), puis à chaque tour **déplacement** (vitesse en cases), une **action** (attaque, sort, foncer, esquiver, potion) et une **action bonus** selon la classe. Les figurines glissent d'une case à l'autre (les monstres jouent l'un après l'autre, une fois le précédent arrivé), la caméra suit en douceur, et chaque coup affiche son résultat au-dessus de la cible : dégâts, soins en vert, « raté », et un éclair avec une petite secousse sur les coups critiques.
 5. Au **5e étage**, le seigneur du donjon : un ogre au début, puis minotaure, troll, géants, hydre, golems, dragons rouges et enfin un balor à la profondeur 20. Les dragons rouges crachent un **souffle de feu** en cône (16d6 sur 6 cases pour le jeune, 18d6 sur 12 cases pour l'adulte, JS DEX pour moitié), rechargé sur 5-6 au d6 au début de leur tour. **Victoire** : les héros rentrent à la guilde avec leurs PX, niveaux et équipement ; l'or, le butin trouvé dans les coffres, les potions et les parchemins restants vont au coffre commun. **Défaite** : tout le groupe meurt (il reste dans la liste des héros, marqué mort) et son équipement est perdu.
 
@@ -150,6 +163,7 @@ Quitter le contact d'un ennemi (s'éloigner d'une case adjacente à lui vers une
 | Tab | Cible suivante (combat) / changer de chef (exploration) |
 | Espace | Fin du tour |
 | R / Entrée | Repos long / descendre l'escalier |
+| X / N | Fouiller (pièges, portes secrètes) / désamorcer un piège repéré |
 | F5 / F9 | Sauvegarder / charger une partie |
 | Échap | Menu pause : reprendre, sauvegarder, charger, volumes du son, retour au menu principal |
 | M | Couper / rétablir le son |
@@ -172,7 +186,7 @@ scripts/
   ui/updater.gd         mise à jour automatique depuis les releases GitHub (jeu exporté Windows)
 tests/                  tests sans affichage
 assets/minis/           figurines (une par classe de héros et par type de monstre)
-assets/decor/           textures du sol, des murs, de l'escalier et des coffres
+assets/decor/           textures du sol, des murs, de l'escalier, des coffres, des pièges et de la porte secrète
 assets/items/           icônes des objets (armes, armures, bouclier, amulette, anneaux, capes, baguettes, parchemins, potion)
 assets/sons/            bruitages (WAV)
 assets/musiques/        musiques d'ambiance en boucle (OGG)

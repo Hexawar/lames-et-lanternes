@@ -200,4 +200,7 @@ static func _explore_action(s: GameState) -> Dictionary:
 	var path := s.find_path(lead.pos, goal, true)
 	if path.is_empty():
 		return {}
+	# Piège repéré sur le chemin : on le désamorce.
+	if s.known_trap(path[0]):
+		return {"type": "disarm"}
 	return {"type": "move", "dir": path[0] - lead.pos}

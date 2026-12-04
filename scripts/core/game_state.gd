@@ -39,7 +39,12 @@ var potions: int = 3
 var scrolls: Dictionary = {}
 ## DD imposé par une baguette pendant qu'elle lance son sort (-1 : DD du lanceur).
 var _dc_override := -1
-var chests: Array = []          # {pos: Vector2i, opened: bool}
+var chests: Array = []          # {pos: Vector2i, opened: bool, secret: bool (salle secrète)}
+## Pièges de l'étage : {pos, kind (GameData.TRAPS), dc (repérer et désamorcer), found, spent, searched}.
+var traps: Array = []
+## Compteur d'alertes (piège déclenché ou repéré, porte secrète) : l'interface arrête la marche
+## automatique quand il change. Non sauvegardé.
+var alerts: int = 0
 var log_lines: Array = []
 var log_total: int = 0          # nombre total de lignes écrites depuis le début
 var visible_tiles: Dictionary = {}
@@ -109,6 +114,7 @@ func build_floor() -> void:
 		party[i].pos = cells[i]
 		_reset_turn(party[i])
 	_populate()
+	_place_hidden()
 	if floor_num >= GameData.FLOORS:
 		say("[color=%s][b]Étage %d[/b] — Un grondement résonne : le seigneur du donjon vous attend quelque part ici.[/color]" % [C_FIGHT, floor_num])
 	else:
@@ -390,6 +396,9 @@ func find_path(from: Vector2i, to: Vector2i, ignore_creatures: bool = false, kno
 				continue
 			if known_only and not dungeon.is_explored(nx):
 				continue
+			# Les chemins des héros contournent les pièges repérés.
+			if known_only and nx != to and known_trap(nx):
+				continue
 			prev[nx] = cur
 			queue.append(nx)
 	if not found:
@@ -421,7 +430,7 @@ func reachable(c: Creature) -> Dictionary:
 			if not can_step(cur, d):
 				continue
 			var nx: Vector2i = cur + d
-			if dist.has(nx) or occ.has(nx):
+			if dist.has(nx) or occ.has(nx) or (c.is_hero and known_trap(nx)):
 				continue
 			dist[nx] = dc + 1
 			out[nx] = true
@@ -472,12 +481,295 @@ func _ally_adjacent(target: Creature, attacker: Creature) -> bool:
 # ---------------------------------------------------------------- visibilité
 
 func update_visibility() -> void:
+	_compute_visibility()
+	# Une porte secrète repérée ouvre la vue sur ce qu'il y a derrière.
+	if _spot_hidden():
+		_compute_visibility()
+
+
+func _compute_visibility() -> void:
 	visible_tiles.clear()
 	for h in living_heroes():
 		for p in dungeon.fov(h.pos, BASE_VISION + h.vision):
 			visible_tiles[p] = true
 	for p in visible_tiles:
 		dungeon.set_explored(p)
+
+
+# ---------------------------------------------------------------- pièges et portes secrètes
+
+## Pièges et salle secrète de l'étage. Les pièges sont loin du départ, jamais deux côte à côte,
+## un sur deux dans un couloir ; la salle secrète cache un coffre plus riche.
+func _place_hidden() -> void:
+	traps.clear()
+	for sd in dungeon.secrets:
+		sd["dc"] = _hidden_dc()
+	for r in dungeon.secret_rooms:
+		chests.append({"pos": dungeon._center(r), "opened": false, "secret": true})
+	var kinds: Array = GameData.TRAPS.keys().filter(func(k): return depth >= int(GameData.TRAPS[k]["min_depth"]))
+	var dist := dungeon.bfs_distances(dungeon.start)
+	var occ := _occupied()
+	var chest_cells := {}
+	for ch in chests:
+		chest_cells[ch["pos"]] = true
+	var corridor: Array = []
+	var room: Array = []
+	for p in dist:
+		if dist[p] < 6 or dungeon.get_tile(p) != Dungeon.FLOOR or occ.has(p) or chest_cells.has(p):
+			continue
+		if dungeon.rooms.any(func(r): return r.has_point(p)):
+			room.append(p)
+		else:
+			corridor.append(p)
+	_shuffle(corridor)
+	_shuffle(room)
+	var n := dice.rng.randi_range(3, 5)
+	var tries := 0
+	while traps.size() < n and tries < 40:
+		tries += 1
+		var pool := corridor if (tries % 2 == 1 and not corridor.is_empty()) or room.is_empty() else room
+		if pool.is_empty():
+			break
+		var p: Vector2i = pool.pop_back()
+		if traps.any(func(t): return GameData.dist(t["pos"], p) <= 2):
+			continue
+		traps.append({"pos": p, "kind": kinds[dice.rng.randi_range(0, kinds.size() - 1)], "dc": _hidden_dc(),
+			"found": false, "spent": false, "searched": false})
+
+
+## DD pour repérer un piège ou une porte secrète (et désamorcer le piège) : 12 à 15, +2 par palier.
+func _hidden_dc() -> int:
+	return dice.rng.randi_range(12, 15) + 2 * GameData.trap_tier(depth)
+
+
+## Bonus de Sagesse (Perception) d'un héros.
+func perception(h: Creature) -> int:
+	var b := h.mod("wis")
+	if h.cls in GameData.PERCEPTION_PROF or h.race in GameData.PERCEPTION_PROF:
+		b += h.prof()
+	return b
+
+
+## Bonus pour désamorcer un piège : Dextérité, plus l'expertise du roublard aux outils de voleur.
+func disarm_bonus(h: Creature) -> int:
+	return h.mod("dex") + (2 * h.prof() if h.cls == "roublard" else 0)
+
+
+func trap_at(p: Vector2i) -> Variant:
+	for t in traps:
+		if t["pos"] == p:
+			return t
+	return null
+
+
+## Piège repéré et encore armé à cette case : les héros refusent d'y marcher.
+func known_trap(p: Vector2i) -> bool:
+	var t = trap_at(p)
+	return t != null and t["found"] and not t["spent"]
+
+
+## Perception passive : un héros repère un piège visible à 3 cases ou une porte secrète à 2 cases
+## si 10 + son bonus de Perception atteint le DD. Retourne vrai si une porte s'est ouverte.
+func _spot_hidden() -> bool:
+	for t in traps:
+		if t["found"] or t["spent"] or not visible_tiles.has(t["pos"]):
+			continue
+		var h := _spotter(t["pos"], 3, int(t["dc"]))
+		if h != null:
+			_reveal_trap(t, "%s repère un piège" % h.name)
+	var opened := false
+	for sd in dungeon.secrets:
+		if sd["found"]:
+			continue
+		var h := _spotter(sd["pos"], 2, int(sd["dc"]))
+		if h != null:
+			_reveal_secret(sd, "%s remarque" % h.name)
+			opened = true
+	return opened
+
+
+## Héros conscient assez proche (et en vue) dont la Perception passive atteint le DD.
+func _spotter(p: Vector2i, radius: int, dc: int) -> Creature:
+	for h in conscious_heroes():
+		if GameData.dist(h.pos, p) <= radius and dungeon.line_clear(h.pos, p) and 10 + perception(h) >= dc:
+			return h
+	return null
+
+
+func _reveal_trap(t: Dictionary, who: String) -> void:
+	t["found"] = true
+	alerts += 1
+	sfx("clic")
+	say("[color=%s]%s : %s ![/color] Contournez-le, ou désamorcez-le [b][N][/b]." % [C_INFO, who, GameData.TRAPS[t["kind"]]["name"].to_lower()])
+
+
+func _reveal_secret(sd: Dictionary, who: String) -> void:
+	dungeon.reveal_secret(sd)
+	alerts += 1
+	sfx("clic")
+	say("[color=%s]%s une porte secrète dans le mur ![/color]" % [C_INFO, who])
+
+
+## Fouiller (hors combat) : chaque héros conscient fait un jet de Sagesse (Perception) pour chaque
+## piège ou porte secrète à 5 cases et en vue, que le groupe n'a pas encore fouillé.
+func _act_search() -> bool:
+	if mode != EXPLORE:
+		say("Pas le temps de fouiller en plein combat !")
+		return false
+	var hs := conscious_heroes()
+	if hs.is_empty():
+		return false
+	say("Le groupe fouille les environs...")
+	var found := 0
+	var opened := false
+	for t in traps:
+		if t["found"] or t["spent"] or t["searched"]:
+			continue
+		var r := _search_roll(hs, t["pos"], int(t["dc"]))
+		if not r["in_range"]:
+			continue
+		t["searched"] = true
+		if r["hero"] != null:
+			found += 1
+			_reveal_trap(t, "%s découvre un piège" % r["hero"].name)
+	for sd in dungeon.secrets:
+		if sd["found"] or sd["searched"]:
+			continue
+		var r := _search_roll(hs, sd["pos"], int(sd["dc"]))
+		if not r["in_range"]:
+			continue
+		sd["searched"] = true
+		if r["hero"] != null:
+			found += 1
+			opened = true
+			_reveal_secret(sd, "%s découvre" % r["hero"].name)
+	if found == 0:
+		say("Rien de suspect.")
+	if opened:
+		_compute_visibility()
+		check_threats()
+	return true
+
+
+## Jets de Perception des héros à portée d'une cachette : {in_range: un héros au moins à 5 cases et
+## en vue, hero: celui qui l'a trouvée (null si tous ont raté)}.
+func _search_roll(hs: Array, p: Vector2i, dc: int) -> Dictionary:
+	var in_range := false
+	for h in hs:
+		if GameData.dist(h.pos, p) > 5 or not dungeon.line_clear(h.pos, p):
+			continue
+		in_range = true
+		if int(_d20(h, false, false)["nat"]) + perception(h) >= dc:
+			return {"in_range": true, "hero": h}
+	return {"in_range": in_range, "hero": null}
+
+
+## Désamorcer (hors combat) le piège repéré le plus proche du chef, au contact d'un héros : le plus
+## habile du groupe s'en charge (jet de Dextérité contre le DD du piège). Raté de 5 ou plus : le piège
+## se déclenche sur lui.
+func _act_disarm() -> bool:
+	if mode != EXPLORE:
+		say("Impossible de désamorcer un piège en plein combat.")
+		return false
+	var lead := leader()
+	var hs := conscious_heroes()
+	if lead == null or hs.is_empty():
+		return false
+	var trap = null
+	for t in traps:
+		if not t["found"] or t["spent"] or not hs.any(func(h): return GameData.dist(h.pos, t["pos"]) <= 1):
+			continue
+		if trap == null or GameData.dist(lead.pos, t["pos"]) < GameData.dist(lead.pos, trap["pos"]):
+			trap = t
+	if trap == null:
+		say("Aucun piège repéré au contact du groupe.")
+		return false
+	var best: Creature = hs[0]
+	for h in hs:
+		if disarm_bonus(h) > disarm_bonus(best):
+			best = h
+	var tname: String = GameData.TRAPS[trap["kind"]]["name"].to_lower()
+	var r := _d20(best, false, false)
+	var total: int = int(r["nat"]) + disarm_bonus(best)
+	var dc: int = trap["dc"]
+	if total >= dc:
+		trap["spent"] = true
+		trap["disarmed"] = true
+		sfx("equiper")
+		var xp := 10 * depth
+		say("[color=%s]%s désamorce le piège (%s) : %d contre DD %d. Chaque héros gagne %d PX.[/color]" % [C_GOOD, best.name, tname, total, dc, xp])
+		for h in living_heroes():
+			gain_xp(h, xp)
+	elif total <= dc - 5:
+		say("[color=%s]%s rate son coup (%d contre DD %d) et déclenche le piège ![/color]" % [C_BAD, best.name, total, dc])
+		_spring_trap(trap, best)
+	else:
+		say("%s n'arrive pas à désamorcer le piège (%s) : %d contre DD %d. Vous pouvez réessayer." % [best.name, tname, total, dc])
+	return true
+
+
+## Un héros marche sur un piège armé.
+func _check_trap(c: Creature) -> void:
+	var t = trap_at(c.pos)
+	if t != null and not t["spent"] and c.is_hero and not c.dead:
+		_spring_trap(t, c)
+
+
+## Déclenche un piège : jet d'attaque ou JS, dégâts selon la profondeur. Hors combat, un héros tombé
+## est relevé par ses compagnons avec 1 PV (s'il en reste un debout).
+func _spring_trap(t: Dictionary, victim: Creature) -> void:
+	var td: Dictionary = GameData.TRAPS[t["kind"]]
+	t["spent"] = true
+	t["found"] = true
+	alerts += 1
+	sfx({"fosse": "touche", "flechettes": "fleche"}.get(t["kind"], "explosion"))
+	say("[color=%s][b]Piège ![/b] %s : %s (%s).[/color]" % [C_BAD, victim.name, td["spring"], td["name"].to_lower()])
+	var tier := GameData.trap_tier(depth)
+	var dc := 11 + tier
+	var targets: Array = [victim]
+	if td.get("area", false):
+		var cells: Array = []
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var q: Vector2i = t["pos"] + Vector2i(dx, dy)
+				if dungeon.is_floor(q):
+					cells.append(q)
+		_fx({"t": "cone", "id": victim.id, "cells": cells})
+		for h in heroes():
+			if h != victim and not h.dead and GameData.dist(h.pos, t["pos"]) <= 1:
+				targets.append(h)
+	for h in targets:
+		if h.dead:
+			continue
+		if td.get("attack", false):
+			var roll := dice.d(20)
+			var atk := roll + 4 + tier
+			if roll != 20 and (roll == 1 or atk < h.ac()):
+				say("  Les fléchettes manquent %s (%d contre CA %d)." % [h.name, atk, h.ac()])
+				_fx({"t": "miss", "id": h.id, "pos": h.pos})
+				continue
+		var dmg: int = int(dice.roll(GameData.trap_dice(depth))["total"])
+		var sv := saving_throw(h, td["save"], dc)
+		if sv["ok"]:
+			if td.get("avoid", false):
+				say("  %s : %s contre DD %d — se rattrape de justesse !" % [h.name, sv["text"], dc])
+				continue
+			dmg = maxi(1, dmg / 2)
+		say("  [color=%s]%s : %s contre DD %d — %d dégâts %s.[/color]" % [C_BAD, h.name, sv["text"], dc, dmg, td["dmg"]])
+		_damage(h, dmg)
+	if mode == EXPLORE:
+		if conscious_heroes().is_empty():
+			if not game_over:
+				say("[color=%s]Personne n'est plus debout pour secourir les blessés...[/color]" % C_BAD)
+				_set_game_over()
+			return
+		for h in living_heroes():
+			if h.hp <= 0:
+				h.hp = 1
+				h.stable = false
+				h.death_successes = 0
+				h.death_failures = 0
+				say("%s est relevé par ses compagnons avec 1 PV." % h.name)
 
 
 ## Réveille les monstres vus par le groupe (et leurs voisins) ; déclenche le combat.
@@ -1515,6 +1807,10 @@ func apply_action(a: Dictionary) -> bool:
 			ok = _act_rest()
 		"descend":
 			ok = _act_descend()
+		"search":
+			ok = _act_search()
+		"disarm":
+			ok = _act_disarm()
 		"cycle_leader":
 			ok = _act_cycle_leader()
 		"equip":
@@ -1598,6 +1894,9 @@ func _act_move(dir: Vector2i, peer: int) -> bool:
 		if lead == null or not can_step(lead.pos, dir):
 			return false
 		var to := lead.pos + dir
+		if known_trap(to):
+			say("Un piège est repéré ici (%s) : contournez-le, ou désamorcez-le [b][N][/b]." % GameData.TRAPS[trap_at(to)["kind"]]["name"].to_lower())
+			return false
 		var occ := creature_at(to)
 		if occ != null and not occ.is_hero:
 			say("[color=%s]%s tombe nez à nez avec %s ![/color]" % [C_FIGHT, lead.name, occ.name])
@@ -1634,6 +1933,9 @@ func _act_move(dir: Vector2i, peer: int) -> bool:
 		return false
 	if c.moves_left <= 0:
 		return false
+	if known_trap(dest):
+		say("Un piège est repéré ici (%s) : %s refuse d'y marcher." % [GameData.TRAPS[trap_at(dest)["kind"]]["name"].to_lower(), c.name])
+		return false
 	if not _provoke(c, c.pos, dest):
 		# Arrêté net par une attaque d'opportunité : inconscient ou paralysé, son tour s'achève.
 		if not game_over and (not c.is_conscious() or c.is_incapacitated()):
@@ -1645,6 +1947,9 @@ func _act_move(dir: Vector2i, peer: int) -> bool:
 		other.pos = c.pos
 	c.pos = dest
 	_after_hero_moved(c)
+	# Tombé dans un piège pendant son tour : son tour s'achève.
+	if mode == COMBAT and not game_over and not c.is_conscious() and current_actor() == c:
+		_next_turn()
 	return true
 
 
@@ -1656,30 +1961,44 @@ func _follow(old: Array) -> void:
 		var target: Vector2i = old[i - 1]
 		if f.pos == target:
 			continue
-		if GameData.dist(f.pos, target) <= 1 and creature_at(target) == null:
+		if GameData.dist(f.pos, target) <= 1 and creature_at(target) == null and not known_trap(target):
 			f.pos = target
+			_check_trap(f)
 		else:
 			var path := find_path(f.pos, target)
-			if not path.is_empty() and creature_at(path[0]) == null:
+			if not path.is_empty() and creature_at(path[0]) == null and not known_trap(path[0]):
 				f.pos = path[0]
+				_check_trap(f)
 
 
 func _after_hero_moved(c: Creature) -> void:
+	_check_trap(c)
+	if game_over:
+		return
 	for ch in chests:
 		if ch["pos"] == c.pos and not ch["opened"]:
 			ch["opened"] = true
-			_loot(c)
+			_loot(c, ch.get("secret", false))
 	if mode == EXPLORE and dungeon.get_tile(c.pos) == Dungeon.STAIRS:
 		say("Un escalier s'enfonce vers l'étage suivant. [b][Entrée][/b] pour descendre.")
 	update_visibility()
 	check_threats()
 
 
-func _loot(c: Creature) -> void:
+## Coffre ouvert par c. Le coffre d'une salle secrète (rich) contient deux fois plus d'or et
+## toujours un objet, magique deux fois plus souvent.
+func _loot(c: Creature, rich: bool = false) -> void:
 	sfx("coffre")
-	var g: int = roundi(int(dice.roll("2d10")["total"]) * 5 * depth * diff_rule("gold"))
+	var g: int = roundi(int(dice.roll("2d10")["total"]) * 5 * depth * diff_rule("gold") * (2 if rich else 1))
 	gold += g
-	var msg := "%s ouvre un coffre : %d pièces d'or" % [c.name, g]
+	var msg := "%s ouvre un coffre%s : %d pièces d'or" % [c.name, " caché" if rich else "", g]
+	if rich:
+		var magic := float(diff_rule("magic")) * 2.0
+		var it := _random_item(dice.rng.randf() < magic)
+		loot.append(it)
+		msg += " et : %s (%s) — [I] pour l'équiper" % [GameData.item_name(it), GameData.item_stats(it)]
+		say("[color=%s]%s.[/color]" % [C_GOLD, msg])
+		return
 	var r := dice.rng.randf()
 	if r < 0.30:
 		potions += 1
@@ -2504,6 +2823,7 @@ func to_dict() -> Dictionary:
 		"hero_ids": hero_ids.duplicate(), "next_id": next_id, "mode": mode,
 		"order": order.duplicate(), "turn_index": turn_index, "round_num": round_num,
 		"gold": gold, "potions": potions, "scrolls": scrolls.duplicate(), "chests": chests.duplicate(true),
+		"traps": traps.duplicate(true),
 		"log_lines": log_lines.slice(-80), "pending_xp": pending_xp,
 		"rested_this_floor": rested_this_floor, "game_over": game_over,
 		"victory": victory, "boss_killed": boss_killed,
@@ -2532,6 +2852,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.potions = d["potions"]
 	s.scrolls = (d.get("scrolls", {}) as Dictionary).duplicate()
 	s.chests = (d["chests"] as Array).duplicate(true)
+	s.traps = (d.get("traps", []) as Array).duplicate(true)
 	s.log_lines = (d["log_lines"] as Array).duplicate()
 	s.log_total = s.log_lines.size()
 	s.pending_xp = d["pending_xp"]

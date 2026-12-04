@@ -87,6 +87,12 @@ TILES = {
 PROPS = {
     "coffre": "A sturdy wooden treasure chest with iron bands and a golden lock, lid closed, standing on the ground, no base.",
     "coffre_ouvert": "A wooden treasure chest with iron bands, lid wide open, empty inside, standing on the ground, no base.",
+    # pièges et porte secrète (C8), posés sur la case de sol : graine 1, sauf piege_eboulement (graine 2)
+    "piege_fosse": "An open square pit trap in a stone floor, broken wooden trapdoor planks around a dark deep hole with sharp wooden stakes at the bottom, seen from above at a steep angle.",
+    "piege_flechettes": "A square grey stone pressure plate slightly sunk into the ground, three small red-feathered poison darts stuck in it, seen from above at a steep angle.",
+    "piege_flammes": "A square bronze grate pressure plate with a burst of bright orange flame shooting up from it, seen from above at a steep angle.",
+    "piege_eboulement": "A small heap of fallen grey rocks and rubble with a frayed tripwire rope, seen from above at a steep angle.",
+    "porte_secrete": "A thick grey stone slab secret door pivoted half open on a central pivot, dark gap behind it, seen from above at a steep angle.",
 }
 
 
