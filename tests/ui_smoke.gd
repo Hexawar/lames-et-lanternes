@@ -292,6 +292,40 @@ func _run() -> void:
 	fcs.mode = GameState.EXPLORE
 	fcs.order.clear()
 	root.size = old_size2
+	# --- attaquer une cible hors d'atteinte : le héros s'approche (en enjambant un allié), puis frappe
+	var acs: GameState = session.state
+	acs.creatures = acs.creatures.filter(func(c): return c.is_hero)
+	acs.mode = GameState.EXPLORE
+	var alead := acs.leader()
+	var other: Creature = acs.heroes()[1]
+	var spot := Vector2i(-1, -1)
+	for p in acs._cells_near(alead.pos, 60):
+		if GameData.dist(p, alead.pos) == 2 and acs.creature_at(p) == null and acs.trap_at(p) == null:
+			spot = p
+			break
+	var akob := acs._spawn("kobold", spot)
+	akob.awake = true
+	akob.hp = 200
+	akob.max_hp = 200
+	acs.start_combat()
+	acs.turn_index = acs.order.find(alead.id)
+	acs._reset_turn(alead)
+	other.hp = 0
+	var bow = alead.equipment.get("distance")
+	alead.equipment.erase("distance")   # pas d'arme à distance : il faut aller au contact
+	game0.target_id = akob.id
+	game0._refresh()
+	await _frames(2)
+	check(acs.best_attack(alead, akob).is_empty() and not acs.approach_path(alead, akob).is_empty(), "cible à 2 cases, hors d'atteinte mais accessible")
+	game0._attack()
+	await create_timer(1.5).timeout
+	check(GameData.dist(alead.pos, akob.pos) <= 1 and alead.action_used, "[F] sur une cible hors d'atteinte : le héros s'approche puis attaque")
+	acs.creatures.erase(akob)
+	other.hp = other.max_hp
+	if bow != null:
+		alead.equipment["distance"] = bow
+	acs.mode = GameState.EXPLORE
+	acs.order.clear()
 	game0._refresh()
 	await _frames(2)
 

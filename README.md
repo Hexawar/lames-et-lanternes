@@ -159,7 +159,7 @@ Quitter le contact d'un ennemi (s'éloigner d'une case adjacente à lui vers une
 | Clic droit | Examiner |
 | Survol d'une figurine | Bulle sous la figurine (au-dessus en bas de carte) : nom, PV, CA, états ; classe et niveau pour un héros |
 | Molette | Zoom sur la carte |
-| F | Attaquer la cible |
+| F | Attaquer la cible (hors d'atteinte, le héros s'en approche d'abord, en enjambant ses alliés) |
 | 1 à 9, 0 | Sorts du héros actif, dans l'ordre du menu **Sorts ▾** (le bouton ouvre la liste avec coûts et descriptions) |
 | B | Action bonus (second souffle / ruse / rage) |
 | C | Fougue (guerrier, après avoir utilisé son action), attaque téméraire (barbare), châtiment divin (paladin) |
