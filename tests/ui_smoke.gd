@@ -306,6 +306,35 @@ func _run() -> void:
 	clead.attacks_left = 0
 	game0._refresh()
 	await _frames(4)
+	# toutes les actions disponibles : elles s'affichent en entier, le journal rétrécit d'abord
+	clead.moves_left = clead.speed
+	clead.action_used = false
+	clead.attacks_left = 1
+	clead.bonus_used = false
+	game0._refresh()
+	await _frames(4)
+	# panneau du haut chargé (groupe de quatre, avertissements) : il reste peu de place sous la cible
+	game0.turn_label.text += "\nLigne".repeat(6)
+	await _frames(5)
+	# Répartition périmée (calculée quand les textes n'avaient pas encore leur hauteur, cas vu en
+	# jeu : une seule rangée d'actions) : sans appel à _fit_side, le panneau doit se recalculer
+	# seul dès qu'un texte du haut change de taille.
+	game0.actions_scroll.custom_minimum_size.y = 38
+	game0.actions_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	await _frames(3)
+	check(game0.actions_scroll.size.y < 40, "répartition périmée simulée (actions %d px)" % game0.actions_scroll.size.y)
+	game0.turn_label.resized.emit()
+	await _frames(3)
+	var act_content: float = game0.actions_box.get_combined_minimum_size().y
+	var act_shown: float = game0.actions_scroll.size.y
+	check(act_shown >= minf(act_content, game0.ACTIONS_MAX_H) - 0.5 or game0.log_box.size.y <= game0.LOG_FLOOR_H + 1,
+		"combat en petite fenêtre : actions visibles en entier avant de réserver le journal (actions %d / %d px, journal %d px)" % [act_shown, act_content, game0.log_box.size.y])
+	check(act_shown >= minf(act_content, 3 * 38.0) - 0.5, "au moins trois rangées d'actions visibles (%d px)" % act_shown)
+	clead.moves_left = 0
+	clead.action_used = true
+	clead.attacks_left = 0
+	game0._refresh()
+	await _frames(4)
 	var ends: Array = _find_buttons(game0, "Fin du tour")
 	check(ends.size() == 1, "un bouton Fin du tour en combat (%d)" % ends.size())
 	if ends.size() == 1:
