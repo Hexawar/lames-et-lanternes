@@ -2,6 +2,8 @@ extends Control
 ## Sac du groupe pendant une expédition : équiper le butin trouvé sur un héros, ou ranger
 ## un objet porté dans le sac. Hors combat uniquement. Toutes les modifications passent par
 ## Session.submit() (actions "equip" / "unequip"), comme le reste du jeu.
+## Les parchemins du groupe sont listés après le butin : ils ne s'équipent pas, ils se lisent
+## en combat (menu Objets magiques) par un héros de la bonne classe.
 
 signal closed
 
@@ -14,6 +16,8 @@ var equip_btn: Button
 var header: Label
 var selected_id := -1
 var _hero_ids: Array = []
+## Parchemins listés dans le sac, après le butin (index du sac - taille du butin).
+var _scroll_ids: Array = []
 
 
 func _ready() -> void:
@@ -153,7 +157,21 @@ func refresh() -> void:
 		var idx := bag_list.add_item("%s — %s" % [GameData.item_name(it), GameData.item_stats(it)], UiAssets.item_icon(it["id"]))
 		if h != null and h.cannot_equip_reason(it) != "":
 			bag_list.set_item_custom_fg_color(idx, Color(0.55, 0.55, 0.6))
+	_scroll_ids.clear()
+	for sid in GameData.scroll_ids():
+		var n := int(s.scrolls.get(sid, 0))
+		if n <= 0:
+			continue
+		_scroll_ids.append(sid)
+		var idx := bag_list.add_item("%s × %d — parchemin (%s)" % [GameData.ITEMS[sid]["name"], n, ", ".join(GameData.scroll_classes(sid))], UiAssets.item_icon(sid))
+		if _scroll_readers(sid).is_empty():
+			bag_list.set_item_custom_fg_color(idx, Color(0.55, 0.55, 0.6))
 	_refresh_buttons()
+
+
+## Héros du groupe capables de lire ce parchemin.
+func _scroll_readers(sid: String) -> Array:
+	return Session.state.living_heroes().filter(func(x): return GameData.can_use(x.cls, sid))
 
 
 func _refresh_hero() -> void:
@@ -203,12 +221,23 @@ func _refresh_buttons() -> void:
 	var sel := bag_list.get_selected_items()
 	equip_btn.text = "Équiper sur %s" % h.name if h != null else "Équiper"
 	equip_btn.disabled = sel.is_empty() or h == null or _in_combat()
-	if _in_combat():
+	var n_loot: int = Session.state.loot.size()
+	if not sel.is_empty() and sel[0] >= n_loot:
+		# Parchemin : il ne s'équipe pas.
+		equip_btn.disabled = true
+		var sid: String = _scroll_ids[sel[0] - n_loot]
+		var readers: Array = _scroll_readers(sid).map(func(x): return x.name)
+		var who := "Lisible par : %s." % ", ".join(GameData.scroll_classes(sid))
+		if readers.is_empty():
+			bag_info.text = "[color=#9a9aa8]%s Personne dans le groupe ne peut le lire : il rejoindra le coffre de la guilde en cas de victoire.[/color]" % who
+		else:
+			bag_info.text = "[color=#8ef08e]%s En combat, %s peut le lire (menu Objets magiques).[/color]" % [who, " ou ".join(readers)]
+	elif _in_combat():
 		bag_info.text = "[color=#ff9a50]On ne change pas d'équipement en plein combat.[/color]"
-	elif Session.state.loot.is_empty():
+	elif Session.state.loot.is_empty() and _scroll_ids.is_empty():
 		bag_info.text = "[color=#9a9aa8]Le sac est vide. Les objets trouvés dans les coffres arrivent ici.[/color]"
 	elif sel.is_empty():
-		bag_info.text = "[color=#9a9aa8]Choisissez un objet. En gris : inutilisable par ce héros.[/color]"
+		bag_info.text = "[color=#9a9aa8]Choisissez un objet. En gris : inutilisable par ce héros (parchemin : par tout le groupe).[/color]"
 	elif h != null:
 		var err := h.cannot_equip_reason(Session.state.loot[sel[0]])
 		bag_info.text = ("[color=#8ef08e]%s peut l'utiliser.[/color]" % h.name) if err == "" else "[color=#ff8080]%s[/color]" % err
@@ -218,6 +247,6 @@ func _refresh_buttons() -> void:
 func _on_equip() -> void:
 	var sel := bag_list.get_selected_items()
 	var h := _hero()
-	if sel.is_empty() or h == null:
+	if sel.is_empty() or h == null or sel[0] >= Session.state.loot.size():
 		return
 	Session.submit({"type": "equip", "actor": h.id, "index": sel[0]})
