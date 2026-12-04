@@ -330,6 +330,20 @@ func _run() -> void:
 	check(act_shown >= minf(act_content, game0.ACTIONS_MAX_H) - 0.5 or game0.log_box.size.y <= game0.LOG_FLOOR_H + 1,
 		"combat en petite fenêtre : actions visibles en entier avant de réserver le journal (actions %d / %d px, journal %d px)" % [act_shown, act_content, game0.log_box.size.y])
 	check(act_shown >= minf(act_content, 3 * 38.0) - 0.5, "au moins trois rangées d'actions visibles (%d px)" % act_shown)
+	# En combat, pas de ligne de détails sous chaque héros (PX, sorts…) : elle passe dans la bulle des PV.
+	var detail_lines := 0
+	var detail_tips := 0
+	for lab in game0.party_box.find_children("*", "Label", true, false):
+		if lab.text.begins_with("   ") and lab.text.contains("PX"):
+			detail_lines += 1
+		if lab.tooltip_text.contains("PX"):
+			detail_tips += 1
+	check(detail_lines == 0 and detail_tips == fcs.heroes().size(), "combat : détails des héros dans la bulle des PV (%d lignes, %d bulles)" % [detail_lines, detail_tips])
+	# Zone d'actions trop petite : rangées entières, pas de rangée coupée.
+	game0.turn_label.text += "\nLigne".repeat(10)
+	await _frames(5)
+	var cut_h: float = game0.actions_scroll.size.y
+	check(cut_h < act_content and is_zero_approx(fmod(cut_h + 6.0, 38.0)), "actions qui défilent : rangées entières (%d px)" % cut_h)
 	clead.moves_left = 0
 	clead.action_used = true
 	clead.attacks_left = 0

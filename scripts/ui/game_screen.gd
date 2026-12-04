@@ -1048,7 +1048,11 @@ func _refresh_party(s: GameState) -> void:
 			st.text = "   États : " + GameData.cond_bbcode(h.conditions)
 			st.tooltip_text = _wrap(GameData.cond_help(h.conditions))
 			box.add_child(st)
-		if not extras.is_empty():
+		if not extras.is_empty() and s.mode == GameState.COMBAT:
+			# En combat, place aux actions : la ligne de détails passe dans la bulle des PV.
+			hp_text.tooltip_text = " · ".join(extras)
+			hp_text.mouse_filter = Control.MOUSE_FILTER_PASS
+		elif not extras.is_empty():
 			var ex := Label.new()
 			ex.clip_text = true
 			ex.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1231,6 +1235,10 @@ func _fit_side() -> void:
 	var content := actions_box.get_combined_minimum_size().y
 	var row := 38.0   # une rangée de boutons
 	var act_h := clampf(room - LOG_FLOOR_H, minf(content, row), minf(content, ACTIONS_MAX_H))
+	if act_h < content - 0.5:
+		# Zone qui défile : des rangées entières (une rangée = bouton + espacement de 6 px).
+		var sep := float(actions_box.get_theme_constant("v_separation"))
+		act_h = maxf(row - sep, floorf((act_h + sep) / row) * row - sep)
 	actions_scroll.custom_minimum_size.y = act_h
 	actions_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if content > act_h + 0.5 else ScrollContainer.SCROLL_MODE_DISABLED
 	log_box.custom_minimum_size.y = clampf(room - act_h, 60.0, LOG_MIN_H)
