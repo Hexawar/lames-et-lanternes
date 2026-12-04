@@ -329,6 +329,13 @@ func _run() -> void:
 	check(game0.actions_scroll.size.y < 40, "répartition périmée simulée (actions %d px)" % game0.actions_scroll.size.y)
 	game0.turn_label.resized.emit()
 	await _frames(3)
+	var ban: Label = game0.round_banner
+	var map_r: Rect2 = game0.map_view.get_global_rect()
+	var ban_r: Rect2 = ban.get_global_rect()
+	check(ban.is_visible_in_tree() and ban.text == "Combat — round %d" % fcs.round_num and not game0.turn_label.text.contains("round"),
+		"bandeau du round sur la carte, plus dans le panneau (%s)" % ban.text)
+	check(absf(ban_r.get_center().x - map_r.get_center().x) < 2.0 and ban_r.position.y - map_r.position.y < 40.0,
+		"bandeau en haut au milieu de la carte (%s dans %s)" % [ban_r, map_r])
 	var act_content: float = game0.actions_box.get_combined_minimum_size().y
 	var act_shown: float = game0.actions_scroll.size.y
 	check(act_shown >= minf(act_content, game0.ACTIONS_MAX_H) - 0.5 or game0.log_box.size.y <= game0.LOG_FLOOR_H + 1,
@@ -367,6 +374,8 @@ func _run() -> void:
 	fcs.creatures.erase(kob)
 	fcs.mode = GameState.EXPLORE
 	fcs.order.clear()
+	game0._refresh()
+	check(not game0.round_banner.visible, "pas de bandeau de round en exploration")
 	root.size = old_size2
 	# --- attaquer une cible hors d'atteinte : le héros s'approche (en enjambant un allié), puis frappe
 	var acs: GameState = session.state

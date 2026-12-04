@@ -56,6 +56,9 @@ var _spell_menu: PopupMenu
 var _spell_menu_ids: Array = []
 var _spell_menu_caster: Creature = null
 var _help_dialog: AcceptDialog
+## Bandeau « Combat — round N », en haut au milieu de la carte, semi-transparent.
+var round_banner: Label
+const BANNER_BG := Color(0.06, 0.06, 0.08, 0.35)
 var overlay: Control
 var overlay_label: Label
 var overlay_summary: Label
@@ -89,6 +92,26 @@ func _ready() -> void:
 	map_view.tile_clicked.connect(_on_tile_clicked)
 	map_view.tile_hovered.connect(_on_tile_hovered)
 	root.add_child(map_view)
+	round_banner = Label.new()
+	round_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	round_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	round_banner.add_theme_font_size_override("font_size", 26)
+	round_banner.add_theme_color_override("font_color", Color("#ff9a50"))
+	round_banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	round_banner.add_theme_constant_override("outline_size", 6)
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = BANNER_BG
+	bsb.set_corner_radius_all(8)
+	bsb.content_margin_left = 22
+	bsb.content_margin_right = 22
+	bsb.content_margin_top = 4
+	bsb.content_margin_bottom = 6
+	round_banner.add_theme_stylebox_override("normal", bsb)
+	round_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	round_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	round_banner.position.y = 12
+	round_banner.visible = false
+	map_view.add_child(round_banner)
 
 	var side := PanelContainer.new()
 	side.custom_minimum_size = Vector2(480, 0)
@@ -1070,6 +1093,8 @@ func _yes(b: bool) -> String:
 
 func _refresh_turn(s: GameState) -> void:
 	var c := s.current_actor()
+	round_banner.visible = s.mode == GameState.COMBAT and not s.game_over and not s.victory
+	round_banner.text = "Combat — round %d" % s.round_num
 	if s.mode == GameState.EXPLORE:
 		var lead_name: String = c.name if c != null else "?"
 		turn_label.text = "[b]Exploration[/b] — %s mène le groupe. Ouvrez les coffres et trouvez l'escalier qui descend.%s" % [lead_name, _bless_text(s)]
@@ -1083,7 +1108,7 @@ func _refresh_turn(s: GameState) -> void:
 		if i == s.turn_index:
 			nm = "[b][u]%s[/u][/b]" % nm
 		names.append("[color=%s]%s[/color]" % [o.color, nm])
-	var t := "[b][color=#ff9a50]Combat — round %d[/color][/b]\nInitiative : %s\n" % [s.round_num, " › ".join(names)]
+	var t := "Initiative : %s\n" % " › ".join(names)
 	if c != null and c.is_hero:
 		var act := _yes(not c.action_used)
 		if c.attacks_left > 0:
