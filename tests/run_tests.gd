@@ -21,6 +21,7 @@ func _initialize() -> void:
 	_test_unique_items()
 	_test_guild_buildings()
 	_test_contracts()
+	_test_achievements()
 	_test_dragon_breath()
 	_test_themes()
 	_test_traps_secrets()
@@ -749,6 +750,74 @@ func _test_contracts() -> void:
 	g.renown = 4
 	var gb := Guild.from_dict(str_to_var(var_to_str(g.to_dict())))
 	check(gb.renown == 4 and gb.contracts == g.contracts, "renommée et tableau sauvegardés")
+
+
+func _test_achievements() -> void:
+	print("- Statistiques et succès")
+	var ids := {}
+	for a in Achievements.LIST:
+		ids[a["id"]] = true
+		check(int(a["target"]) > 0 and a["name"] != "" and a["desc"] != "", "succès décrit : %s" % a["id"])
+		check(Achievements.STATS.has(a["stat"]) or a["stat"] in ["max_level", "uniques", "buildings"], "statistique connue : %s" % a["stat"])
+	check(ids.size() == Achievements.LIST.size(), "identifiants de succès uniques")
+	# Statistiques de l'expédition
+	var party := _leveled_party(5)
+	var s := GameState.new()
+	s.setup_new_game(party, 51)
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	check(s.stats == {"kills": 0, "bosses": 0, "dragons": 0, "downs": 0, "rests": 0}, "statistiques à zéro au départ")
+	var cell: Vector2i = _free_cells(s, party[0].pos, 3)[0]
+	s._kill_monster(s._spawn("orc", cell))
+	var boss := s._spawn("jeune_dragon_rouge", cell)
+	boss.boss = true
+	s._kill_monster(boss)
+	check(int(s.stats["kills"]) == 2 and int(s.stats["bosses"]) == 1 and int(s.stats["dragons"]) == 1, "monstres, seigneur et dragon comptés")
+	party[1].hp = 3
+	s._damage(party[1], 5)
+	check(party[1].is_down() and int(s.stats["downs"]) == 1, "héros tombé à 0 PV compté")
+	s.mode = GameState.EXPLORE
+	s._act_rest()
+	check(int(s.stats["rests"]) == 1, "repos compté")
+	check(GameState.from_dict(str_to_var(var_to_str(s.to_dict()))).stats == s.stats, "statistiques sauvegardées avec la partie")
+	# Guilde : cumul et succès
+	var g := Guild.new()
+	for h in party:
+		g.recruit(h)
+	var win := GameState.new()
+	win.setup_new_game(_leveled_party(2), 52)
+	win.victory = true
+	win.depth = 7
+	win.gold = 300
+	win.stats["kills"] = 12
+	var lines := g.record_expedition(win, 100, true)
+	check(g.stat("expeditions") == 1 and g.stat("victories") == 1 and g.stat("kills") == 12 and g.stat("max_depth") == 7 and g.stat("gold") == 400 and g.stat("contracts") == 1,
+		"victoire reportée dans les statistiques (%s)" % [g.stats])
+	check(g.stat("flawless") == 1 and g.stat("no_rest") == 1 and g.stat("deaths") == 0, "victoire sans chute ni repos")
+	var joined := "\n".join(lines)
+	check(g.achievements.has("premiere_victoire") and g.achievements.has("sans_egratignure") and g.achievements.has("infatigables")
+		and joined.contains("Succès débloqué : Premier trophée"), "succès débloqués au retour (%s)" % joined)
+	check(not g.achievements.has("veterans") and not g.achievements.has("chasseurs"), "succès pas encore atteints")
+	var lose := GameState.new()
+	lose.setup_new_game(_leveled_party(2), 53)
+	lose.game_over = true
+	lose.depth = 3
+	lose.gold = 999
+	lose.stats["downs"] = 2
+	check(g.record_expedition(lose).is_empty(), "défaite : aucun nouveau succès")
+	check(g.stat("defeats") == 1 and g.stat("deaths") == 4 and g.stat("max_depth") == 7 and g.stat("gold") == 400 and g.stat("downs") == 2,
+		"défaite : 4 héros perdus, pas d'or rapporté, profondeur maximale gardée")
+	check(g.achievements.count("premiere_victoire") == 1, "un succès ne se débloque qu'une fois")
+	# Succès calculés sur la guilde : niveau, objets uniques, bâtiments
+	check(Achievements.value(g, "max_level") == 5 and Achievements.value(g, "buildings") == 0, "niveau maximal et bâtiments")
+	g.buildings = ["forge", "temple", "bibliotheque"]
+	g.stash.append(GameData.new_item("langue_de_feu"))
+	g.stash.append(GameData.new_item("cape_des_braises"))
+	g.stash.append(GameData.new_item("brise_rouages"))
+	var got: Array = g.unlock_achievements().map(func(a): return a["id"])
+	check(got.has("batisseurs") and got.has("collection") and not got.has("tresor"), "bâtisseurs et collectionneurs débloqués (%s)" % [got])
+	var gb := Guild.from_dict(str_to_var(var_to_str(g.to_dict())))
+	check(gb.stats == g.stats and gb.achievements == g.achievements, "statistiques et succès sauvegardés avec la guilde")
+	check(Guild.from_dict({}).stats.is_empty() and Guild.from_dict({}).achievements.is_empty(), "guilde d'avant les succès : rien")
 
 
 func _test_themes() -> void:

@@ -80,6 +80,9 @@ var difficulty: String = "normal"
 var theme: String = "donjon"
 ## Contrat de la guilde accepté pour cette expédition ({} : expédition libre). Voir Contracts.
 var contract: Dictionary = {}
+## Statistiques de l'expédition, cumulées par la guilde au retour (voir Achievements) : kills,
+## bosses, dragons, downs (héros tombés à 0 PV), rests.
+var stats: Dictionary = {}
 ## Bruitages déclenchés depuis le dernier passage de la session (non sauvegardé ; la session les joue puis vide la liste).
 var sounds: Array = []
 ## Effets visuels depuis le dernier passage de la session (non sauvegardés) :
@@ -93,6 +96,7 @@ func setup_new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, 
 	dice = Dice.new(seed_value)
 	difficulty = diff if GameData.DIFFICULTIES.has(diff) else "normal"
 	contract = contract_data.duplicate(true)
+	stats = {"kills": 0, "bosses": 0, "dragons": 0, "downs": 0, "rests": 0}
 	if not contract.is_empty():
 		for k in ["kills", "rescued", "relic", "broken"]:
 			contract[k] = 0 if k == "kills" else false
@@ -122,6 +126,10 @@ func setup_new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, 
 
 
 # ---------------------------------------------------------------- contrat
+
+func _stat(key: String, n: int = 1) -> void:
+	stats[key] = int(stats.get(key, 0)) + n
+
 
 ## Le contrat de ce type porte-t-il sur l'étage où se trouve le groupe ?
 func contract_here(kind: String) -> bool:
@@ -1486,6 +1494,10 @@ func _kill_monster(m: Creature) -> void:
 	say("[color=%s]%s est vaincu ! (+%d PX pour le groupe)[/color]" % [C_GOOD, m.name, gained])
 	if m.boss:
 		boss_killed = true
+		_stat("bosses")
+	_stat("kills")
+	if m.is_family("dragon"):
+		_stat("dragons")
 	if contract.get("kind", "") == "chasse" and m.is_family(str(contract["family"])):
 		contract["kills"] = int(contract["kills"]) + 1
 		if int(contract["kills"]) == int(contract["count"]):
@@ -1649,6 +1661,7 @@ func _damage(t: Creature, amount: int, crit: bool = false) -> void:
 			var over := -t.hp
 			t.hp = 0
 			if over >= t.max_hp:
+				_stat("downs")
 				say("[color=%s]Le coup est si violent que %s meurt sur le coup ![/color]" % [C_BAD, t.name])
 				_kill_hero(t)
 			elif _relentless(t):
@@ -1661,6 +1674,7 @@ func _damage(t: Creature, amount: int, crit: bool = false) -> void:
 				t.raging = false
 				t.reckless = false
 				sfx("heros_tombe")
+				_stat("downs")
 				say("[color=%s][b]%s tombe inconscient ![/b][/color]" % [C_BAD, t.name])
 				if t.gear_property("auto_stable") != null:
 					t.stable = true
@@ -3119,6 +3133,7 @@ func _act_rest() -> bool:
 		say("Vous vous êtes déjà reposés à cet étage.")
 		return false
 	rested_this_floor = true
+	_stat("rests")
 	if contract.get("kind", "") == "marche":
 		_break_contract("le groupe a dressé le camp.")
 	if dice.rng.randf() < 0.3 and _ambush():
@@ -3380,7 +3395,7 @@ func to_dict() -> Dictionary:
 		"rested_this_floor": rested_this_floor, "game_over": game_over,
 		"victory": victory, "boss_killed": boss_killed,
 		"loot": loot.duplicate(true), "depth": depth, "settled": settled, "difficulty": difficulty,
-		"theme": theme, "owned_uniques": owned_uniques.duplicate(), "contract": contract.duplicate(true),
+		"theme": theme, "owned_uniques": owned_uniques.duplicate(), "contract": contract.duplicate(true), "stats": stats.duplicate(),
 	}
 
 
@@ -3417,6 +3432,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.loot = (d.get("loot", []) as Array).duplicate(true)
 	s.owned_uniques = (d.get("owned_uniques", []) as Array).duplicate()
 	s.contract = (d.get("contract", {}) as Dictionary).duplicate(true)
+	s.stats = (d.get("stats", {}) as Dictionary).duplicate()
 	s.depth = d.get("depth", s.floor_num)
 	s.settled = d.get("settled", false)
 	s.difficulty = d.get("difficulty", "normal")

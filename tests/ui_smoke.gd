@@ -216,6 +216,8 @@ func _run() -> void:
 	gs._on_raise()
 	check(not wizard.dead and session.guild.gold == 4000 - 750 - 200, "temple : magicien ressuscité (%d po)" % session.guild.gold)
 	gs._on_build("bibliotheque")
+	check("Succès débloqué : Bâtisseurs" in gs.message.text and session.guild.achievements.has("batisseurs"), "succès annoncé dans la guilde (%s)" % gs.message.text)
+	check("Statistiques de la guilde" in gs.achievements_text.text and "★ [b]Bâtisseurs[/b]" in gs.achievements_text.text, "onglet Succès : statistiques et succès débloqué")
 	check(gs.bld_action["bibliotheque"].disabled and "meilleur héros" in gs.bld_info["bibliotheque"].text, "bibliothèque : rien à apprendre entre héros de niveau 1")
 	session.guild.gold = gold_keep
 	session.guild.buildings.clear()
@@ -506,6 +508,8 @@ func _run() -> void:
 	check(st.settled, "expédition clôturée")
 	check(fighter.level == 2 and fighter.xp == 400, "les héros gardent leurs PX et niveaux")
 	check(session.guild.gold == gold_start + 321, "l'or rapporté arrive au coffre")
+	check(session.guild.stat("victories") == 1 and session.guild.achievements.has("premiere_victoire") and main._screen.overlay_summary.text.contains("Succès débloqué : Premier trophée"),
+		"première victoire : statistiques et succès au bilan")
 	var has_rapier := false
 	for it in session.guild.stash:
 		if it["id"] == "rapiere" and it["bonus"] == 1:
