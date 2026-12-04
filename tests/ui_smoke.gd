@@ -363,10 +363,15 @@ func _run() -> void:
 			detail_tips += 1
 	check(detail_lines == 0 and detail_tips == fcs.heroes().size(), "combat : détails des héros dans la bulle des PV (%d lignes, %d bulles)" % [detail_lines, detail_tips])
 	# Zone d'actions trop petite : rangées entières, pas de rangée coupée.
-	game0.turn_label.text += "\nLigne".repeat(10)
-	await _frames(5)
+	# On ajoute des lignes jusqu'à ce que les actions doivent défiler (la hauteur des textes dépend des polices du système).
 	var cut_h: float = game0.actions_scroll.size.y
-	check(cut_h < act_content and is_zero_approx(fmod(cut_h + 6.0, 38.0)), "actions qui défilent : rangées entières (%d px)" % cut_h)
+	for _i in 8:
+		game0.turn_label.text += "\nLigne".repeat(10)
+		await _frames(5)
+		cut_h = game0.actions_scroll.size.y
+		if cut_h < act_content - 0.5:
+			break
+	check(cut_h < act_content - 0.5 and is_zero_approx(fmod(cut_h + 6.0, 38.0)), "actions qui défilent : rangées entières (%.1f px sur %.1f ; fenêtre %d px, texte du tour %d px)" % [cut_h, act_content, game0.size.y, game0.turn_label.size.y])
 	clead.moves_left = 0
 	clead.action_used = true
 	clead.attacks_left = 0
