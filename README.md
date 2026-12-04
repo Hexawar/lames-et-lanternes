@@ -5,7 +5,7 @@
 <img src="assets/icon.png" width="128" alt="Logo L&L">
 
 Jeu de rôle en donjon, au tour par tour, inspiré des règles du **SRD 5.1** (simplifiées), qu'il fait évoluer à sa façon.
-Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et **figurines** façon jeu de plateau (socle bleu = héros, rouge = monstres). Version actuelle : `2026.12.04.1`.
+Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et **figurines** façon jeu de plateau (socle bleu = héros, rouge = monstres). Version actuelle : `2026.12.04.2`.
 
 ![Capture](docs/capture_jeu.png)
 
