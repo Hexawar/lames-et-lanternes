@@ -367,6 +367,7 @@ func _draw() -> void:
 			var cr := tile_rect(cp).grow(-tile * 0.25)
 			draw_rect(cr, Color(0.45, 0.4, 0.35) if opened else Color(0.85, 0.6, 0.2))
 			draw_rect(cr, Color(0, 0, 0, 0.6), false, 1.5)
+	_draw_events()
 	_draw_hidden()
 	# créatures, de haut en bas pour que les figurines du premier plan passent devant
 	var shown: Array = []
@@ -383,6 +384,28 @@ func _draw() -> void:
 	_draw_effects(font)
 	if d.in_bounds(hover) and d.is_explored(hover):
 		draw_rect(tile_rect(hover), Color(1, 1, 1, 0.5), false, 1.0)
+
+
+## Salles spéciales (fontaine, autel, prisonnier, grimoire), assombries une fois résolues.
+func _draw_events() -> void:
+	var d := state.dungeon
+	for ev in state.events:
+		var ep: Vector2i = ev["pos"]
+		if not d.is_explored(ep):
+			continue
+		var emod := Color.WHITE if state.visible_tiles.has(ep) else Color(0.4, 0.4, 0.45)
+		if ev["done"]:
+			emod = emod * Color(0.5, 0.5, 0.5)
+		var r := tile_rect(ep)
+		var tex := _deco("evenement_%s" % ev["kind"])
+		if tex != null:
+			draw_texture_rect(tex, Rect2(r.position + Vector2(tile * 0.04, 0.0), Vector2(tile * 0.92, tile * 0.92)), false, emod)
+		else:
+			draw_circle(r.get_center(), tile * 0.32, Color(0.35, 0.55, 0.95) * emod)
+			draw_arc(r.get_center(), tile * 0.32, 0, TAU, 24, Color(0, 0, 0, 0.6), 1.5)
+		if not ev["done"] and state.visible_tiles.has(ep):
+			# liseré doré : un choix attend le groupe
+			draw_rect(r.grow(-1.5), Color(1.0, 0.84, 0.37, 0.8), false, 2.0)
 
 
 ## Portes secrètes trouvées et pièges repérés (assombris une fois déclenchés ou désamorcés).

@@ -76,6 +76,14 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
    - **Repérer** : un héros repère de lui-même un piège à 3 cases ou une porte secrète à 2 cases si sa Perception passive (10 + Sagesse, + maîtrise pour le roublard, le rôdeur et l'elfe) atteint le DD (12 à 15, +2 par palier de profondeur). **Fouiller [X]** (hors combat) : chaque héros fait un jet de Perception pour ce qui est à 5 cases et en vue ; une même cachette ne se fouille qu'une fois.
    - **Désamorcer [N]** (hors combat, piège repéré au contact) : le plus habile du groupe fait un jet de Dextérité (le roublard double sa maîtrise : expertise des outils de voleur) ; réussite : 10 PX par profondeur pour chaque héros ; raté de 5 ou plus : le piège se déclenche.
    - Les héros refusent de marcher sur un piège repéré et les chemins cliqués le contournent ; un piège ne sert qu'une fois. Les monstres ne les déclenchent jamais. Hors combat, un héros tombé dans un piège est relevé avec 1 PV par ses compagnons.
+   **Salles spéciales** : une ou deux par étage (jamais dans la salle de départ ni chez le boss), signalées par un liseré doré. Le chef qui s'y arrête ouvre une fenêtre de choix (souris ou touches 1 à 9) ; « Partir » (ou Échap) la laisse en place, et le bouton **Examiner** la rouvre plus tard. Les jets sont faits par le héros le plus doué, contre un DD de 12 à 15 (+2 par palier de profondeur).
+
+   | Salle | Choix |
+   |---|---|
+   | Fontaine mystérieuse | **Boire** (d6 : eau croupie, poison avec JS CON pour moitié ; soins de la moitié des PV ; eau miraculeuse : PV et emplacements de sorts restaurés, et 25 PX par profondeur sur un 6) ou **remplir une fiole** (+1 potion) |
+   | Autel oublié | **Prier** (Sagesse, + maîtrise du clerc et du paladin) ou **faire une offrande** (25 po par profondeur) : groupe **béni** jusqu'à la fin de l'étage, +1d4 aux attaques avec une arme et aux jets de sauvegarde ; **piller** : de l'or, mais les gardiens attaquent |
+   | Prisonnier enchaîné | **Briser les chaînes** (Force, + maîtrise du guerrier, du barbare et du paladin ; un échec attire des monstres) ou **crocheter les fers** (Dextérité et expertise du roublard, DD −2 ; un échec brise le crochet). Libéré, il révèle tous les pièges et passages secrets de l'étage et donne sa bourse (+20 PX par profondeur) |
+   | Grimoire runique | **Déchiffrer** (Intelligence, + maîtrise du magicien) : 50 PX par profondeur pour chaque héros et un parchemin, ou dégâts psychiques au lecteur en cas d'échec ; **emporter** : 50 po par profondeur |
 4. **Combat** dès qu'un monstre vous repère : initiative (d20 + DEX), puis à chaque tour **déplacement** (vitesse en cases), une **action** (attaque, sort, foncer, esquiver, potion) et une **action bonus** selon la classe. Les figurines glissent d'une case à l'autre (les monstres jouent l'un après l'autre, une fois le précédent arrivé), la caméra suit en douceur, et chaque coup affiche son résultat au-dessus de la cible : dégâts, soins en vert, « raté », et un éclair avec une petite secousse sur les coups critiques.
 5. Au **5e étage**, le seigneur du donjon : un ogre au début, puis minotaure, troll, géants, hydre, golems, dragons rouges et enfin un balor à la profondeur 20. Les dragons rouges crachent un **souffle de feu** en cône (16d6 sur 6 cases pour le jeune, 18d6 sur 12 cases pour l'adulte, JS DEX pour moitié), rechargé sur 5-6 au d6 au début de leur tour. **Victoire** : les héros rentrent à la guilde avec leurs PX, niveaux et équipement ; l'or, le butin trouvé dans les coffres, les potions et les parchemins restants vont au coffre commun. **Défaite** : tout le groupe meurt (il reste dans la liste des héros, marqué mort) et son équipement est perdu.
 
@@ -186,7 +194,7 @@ scripts/
   ui/updater.gd         mise à jour automatique depuis les releases GitHub (jeu exporté Windows)
 tests/                  tests sans affichage
 assets/minis/           figurines (une par classe de héros et par type de monstre)
-assets/decor/           textures du sol, des murs, de l'escalier, des coffres, des pièges et de la porte secrète
+assets/decor/           textures du sol, des murs, de l'escalier, des coffres, des pièges, de la porte secrète et des salles spéciales
 assets/items/           icônes des objets (armes, armures, bouclier, amulette, anneaux, capes, baguettes, parchemins, potion)
 assets/sons/            bruitages (WAV)
 assets/musiques/        musiques d'ambiance en boucle (OGG)
