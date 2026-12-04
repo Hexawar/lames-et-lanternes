@@ -1953,22 +1953,37 @@ func _act_move(dir: Vector2i, peer: int) -> bool:
 	return true
 
 
-## En exploration, les membres du groupe suivent le chef à la file.
+## En exploration, les membres du groupe suivent le chef à la file : chacun va vers l'ancienne case
+## de celui qui le précède. Après un combat, l'ordre de marche est mélangé : un suiveur peut donc
+## échanger sa place avec un allié (sauf le chef), et un retardataire fait deux pas pour rattraper.
 func _follow(old: Array) -> void:
 	var hs := living_heroes()
 	for i in range(1, hs.size()):
 		var f: Creature = hs[i]
 		var target: Vector2i = old[i - 1]
-		if f.pos == target:
-			continue
-		if GameData.dist(f.pos, target) <= 1 and creature_at(target) == null and not known_trap(target):
-			f.pos = target
+		var late := false
+		for n in 2:
+			if f.pos == target:
+				break
+			var path := find_path(f.pos, target, false, true, f.team)
+			if path.is_empty():
+				break
+			if n == 0:
+				late = path.size() >= 2
+			elif not late:
+				break
+			var step: Vector2i = path[0]
+			if known_trap(step):
+				break
+			var other := creature_at(step)
+			if other != null:
+				if not other.is_hero or other == hs[0]:
+					break
+				other.pos = f.pos
+			f.pos = step
 			_check_trap(f)
-		else:
-			var path := find_path(f.pos, target)
-			if not path.is_empty() and creature_at(path[0]) == null and not known_trap(path[0]):
-				f.pos = path[0]
-				_check_trap(f)
+			if game_over:
+				return
 
 
 func _after_hero_moved(c: Creature) -> void:

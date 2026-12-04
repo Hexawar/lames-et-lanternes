@@ -21,6 +21,7 @@ func _initialize() -> void:
 	_test_dragon_breath()
 	_test_themes()
 	_test_traps_secrets()
+	_test_follow()
 	_test_opportunity()
 	_test_new_classes()
 	for diff in GameData.DIFFICULTY_ORDER:
@@ -642,6 +643,63 @@ func _test_traps_secrets() -> void:
 	foe.awake = true
 	s.start_combat()
 	check(not s.apply_action({"type": "search"}) and not s.apply_action({"type": "disarm"}), "pas de fouille ni de désamorçage en combat")
+
+
+## Étage d'essai : un couloir horizontal (y = 5, x = 1 à 44) qui débouche sur une salle.
+func _corridor_state() -> GameState:
+	var s := GameState.new()
+	s.setup_new_game(_party(4), 9)
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	s.chests.clear()
+	s.traps.clear()
+	var d := Dungeon.new()
+	d.tiles.resize(d.width * d.height)
+	d.tiles.fill(Dungeon.WALL)
+	d.explored.resize(d.width * d.height)
+	d.explored.fill(1)
+	for x in range(1, 45):
+		d.tiles[5 * d.width + x] = Dungeon.FLOOR
+	for y in range(8, 16):
+		for x in range(10, 20):
+			d.tiles[y * d.width + x] = Dungeon.FLOOR
+	for y in range(5, 8):
+		d.tiles[y * d.width + 12] = Dungeon.FLOOR
+	d.rooms = [Rect2i(10, 8, 10, 8)]
+	d.start = Vector2i(2, 5)
+	s.dungeon = d
+	s.mode = GameState.EXPLORE
+	return s
+
+
+func _test_follow() -> void:
+	print("- Le groupe suit le chef hors combat")
+	# Après un combat, l'ordre de marche est mélangé dans un couloir d'une case : le 2e est derrière.
+	var s := _corridor_state()
+	var hs := s.heroes()
+	hs[0].pos = Vector2i(10, 5)
+	hs[1].pos = Vector2i(7, 5)
+	hs[2].pos = Vector2i(8, 5)
+	hs[3].pos = Vector2i(9, 5)
+	for i in 12:
+		check(s.apply_action({"type": "move", "dir": Vector2i(1, 0)}), "le chef avance (%d)" % i)
+	var lead_x: int = hs[0].pos.x
+	for i in range(1, 4):
+		check(lead_x - hs[i].pos.x <= 4 and hs[i].pos.x >= 10, "couloir : %s suit le chef (x %d, chef x %d)" % [hs[i].name, hs[i].pos.x, lead_x])
+	# Groupe dispersé dans une salle : il se regroupe derrière le chef.
+	s = _corridor_state()
+	hs = s.heroes()
+	hs[0].pos = Vector2i(12, 9)
+	hs[1].pos = Vector2i(18, 14)
+	hs[2].pos = Vector2i(11, 14)
+	hs[3].pos = Vector2i(17, 9)
+	for dir in [Vector2i(0, -1), Vector2i(0, -1), Vector2i(0, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(-1, 0), Vector2i(-1, 0), Vector2i(-1, 0), Vector2i(-1, 0), Vector2i(-1, 0)]:
+		check(s.apply_action({"type": "move", "dir": dir}), "le chef sort de la salle")
+	for i in range(1, 4):
+		check(GameData.dist(hs[i].pos, hs[0].pos) <= 5, "salle : %s a rejoint le chef (%s, chef %s)" % [hs[i].name, hs[i].pos, hs[0].pos])
+	var cells := {}
+	for h in hs:
+		cells[h.pos] = true
+	check(cells.size() == 4, "jamais deux héros sur la même case")
 
 
 func _test_dragon_breath() -> void:
