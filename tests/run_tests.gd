@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_test_magic_items()
 	_test_dragon_breath()
 	_test_themes()
+	_test_traps_secrets()
 	_test_opportunity()
 	_test_new_classes()
 	for diff in GameData.DIFFICULTY_ORDER:
@@ -448,6 +449,9 @@ func _test_themes() -> void:
 			rng.seed = 100 + sd
 			var d := Dungeon.new()
 			d.generate(rng, 48, 32, sd == 5, th)
+			# les salles secrètes (C8) ne sont accessibles qu'une fois leur porte trouvée
+			for sec in d.secrets:
+				d.reveal_secret(sec)
 			var reach := d.bfs_distances(d.start)
 			var floor_cells := 0
 			var cut := 0
@@ -491,6 +495,153 @@ func _test_themes() -> void:
 	var cr := GameState.new()
 	cr.setup_new_game(_party(1), 3, 3, "normal", "crypte")
 	check(cr.theme_monsters(6).has("momie") and cr.theme_monsters(6).has("spectre") and not cr.theme_monsters(1).has("momie"), "monstres de la crypte selon la profondeur")
+
+
+## Case libre au contact du chef (ni créature, ni coffre, ni piège), et la direction pour y aller.
+func _free_step(s: GameState) -> Vector2i:
+	var lead := s.leader()
+	for d in GameState.DIRS:
+		var p: Vector2i = lead.pos + d
+		if s.can_step(lead.pos, d) and s.creature_at(p) == null and s.dungeon.get_tile(p) == Dungeon.FLOOR \
+				and not s.chests.any(func(ch): return ch["pos"] == p):
+			return d
+	return Vector2i.ZERO
+
+
+func _trap(p: Vector2i, kind: String, dc: int, found: bool) -> Dictionary:
+	return {"pos": p, "kind": kind, "dc": dc, "found": found, "spent": false, "searched": false}
+
+
+func _test_traps_secrets() -> void:
+	print("- Pièges et portes secrètes")
+	for k in GameData.TRAPS:
+		check(ResourceLoader.exists("res://assets/decor/piege_%s.png" % k), "image du piège %s" % k)
+	check(ResourceLoader.exists("res://assets/decor/porte_secrete.png"), "image de la porte secrète")
+	# Salle secrète : coupée du reste et invisible tant que la porte n'est pas trouvée
+	var with_secret := 0
+	var floors := 0
+	for th in GameData.THEME_ORDER:
+		for sd in 5:
+			floors += 1
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 300 + sd
+			var d := Dungeon.new()
+			d.generate(rng, 48, 32, sd == 4, th)
+			check(d.secrets.size() == d.secret_rooms.size() and d.secrets.size() <= 1, "une salle secrète par porte (%s n° %d)" % [th, sd])
+			if d.secrets.is_empty():
+				continue
+			with_secret += 1
+			var door: Vector2i = d.secrets[0]["pos"]
+			var center: Vector2i = d._center(d.secret_rooms[0])
+			var reach := d.bfs_distances(d.start)
+			var hidden := {}
+			for y in d.height:
+				for x in d.width:
+					if d.is_floor(Vector2i(x, y)) and not reach.has(Vector2i(x, y)):
+						hidden[Vector2i(x, y)] = true
+			check(d.get_tile(door) == Dungeon.WALL and hidden.has(center), "porte fermée : salle secrète hors d'atteinte (%s n° %d)" % [th, sd])
+			var leak := 0
+			for p in reach:
+				if GameData.dist(p, door) <= 10:
+					for q in d.fov(p, 9):
+						if hidden.has(q):
+							leak += 1
+			check(leak == 0, "salle secrète invisible depuis l'étage (%s n° %d : %d cases vues)" % [th, sd, leak])
+			d.reveal_secret(d.secrets[0])
+			check(d.bfs_distances(d.start).has(center), "porte ouverte : salle secrète accessible (%s n° %d)" % [th, sd])
+	check(with_secret >= floors * 3 / 4, "salle secrète sur la plupart des étages (%d/%d)" % [with_secret, floors])
+	# Placement des pièges et du coffre caché
+	var s := GameState.new()
+	s.setup_new_game(_party(4), 41, 3, "normal", "donjon")
+	var dist := s.dungeon.bfs_distances(s.dungeon.start)
+	check(s.traps.size() >= 3 and s.traps.size() <= 5, "3 à 5 pièges par étage (%d)" % s.traps.size())
+	var spread := true
+	for t in s.traps:
+		spread = spread and int(dist.get(t["pos"], 0)) >= 6 and not s.chests.any(func(ch): return ch["pos"] == t["pos"])
+		spread = spread and s.traps.all(func(o): return o == t or GameData.dist(o["pos"], t["pos"]) > 2)
+		spread = spread and int(GameData.TRAPS[t["kind"]]["min_depth"]) <= s.depth and not t["found"]
+	check(spread, "pièges loin du départ, espacés, cachés, adaptés à la profondeur")
+	check(s.chests.any(func(ch): return ch.get("secret", false)) == not s.dungeon.secrets.is_empty(), "coffre caché dans la salle secrète")
+	# Un héros marche sur un piège caché
+	var lead := s.leader()
+	var d1 := _free_step(s)
+	check(d1 != Vector2i.ZERO, "case libre près du départ")
+	var trap := _trap(lead.pos + d1, "flammes", 30, false)
+	s.traps = [trap]
+	var alerts := s.alerts
+	var hp_before := 0
+	for h in s.heroes():
+		hp_before += h.hp
+	check(s.apply_action({"type": "move", "dir": d1}) and trap["spent"] and trap["found"], "piège caché déclenché en marchant dessus")
+	var hp_after := 0
+	for h in s.heroes():
+		hp_after += h.hp
+	check(hp_after < hp_before and s.alerts > alerts, "le piège blesse le groupe (%d -> %d PV) et arrête la marche" % [hp_before, hp_after])
+	check(s.heroes().all(func(h): return not h.dead and h.hp >= 1), "hors combat, un héros tombé est relevé avec 1 PV")
+	# Piège repéré : les héros refusent d'y marcher, les chemins le contournent
+	lead = s.leader()
+	var d2 := _free_step(s)
+	var known := _trap(lead.pos + d2, "fosse", 12, true)
+	s.traps = [known]
+	var before := lead.pos
+	check(not s.apply_action({"type": "move", "dir": d2}) and lead.pos == before and not known["spent"], "on ne marche pas sur un piège repéré")
+	var path := s.find_path(lead.pos, lead.pos + d2 * 2, true, true)
+	check(not path.has(lead.pos + d2), "le chemin cliqué contourne le piège repéré")
+	# Désamorcer : réussite, échec sans conséquence, échec de 5 ou plus
+	var xp_before: int = lead.xp
+	known["dc"] = -50
+	check(s.apply_action({"type": "disarm"}) and known["spent"] and known.get("disarmed", false) and lead.xp > xp_before, "piège désamorcé (et PX gagnés)")
+	check(not s.apply_action({"type": "disarm"}), "plus rien à désamorcer")
+	var hard := _trap(lead.pos + d2, "fosse", 80, true)
+	s.traps = [hard]
+	check(s.apply_action({"type": "disarm"}) and hard["spent"] and not hard.get("disarmed", false), "raté de 5 ou plus : le piège se déclenche")
+	var rogue: Creature = s.heroes()[2]
+	check(s.disarm_bonus(rogue) == rogue.mod("dex") + 2 * rogue.prof(), "expertise du roublard pour désamorcer")
+	check(s.perception(s.heroes()[3]) == s.heroes()[3].mod("wis") + s.heroes()[3].prof() and s.perception(s.heroes()[0]) == s.heroes()[0].mod("wis"), "Perception : l'elfe la maîtrise, le guerrier nain non")
+	# Perception passive et fouille
+	lead = s.leader()
+	var near := _trap(lead.pos + _free_step(s), "fosse", 5, false)
+	var far_trap := _trap(lead.pos + _free_step(s), "fosse", 60, false)
+	s.traps = [near]
+	s.update_visibility()
+	check(near["found"], "Perception passive : piège facile repéré")
+	s.traps = [far_trap]
+	s.update_visibility()
+	check(not far_trap["found"], "Perception passive : piège difficile non repéré")
+	check(s.apply_action({"type": "search"}) and far_trap["searched"] and not far_trap["found"], "fouille ratée (DD 60)")
+	far_trap["searched"] = false
+	far_trap["dc"] = -50
+	check(s.apply_action({"type": "search"}) and far_trap["found"], "fouille réussie")
+	if not s.dungeon.secrets.is_empty():
+		var sd: Dictionary = s.dungeon.secrets[0]
+		var door: Vector2i = sd["pos"]
+		var outside := Vector2i(-1, -1)
+		for dd in GameState.DIRS:
+			if s.dungeon.bfs_distances(s.dungeon.start).has(door + dd):
+				outside = door + dd
+		sd["dc"] = 5
+		lead.pos = outside
+		s.update_visibility()
+		check(sd["found"] and s.dungeon.is_floor(door), "porte secrète repérée en passant devant")
+		check(s.dungeon.bfs_distances(s.dungeon.start).has(s.dungeon._center(s.dungeon.secret_rooms[0])), "la salle secrète s'ouvre")
+	var loot_before := s.loot.size()
+	s._loot(lead, true)
+	check(s.loot.size() == loot_before + 1, "le coffre caché contient toujours un objet")
+	# Les monstres ne déclenchent pas les pièges
+	var m := s._spawn("gobelin", lead.pos + Vector2i(5, 5))
+	var mt := _trap(m.pos, "fosse", 12, false)
+	s.traps = [mt]
+	s._check_trap(m)
+	check(not mt["spent"], "un monstre ne déclenche pas de piège")
+	# Sauvegarde
+	var back := GameState.from_dict(s.to_dict())
+	check(back.traps.size() == 1 and back.traps[0]["pos"] == mt["pos"] and back.dungeon.secrets.size() == s.dungeon.secrets.size(), "pièges et portes secrètes sauvegardés")
+	# En combat : ni fouille ni désamorçage
+	s.creatures.erase(m)
+	var foe := s._spawn("gobelin", lead.pos + Vector2i(1, 0))
+	foe.awake = true
+	s.start_combat()
+	check(not s.apply_action({"type": "search"}) and not s.apply_action({"type": "disarm"}), "pas de fouille ni de désamorçage en combat")
 
 
 func _test_dragon_breath() -> void:

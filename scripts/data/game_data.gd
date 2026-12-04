@@ -764,6 +764,44 @@ const THEMES := {
 	},
 }
 
+## Pièges (d'après les pièges types du SRD 5.1). Dégâts « contrariants » du Guide du maître, selon la
+## profondeur (voir trap_dice). save : JS pour moitié (ou pour éviter, avoid) ; attack : jet d'attaque
+## du piège contre la CA ; area : touche aussi les héros au contact de la case.
+##   dmg : type de dégâts (texte)   min_depth : profondeur à partir de laquelle on le trouve
+const TRAPS := {
+	"fosse": {"name": "Fosse dissimulée", "save": "dex", "avoid": true, "dmg": "contondants", "min_depth": 1,
+		"desc": "Une trappe s'ouvre sur une fosse hérissée de pieux. JS de Dextérité pour se rattraper au bord.",
+		"spring": "le sol se dérobe sous ses pieds"},
+	"flechettes": {"name": "Fléchettes empoisonnées", "attack": true, "save": "con", "dmg": "de poison", "min_depth": 1,
+		"desc": "Une dalle à pression déclenche une volée de fléchettes empoisonnées (jet d'attaque du piège, JS de Constitution pour moitié).",
+		"spring": "une volée de fléchettes jaillit du mur"},
+	"flammes": {"name": "Jet de flammes", "save": "dex", "area": true, "dmg": "de feu", "min_depth": 2,
+		"desc": "Une dalle à pression libère un jet de flammes qui touche aussi les héros au contact (JS de Dextérité pour moitié).",
+		"spring": "des flammes jaillissent du sol"},
+	"eboulement": {"name": "Plafond piégé", "save": "dex", "area": true, "dmg": "contondants", "min_depth": 3,
+		"desc": "Un fil tendu fait s'effondrer le plafond sur la case et autour (JS de Dextérité pour moitié).",
+		"spring": "le plafond s'effondre"},
+}
+## Classes et races qui maîtrisent la Perception ; le roublard maîtrise aussi les outils de voleur,
+## avec expertise (bonus de maîtrise doublé pour désamorcer un piège).
+const PERCEPTION_PROF := ["roublard", "rodeur", "elfe"]
+
+
+## Palier de danger d'un piège selon la profondeur (niveaux 1-4, 5-10, 11-16, 17-20).
+static func trap_tier(at_depth: int) -> int:
+	if at_depth >= 17:
+		return 3
+	if at_depth >= 11:
+		return 2
+	if at_depth >= 5:
+		return 1
+	return 0
+
+
+## Dégâts d'un piège « contrariant » (Guide du maître) : 1d10, 2d10, 4d10, 10d10.
+static func trap_dice(at_depth: int) -> String:
+	return ["1d10", "2d10", "4d10", "10d10"][trap_tier(at_depth)]
+
 const NAMES := {
 	"humain": ["Aldric", "Brenna", "Cédric", "Elara", "Gareth", "Maëlle", "Roland", "Sybille"],
 	"elfe": ["Aelar", "Elyndra", "Thalion", "Lia", "Faelar", "Naïlo", "Sariel"],

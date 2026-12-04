@@ -14,6 +14,10 @@ var rooms: Array = []           # Array de Rect2i
 var start := Vector2i.ZERO
 var stairs := Vector2i(-1, -1)  # (-1, -1) au dernier étage
 var boss_room: int = -1
+## Portes secrètes : {pos, found, dc, searched}. Tant qu'elle n'est pas trouvée, la case reste un mur.
+var secrets: Array = []
+## Salles secrètes (Rect2i), reliées au reste de l'étage par une porte secrète.
+var secret_rooms: Array = []
 
 
 ## Forme des étages selon le thème du donjon : nombre et taille des salles, piliers, couloirs.
@@ -87,6 +91,75 @@ func generate(rng: RandomNumberGenerator, w: int, h: int, final_floor: bool, sty
 		boss_room = -1
 		stairs = _center(rooms[far_idx])
 		tiles[stairs.y * w + stairs.x] = STAIRS
+	secrets = []
+	secret_rooms = []
+	_add_secret_room(rng)
+
+
+## Petite salle cachée dans un massif de roche, reliée à un couloir ou une salle par un passage
+## dont la dernière case est une porte secrète (un mur tant qu'on ne l'a pas trouvée).
+func _add_secret_room(rng: RandomNumberGenerator) -> bool:
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for attempt in 300:
+		var rw := rng.randi_range(3, 5)
+		var rh := rng.randi_range(3, 4)
+		var r := Rect2i(rng.randi_range(2, width - rw - 2), rng.randi_range(2, height - rh - 2), rw, rh)
+		if not _all_wall(r.grow(1)):
+			continue
+		var c := _center(r)
+		var order := dirs.duplicate()
+		for i in range(order.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var tmp = order[i]
+			order[i] = order[j]
+			order[j] = tmp
+		for d in order:
+			# premier mur hors de la salle, au milieu du côté choisi
+			var p: Vector2i = c
+			while r.has_point(p):
+				p += d
+			var passage: Array = []
+			var side := Vector2i(d.y, d.x)
+			for k in 7:
+				if not in_bounds(p + d) or p.x < 1 or p.y < 1 or p.x > width - 2 or p.y > height - 2:
+					break
+				if get_tile(p) != WALL or get_tile(p + side) != WALL or get_tile(p - side) != WALL:
+					break
+				passage.append(p)
+				if get_tile(p + d) == FLOOR:
+					for y in range(r.position.y, r.end.y):
+						for x in range(r.position.x, r.end.x):
+							tiles[y * width + x] = FLOOR
+					for q in passage.slice(0, passage.size() - 1):
+						tiles[q.y * width + q.x] = FLOOR
+					secrets.append({"pos": p, "found": false, "dc": 15, "searched": false})
+					secret_rooms.append(r)
+					return true
+				p += d
+	return false
+
+
+func _all_wall(r: Rect2i) -> bool:
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if not in_bounds(Vector2i(x, y)) or tiles[y * width + x] != WALL:
+				return false
+	return true
+
+
+## Porte secrète non trouvée à cette case (ou null).
+func secret_at(p: Vector2i) -> Variant:
+	for sd in secrets:
+		if sd["pos"] == p:
+			return sd
+	return null
+
+
+## Ouvre une porte secrète trouvée : la case devient du sol.
+func reveal_secret(sd: Dictionary) -> void:
+	sd["found"] = true
+	var p: Vector2i = sd["pos"]
+	tiles[p.y * width + p.x] = FLOOR
 
 
 func _center(r: Rect2i) -> Vector2i:
@@ -282,6 +355,7 @@ func to_dict() -> Dictionary:
 	return {
 		"width": width, "height": height, "tiles": tiles, "explored": explored,
 		"rooms": rooms.duplicate(), "start": start, "stairs": stairs, "boss_room": boss_room,
+		"secrets": secrets.duplicate(true), "secret_rooms": secret_rooms.duplicate(),
 	}
 
 
@@ -295,4 +369,6 @@ static func from_dict(d: Dictionary) -> Dungeon:
 	g.start = d["start"]
 	g.stairs = d["stairs"]
 	g.boss_room = d["boss_room"]
+	g.secrets = (d.get("secrets", []) as Array).duplicate(true)
+	g.secret_rooms = (d.get("secret_rooms", []) as Array).duplicate()
 	return g
