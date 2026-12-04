@@ -229,6 +229,40 @@ func _run() -> void:
 	root.size = old_size
 	await _frames(2)
 
+	# --- salle spéciale : fenêtre de choix, Partir, Examiner, touche numérique
+	var est: GameState = session.state
+	est.creatures = est.creatures.filter(func(c): return c.is_hero)
+	est.mode = GameState.EXPLORE
+	est.traps.clear()
+	var elead := est.leader()
+	var edir := Vector2i.ZERO
+	for dd in GameState.DIRS:
+		var ep: Vector2i = elead.pos + dd
+		if est.can_step(elead.pos, dd) and est.creature_at(ep) == null and est.dungeon.get_tile(ep) == Dungeon.FLOOR and not est.chests.any(func(ch): return ch["pos"] == ep):
+			edir = dd
+			break
+	var altar := {"pos": elead.pos + edir, "kind": "autel", "dc": 13, "done": false, "failed": []}
+	est.events = [altar]
+	est.gold = 5000
+	session.submit({"type": "move", "dir": edir})
+	await _frames(3)
+	check(game0._modal != null and game0._event_choices == ["prier", "offrande", "piller", "partir"], "fenêtre de choix ouverte sur l'autel (%s)" % [game0._event_choices])
+	game0._event_choice("partir")
+	await _frames(3)
+	check(game0._modal == null and est.pending_event.is_empty() and not altar["done"], "Partir : fenêtre refermée, autel laissé en place")
+	var examine: Array = game0.actions_box.get_children().filter(func(b): return b is Button and b.text.begins_with("Examiner"))
+	check(examine.size() == 1, "bouton Examiner sur la salle laissée de côté")
+	examine[0].pressed.emit()
+	await _frames(2)
+	check(game0._modal != null and not game0._event_choices.is_empty(), "Examiner rouvre la fenêtre")
+	var key2 := InputEventKey.new()
+	key2.keycode = KEY_2
+	key2.pressed = true
+	game0._input(key2)
+	await _frames(3)
+	check(game0._modal == null and altar["done"] and est.blessed and game0.turn_label.text.contains("béni"), "touche 2 : offrande faite, groupe béni")
+	est.gold = 0
+
 	# --- combat dans une petite fenêtre : « Fin du tour » toujours visible, même si les actions défilent
 	var fcs: GameState = session.state
 	var old_size2 := root.size

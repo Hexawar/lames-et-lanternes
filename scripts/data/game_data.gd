@@ -782,6 +782,20 @@ const TRAPS := {
 		"desc": "Un fil tendu fait s'effondrer le plafond sur la case et autour (JS de Dextérité pour moitié).",
 		"spring": "le plafond s'effondre"},
 }
+## Événements à choix (C9) : une ou deux salles spéciales par étage. Les choix (avec leur DD ou leur
+## coût) sont construits par GameState.event_options et résolus par GameState._act_event.
+const EVENT_ORDER := ["fontaine", "autel", "prisonnier", "grimoire"]
+const EVENTS := {
+	"fontaine": {"name": "Fontaine mystérieuse",
+		"desc": "Une eau claire et scintillante coule d'une vasque de pierre couverte de runes."},
+	"autel": {"name": "Autel oublié",
+		"desc": "Un autel ancien orné de symboles sacrés ; une coupe d'offrande y attend encore."},
+	"prisonnier": {"name": "Prisonnier enchaîné",
+		"desc": "Un aventurier enchaîné au mur vous implore de le libérer."},
+	"grimoire": {"name": "Grimoire runique",
+		"desc": "Un grimoire ouvert sur un lutrin, couvert de runes qui luisent faiblement."},
+}
+
 ## Classes et races qui maîtrisent la Perception ; le roublard maîtrise aussi les outils de voleur,
 ## avec expertise (bonus de maîtrise doublé pour désamorcer un piège).
 const PERCEPTION_PROF := ["roublard", "rodeur", "elfe"]

@@ -45,6 +45,15 @@ var traps: Array = []
 ## Compteur d'alertes (piège déclenché ou repéré, porte secrète) : l'interface arrête la marche
 ## automatique quand il change. Non sauvegardé.
 var alerts: int = 0
+## Événements à choix de l'étage (salles spéciales) : {pos, kind (GameData.EVENTS), dc, done,
+## failed : options déjà ratées}.
+var events: Array = []
+## Événement sur lequel le chef vient de s'arrêter : l'interface propose ses choix (event_options).
+## Vidé par toute autre action. Non sauvegardé.
+var pending_event: Dictionary = {}
+## Bénédiction de l'autel, jusqu'à la fin de l'étage : +1d4 aux jets d'attaque avec une arme et aux
+## jets de sauvegarde des héros.
+var blessed: bool = false
 var log_lines: Array = []
 var log_total: int = 0          # nombre total de lignes écrites depuis le début
 var visible_tiles: Dictionary = {}
@@ -105,6 +114,8 @@ func build_floor() -> void:
 	order.clear()
 	turn_index = 0
 	rested_this_floor = false
+	blessed = false
+	pending_event = {}
 	pending_xp = 0
 	visible_tiles.clear()
 	var party := living_heroes()
@@ -114,6 +125,7 @@ func build_floor() -> void:
 		party[i].pos = cells[i]
 		_reset_turn(party[i])
 	_populate()
+	_place_events()
 	_place_hidden()
 	if floor_num >= GameData.FLOORS:
 		say("[color=%s][b]Étage %d[/b] — Un grondement résonne : le seigneur du donjon vous attend quelque part ici.[/color]" % [C_FIGHT, floor_num])
@@ -512,6 +524,8 @@ func _place_hidden() -> void:
 	var chest_cells := {}
 	for ch in chests:
 		chest_cells[ch["pos"]] = true
+	for ev in events:
+		chest_cells[ev["pos"]] = true
 	var corridor: Array = []
 	var room: Array = []
 	for p in dist:
@@ -757,19 +771,318 @@ func _spring_trap(t: Dictionary, victim: Creature) -> void:
 			dmg = maxi(1, dmg / 2)
 		say("  [color=%s]%s : %s contre DD %d — %d dégâts %s.[/color]" % [C_BAD, h.name, sv["text"], dc, dmg, td["dmg"]])
 		_damage(h, dmg)
-	if mode == EXPLORE:
-		if conscious_heroes().is_empty():
-			if not game_over:
-				say("[color=%s]Personne n'est plus debout pour secourir les blessés...[/color]" % C_BAD)
-				_set_game_over()
+	_rally_after_hazard()
+
+
+## Hors combat, après un danger (piège, eau croupie, grimoire) : les héros tombés sont relevés avec
+## 1 PV par leurs compagnons ; si plus personne n'est debout, la partie est perdue.
+func _rally_after_hazard() -> void:
+	if mode != EXPLORE:
+		return
+	if conscious_heroes().is_empty():
+		if not game_over:
+			say("[color=%s]Personne n'est plus debout pour secourir les blessés...[/color]" % C_BAD)
+			_set_game_over()
+		return
+	for h in living_heroes():
+		if h.hp <= 0:
+			h.hp = 1
+			h.stable = false
+			h.death_successes = 0
+			h.death_failures = 0
+			say("%s est relevé par ses compagnons avec 1 PV." % h.name)
+
+
+# ---------------------------------------------------------------- événements à choix
+
+## Jets de caractéristique des événements : caractéristique et classes qui ajoutent leur maîtrise.
+const EVENT_CHECKS := {
+	"prier": ["wis", ["clerc", "paladin"]],
+	"briser": ["str", ["guerrier", "barbare", "paladin"]],
+	"dechiffrer": ["int", ["magicien"]],
+}
+
+
+## Une ou deux salles spéciales par étage, de préférence dans une salle sans monstres, jamais dans
+## la salle de départ ni dans celle du boss.
+func _place_events() -> void:
+	events.clear()
+	var kinds: Array = GameData.EVENT_ORDER.duplicate()
+	_shuffle(kinds)
+	var n := 1 + (1 if dice.rng.randf() < 0.5 else 0)
+	var occ := _occupied()
+	var taken := {}
+	for ch in chests:
+		taken[ch["pos"]] = true
+	var cand: Array = []
+	for ri in range(1, dungeon.rooms.size()):
+		if ri != dungeon.boss_room:
+			cand.append(ri)
+	_shuffle(cand)
+	var calm: Array = cand.filter(func(ri): return not monsters().any(func(m): return dungeon.rooms[ri].has_point(m.pos)))
+	var busy: Array = cand.filter(func(ri): return not calm.has(ri))
+	for ri in calm + busy:
+		if events.size() >= n:
+			break
+		var center := dungeon._center(dungeon.rooms[ri])
+		var cells: Array = dungeon.room_cells(dungeon.rooms[ri]).filter(func(p): return dungeon.get_tile(p) == Dungeon.FLOOR and not occ.has(p) and not taken.has(p))
+		if cells.is_empty():
+			continue
+		var best: Vector2i = cells[0]
+		for p in cells:
+			if GameData.dist(p, center) < GameData.dist(best, center):
+				best = p
+		events.append({"pos": best, "kind": kinds[events.size()], "dc": _hidden_dc(), "done": false, "failed": []})
+
+
+func event_at(p: Vector2i) -> Variant:
+	for ev in events:
+		if ev["pos"] == p:
+			return ev
+	return null
+
+
+## Le chef s'arrête sur un événement pas encore résolu : l'interface affiche ses choix.
+func _check_event(c: Creature) -> void:
+	var ev = event_at(c.pos)
+	if ev == null or ev["done"] or mode != EXPLORE:
+		return
+	pending_event = ev
+	alerts += 1
+	var ed: Dictionary = GameData.EVENTS[ev["kind"]]
+	say("[color=%s][b]%s[/b] — %s[/color]" % [C_INFO, ed["name"], ed["desc"]])
+
+
+## Bonus d'un héros au jet d'une option d'événement.
+func event_bonus(h: Creature, opt: String) -> int:
+	if opt == "crocheter":
+		return disarm_bonus(h)
+	var spec: Array = EVENT_CHECKS[opt]
+	return h.mod(spec[0]) + (h.prof() if h.cls in spec[1] else 0)
+
+
+## Le héros conscient le plus doué pour une option d'événement.
+func event_hero(opt: String) -> Creature:
+	var best: Creature = null
+	for h in conscious_heroes():
+		if best == null or event_bonus(h, opt) > event_bonus(best, opt):
+			best = h
+	return best
+
+
+func event_dc(ev: Dictionary, opt: String) -> int:
+	return int(ev["dc"]) - (2 if opt == "crocheter" else 0)
+
+
+func _event_gold(base: int) -> int:
+	return maxi(1, roundi(base * depth * float(diff_rule("gold"))))
+
+
+## Choix proposés par un événement : {id, label, enabled, why (si désactivé), tip}. « partir » est
+## toujours le dernier.
+func event_options(ev: Dictionary) -> Array:
+	var out: Array = []
+	var failed: Array = ev.get("failed", [])
+	var check := func(opt: String, verb: String, ab: String, tip: String) -> void:
+		var h := event_hero(opt)
+		if h == null:
 			return
-		for h in living_heroes():
-			if h.hp <= 0:
-				h.hp = 1
-				h.stable = false
-				h.death_successes = 0
-				h.death_failures = 0
-				say("%s est relevé par ses compagnons avec 1 PV." % h.name)
+		out.append({"id": opt, "label": "%s (%s, %s %s, DD %d)" % [verb, h.name, ab, GameData.signed(event_bonus(h, opt)), event_dc(ev, opt)],
+			"enabled": not failed.has(opt), "why": "Déjà tenté.", "tip": tip})
+	match str(ev["kind"]):
+		"fontaine":
+			out.append({"id": "boire", "label": "Boire à la fontaine", "enabled": true, "why": "",
+				"tip": "Tout le groupe boit. Effet au hasard : eau croupie (poison), soins, ou eau miraculeuse (PV et sorts restaurés, parfois des PX)."})
+			out.append({"id": "fiole", "label": "Remplir une fiole", "enabled": true, "why": "",
+				"tip": "Une potion de soins de plus. La fontaine se tarit ensuite."})
+		"autel":
+			check.call("prier", "Prier", "Sagesse", "Réussite : bénédiction jusqu'à la fin de l'étage (+1d4 aux attaques avec une arme et aux jets de sauvegarde). Le clerc et le paladin ajoutent leur maîtrise.")
+			var cost := 25 * depth
+			out.append({"id": "offrande", "label": "Faire une offrande (%d po)" % cost, "enabled": gold >= cost,
+				"why": "Pas assez d'or (%d po)." % cost, "tip": "Bénédiction assurée jusqu'à la fin de l'étage."})
+			out.append({"id": "piller", "label": "Piller l'autel", "enabled": true, "why": "",
+				"tip": "De l'or... mais les gardiens de l'autel se réveillent : combat !"})
+		"prisonnier":
+			check.call("briser", "Briser les chaînes", "Force", "Réussite : le prisonnier, libéré, vous révèle les pièges et passages secrets de l'étage et vous donne sa bourse. Échec : le vacarme attire des monstres.")
+			check.call("crocheter", "Crocheter les fers", "Dextérité", "Même récompense. Échec : le crochet se brise, sans autre danger.")
+		"grimoire":
+			check.call("dechiffrer", "Déchiffrer", "Intelligence", "Réussite : PX pour tout le groupe et un parchemin. Échec : le lecteur subit des dégâts psychiques. Le magicien ajoute sa maîtrise.")
+			out.append({"id": "emporter", "label": "Emporter le grimoire (%d po)" % _event_gold(50), "enabled": true, "why": "",
+				"tip": "Revendu au poids de l'or, sans le lire."})
+	out.append({"id": "partir", "label": "Partir", "enabled": true, "why": "", "tip": "Laisser l'événement tel quel : vous pourrez revenir plus tard."})
+	return out
+
+
+## Résout le choix fait sur l'événement en attente.
+func _act_event(choice: String) -> bool:
+	if mode != EXPLORE:
+		return false
+	var ev: Dictionary = pending_event
+	if ev.is_empty():
+		# Retour sur un événement laissé de côté : le chef se tient dessus.
+		var lead := leader()
+		var here = event_at(lead.pos) if lead != null else null
+		if here == null or here["done"]:
+			return false
+		ev = here
+	if choice == "partir":
+		pending_event = {}
+		return true
+	var opt: Dictionary = {}
+	for o in event_options(ev):
+		if o["id"] == choice:
+			opt = o
+	if opt.is_empty() or not opt["enabled"]:
+		return false
+	pending_event = {}
+	match choice:
+		"boire":
+			_drink_fountain()
+			ev["done"] = true
+		"fiole":
+			potions += 1
+			sfx("potion")
+			say("[color=%s]Vous remplissez une fiole d'eau scintillante : +1 potion de soins. La fontaine se tarit.[/color]" % C_GOOD)
+			ev["done"] = true
+		"prier":
+			ev["done"] = true
+			var r := _event_roll(ev, choice)
+			if r["ok"]:
+				_bless("%s prie devant l'autel (%s)." % [r["hero"].name, r["text"]])
+			else:
+				say("%s prie devant l'autel (%s), mais l'autel reste muet." % [r["hero"].name, r["text"]])
+		"offrande":
+			gold -= 25 * depth
+			ev["done"] = true
+			_bless("Vous déposez %d pièces d'or dans la coupe d'offrande." % (25 * depth))
+		"piller":
+			ev["done"] = true
+			var g := _event_gold(int(dice.roll("4d10")["total"]) * 5)
+			gold += g
+			sfx("coffre")
+			say("[color=%s]Vous raflez les offrandes de l'autel : %d pièces d'or.[/color]" % [C_GOLD, g])
+			_ambush("[color=%s]Un grondement sacré ! Les gardiens de l'autel surgissent de l'ombre ![/color]" % C_FIGHT, 3, 7)
+		"briser", "crocheter":
+			var r := _event_roll(ev, choice)
+			if r["ok"]:
+				_free_prisoner(ev, r["hero"], choice)
+			else:
+				ev["failed"].append(choice)
+				if choice == "briser":
+					say("[color=%s]%s tire sur les chaînes (%s), en vain : le vacarme attire des monstres ![/color]" % [C_BAD, r["hero"].name, r["text"]])
+					_ambush("[color=%s]Des monstres accourent ![/color]" % C_FIGHT, 4, 8)
+				else:
+					say("%s s'acharne sur la serrure (%s) : le crochet se brise." % [r["hero"].name, r["text"]])
+				if ev["failed"].size() >= 2:
+					ev["done"] = true
+					say("Impossible de libérer le prisonnier : vous devez l'abandonner à son sort.")
+		"dechiffrer":
+			ev["done"] = true
+			var r := _event_roll(ev, choice)
+			if r["ok"]:
+				var xp := 50 * depth
+				var sid := _random_scroll()
+				scrolls[sid] = int(scrolls.get(sid, 0)) + 1
+				sfx("sort")
+				say("[color=%s]%s déchiffre le grimoire (%s) : chaque héros gagne %d PX, et une page se détache : %s (%s).[/color]" % [C_GOOD, r["hero"].name, r["text"], xp,
+					GameData.ITEMS[sid]["name"].to_lower(), ", ".join(GameData.scroll_classes(sid))])
+				for h in living_heroes():
+					gain_xp(h, xp)
+			else:
+				var dmg: int = int(dice.roll("%dd6" % (2 + 2 * GameData.trap_tier(depth)))["total"])
+				say("[color=%s]Les runes se tordent sous les yeux de %s (%s) : %d dégâts psychiques ! Le grimoire tombe en cendres.[/color]" % [C_BAD, r["hero"].name, r["text"], dmg])
+				_damage(r["hero"], dmg)
+				_rally_after_hazard()
+		"emporter":
+			ev["done"] = true
+			var g := _event_gold(50)
+			gold += g
+			sfx("coffre")
+			say("[color=%s]Vous emportez le grimoire : %d pièces d'or.[/color]" % [C_GOLD, g])
+	# Option ratée sans combat : les autres choix restent proposés.
+	if not ev["done"] and mode == EXPLORE and not game_over:
+		pending_event = ev
+	return true
+
+
+## Jet du meilleur héros pour une option : {hero, ok, text}.
+func _event_roll(ev: Dictionary, opt: String) -> Dictionary:
+	var h := event_hero(opt)
+	var r := _d20(h, false, false)
+	var total: int = int(r["nat"]) + event_bonus(h, opt)
+	var dc := event_dc(ev, opt)
+	return {"hero": h, "ok": total >= dc, "text": "%s%s = %d contre DD %d" % [r["text"], GameData.signed(event_bonus(h, opt)), total, dc]}
+
+
+func _bless(intro: String) -> void:
+	blessed = true
+	sfx("sacre")
+	say("[color=%s]%s Une lumière dorée enveloppe le groupe : béni jusqu'à la fin de l'étage (+1d4 aux attaques avec une arme et aux jets de sauvegarde).[/color]" % [C_GOOD, intro])
+
+
+## Tout le groupe boit à la fontaine : effet tiré au d6.
+func _drink_fountain() -> void:
+	var r := dice.d(6)
+	var hs := living_heroes()
+	if r == 1:
+		var tier := GameData.trap_tier(depth)
+		var dc := 11 + tier
+		say("[color=%s]L'eau est croupie ![/color]" % C_BAD)
+		for h in hs:
+			if not h.is_conscious():
+				continue
+			var dmg: int = int(dice.roll("%dd6" % (1 + tier))["total"])
+			var sv := saving_throw(h, "con", dc)
+			if sv["ok"]:
+				dmg = maxi(1, dmg / 2)
+			say("  [color=%s]%s : %s contre DD %d — %d dégâts de poison.[/color]" % [C_BAD, h.name, sv["text"], dc, dmg])
+			_damage(h, dmg)
+		_rally_after_hazard()
+		return
+	sfx("soin")
+	if r <= 3:
+		say("[color=%s]L'eau fraîche ravive le groupe.[/color]" % C_GOOD)
+		for h in hs:
+			var amount: int = mini(h.max_hp / 2, h.max_hp - maxi(h.hp, 0))
+			if amount > 0:
+				_heal(h, amount, h.name)
+		return
+	var xp := 25 * depth if r == 6 else 0
+	say("[color=%s]Une eau miraculeuse ! PV et emplacements de sorts restaurés%s.[/color]" % [C_GOOD, (", et chaque héros gagne %d PX" % xp) if xp > 0 else ""])
+	for h in hs:
+		var amount: int = h.max_hp - maxi(h.hp, 0)
+		if amount > 0:
+			_heal(h, amount, h.name)
+		h.slots = h.slots_max
+		if xp > 0:
+			gain_xp(h, xp)
+
+
+## Prisonnier libéré : il révèle pièges et portes secrètes de l'étage et donne sa bourse.
+func _free_prisoner(ev: Dictionary, h: Creature, how: String) -> void:
+	ev["done"] = true
+	var n_traps := 0
+	for t in traps:
+		if not t["found"] and not t["spent"]:
+			t["found"] = true
+			n_traps += 1
+	var n_doors := 0
+	for sd in dungeon.secrets:
+		if not sd["found"]:
+			dungeon.reveal_secret(sd)
+			n_doors += 1
+	var g := _event_gold(15)
+	gold += g
+	var xp := 20 * depth
+	for c in living_heroes():
+		gain_xp(c, xp)
+	alerts += 1
+	sfx("equiper")
+	say("[color=%s]%s %s ! Libéré, l'aventurier vous donne sa bourse (%d po) et vous indique %d piège%s et %d passage%s secret%s de l'étage. Chaque héros gagne %d PX.[/color]" % [C_GOOD, h.name,
+		"brise les chaînes" if how == "briser" else "crochète les fers", g, n_traps, "s" if n_traps > 1 else "", n_doors, "s" if n_doors > 1 else "", "s" if n_doors > 1 else "", xp])
+	if n_doors > 0:
+		_compute_visibility()
+		check_threats()
 
 
 ## Réveille les monstres vus par le groupe (et leurs voisins) ; déclenche le combat.
@@ -1097,6 +1410,11 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 	var nat: int = r["nat"]
 	var to_hit: int = atk["to_hit"]
 	var total := nat + to_hit
+	var bless_txt := ""
+	if att.is_hero and blessed:
+		var b := dice.d(4)
+		total += b
+		bless_txt = " +%d (béni)" % b
 	var crit := nat >= att.crit_min() or (tgt.is_down() and d <= 1)
 	var hit := nat != 1 and (crit or total >= tgt.ac())
 	# Cible paralysée ou endormie : tout coup porté au contact est un critique.
@@ -1104,7 +1422,7 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 		crit = true
 	if atk["range"] > 1:
 		sfx("fleche")
-	var line := "%s attaque %s (%s) : %s%s = %d contre CA %d" % [att.name, tgt.name, atk["name"], r["text"], GameData.signed(to_hit), total, tgt.ac()]
+	var line := "%s attaque %s (%s) : %s%s%s = %d contre CA %d" % [att.name, tgt.name, atk["name"], r["text"], GameData.signed(to_hit), bless_txt, total, tgt.ac()]
 	if not hit and att.uses_left("luck") > 0:
 		att.uses["luck"] = att.uses_left("luck") - 1
 		hit = true
@@ -1423,6 +1741,10 @@ func saving_throw(t: Creature, ab: String, dc: int, cond_id: String = "") -> Dic
 	var how := ""
 	if adv != dis:
 		how = " (avantage)" if adv else " (désavantage)"
+	# Bénédiction de l'autel.
+	if t.is_hero and blessed:
+		total += dice.d(4)
+		how += " (béni)"
 	return {"total": total, "text": "JS %s %d%s" % [short, total, how], "ok": total >= dc}
 
 
@@ -1768,6 +2090,9 @@ func apply_action(a: Dictionary) -> bool:
 	var t: String = a.get("type", "")
 	var peer: int = a.get("peer", 1)
 	var ok := false
+	# Toute autre action abandonne l'événement en attente (le déplacement le reprend s'il y a lieu).
+	if t != "event":
+		pending_event = {}
 	match t:
 		"move":
 			ok = _act_move(a.get("dir", Vector2i.ZERO), peer)
@@ -1811,6 +2136,8 @@ func apply_action(a: Dictionary) -> bool:
 			ok = _act_search()
 		"disarm":
 			ok = _act_disarm()
+		"event":
+			ok = _act_event(str(a.get("choice", "")))
 		"cycle_leader":
 			ok = _act_cycle_leader()
 		"equip":
@@ -1914,6 +2241,8 @@ func _act_move(dir: Vector2i, peer: int) -> bool:
 			lead.pos = to
 			_follow(old)
 		_after_hero_moved(lead)
+		if not game_over:
+			_check_event(lead)
 		return true
 	var c := _turn_hero(peer)
 	if c == null or not can_step(c.pos, dir):
@@ -2607,15 +2936,24 @@ func _act_rest() -> bool:
 	return true
 
 
-## Des monstres errants interrompent le repos.
-func _ambush() -> bool:
+## Des monstres errants surgissent entre dmin et dmax cases du chef (repos interrompu, vacarme,
+## gardiens d'un autel pillé) : le combat commence.
+func _ambush(msg: String = "", dmin: int = 5, dmax: int = 9) -> bool:
 	var lead := leader()
 	var distances := dungeon.bfs_distances(lead.pos)
 	var occ := _occupied()
+	var hidden := {}
+	for ch in chests:
+		hidden[ch["pos"]] = true
+	for ev in events:
+		hidden[ev["pos"]] = true
+	for t in traps:
+		if not t["spent"]:
+			hidden[t["pos"]] = true
 	var cells: Array = []
 	for p in distances:
 		var d: int = distances[p]
-		if d >= 5 and d <= 9 and not occ.has(p) and dungeon.get_tile(p) == Dungeon.FLOOR:
+		if d >= dmin and d <= dmax and not occ.has(p) and not hidden.has(p) and dungeon.get_tile(p) == Dungeon.FLOOR:
 			cells.append(p)
 	if cells.is_empty():
 		return false
@@ -2625,7 +2963,7 @@ func _ambush() -> bool:
 	var group := _spawn_encounter(cells, budget)
 	for m in group:
 		m.awake = true
-	say("[color=%s]Des bruits de pas dans le noir... Votre repos est interrompu par des monstres errants ![/color]" % C_FIGHT)
+	say(msg if msg != "" else "[color=%s]Des bruits de pas dans le noir... Votre repos est interrompu par des monstres errants ![/color]" % C_FIGHT)
 	start_combat()
 	return true
 
@@ -2838,7 +3176,7 @@ func to_dict() -> Dictionary:
 		"hero_ids": hero_ids.duplicate(), "next_id": next_id, "mode": mode,
 		"order": order.duplicate(), "turn_index": turn_index, "round_num": round_num,
 		"gold": gold, "potions": potions, "scrolls": scrolls.duplicate(), "chests": chests.duplicate(true),
-		"traps": traps.duplicate(true),
+		"traps": traps.duplicate(true), "events": events.duplicate(true), "blessed": blessed,
 		"log_lines": log_lines.slice(-80), "pending_xp": pending_xp,
 		"rested_this_floor": rested_this_floor, "game_over": game_over,
 		"victory": victory, "boss_killed": boss_killed,
@@ -2868,6 +3206,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.scrolls = (d.get("scrolls", {}) as Dictionary).duplicate()
 	s.chests = (d["chests"] as Array).duplicate(true)
 	s.traps = (d.get("traps", []) as Array).duplicate(true)
+	s.events = (d.get("events", []) as Array).duplicate(true)
+	s.blessed = d.get("blessed", false)
 	s.log_lines = (d["log_lines"] as Array).duplicate()
 	s.log_total = s.log_lines.size()
 	s.pending_xp = d["pending_xp"]

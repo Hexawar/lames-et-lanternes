@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_test_themes()
 	_test_traps_secrets()
 	_test_follow()
+	_test_events()
 	_test_opportunity()
 	_test_new_classes()
 	for diff in GameData.DIFFICULTY_ORDER:
@@ -714,6 +715,134 @@ func _test_follow() -> void:
 	var down_pos: Vector2i = hs[1].pos
 	check(s.find_path(hs[2].pos, Vector2i(10, 5), false, true, hs[2].team).size() == 4, "le chemin traverse l'allié inconscient")
 	check(s.apply_action({"type": "move", "dir": Vector2i(1, 0)}) and hs[2].pos == down_pos and hs[1].pos == Vector2i(6, 5), "on enjambe un allié inconscient (échange de place)")
+
+
+func _event(p: Vector2i, kind: String, dc: int) -> Dictionary:
+	return {"pos": p, "kind": kind, "dc": dc, "done": false, "failed": []}
+
+
+## Couloir d'essai avec le groupe en file (chef en x = 5) et un événement juste devant lui (x = 6).
+func _event_state(kind: String, dc: int) -> GameState:
+	var s := _corridor_state()
+	var hs := s.heroes()
+	for i in hs.size():
+		hs[i].pos = Vector2i(5 - i, 5)
+	s.events = [_event(Vector2i(6, 5), kind, dc)]
+	s.update_visibility()
+	return s
+
+
+func _test_events() -> void:
+	print("- Salles spéciales et événements à choix")
+	for k in GameData.EVENT_ORDER:
+		check(GameData.EVENTS.has(k), "événement %s décrit" % k)
+		check(ResourceLoader.exists("res://assets/decor/evenement_%s.png" % k), "image de l'événement %s" % k)
+	# Placement : une ou deux salles spéciales, jamais au départ, chez le boss, sur un coffre ou un piège
+	var total := 0
+	var kinds_seen := {}
+	for th in GameData.THEME_ORDER:
+		for sd in 6:
+			var g := GameState.new()
+			g.setup_new_game(_party(4), 500 + sd, 3, "normal", th)
+			if sd == 5:
+				g.floor_num = GameData.FLOORS
+				g.build_floor()
+			check(g.events.size() >= 1 and g.events.size() <= 2, "1 ou 2 événements par étage (%s n° %d : %d)" % [th, sd, g.events.size()])
+			total += g.events.size()
+			var ks := {}
+			var reach := g.dungeon.bfs_distances(g.dungeon.start)
+			for ev in g.events:
+				var p: Vector2i = ev["pos"]
+				ks[ev["kind"]] = true
+				kinds_seen[ev["kind"]] = true
+				var ok: bool = g.dungeon.get_tile(p) == Dungeon.FLOOR and reach.has(p) and not ev["done"]
+				ok = ok and not g.dungeon.rooms[0].has_point(p) and (g.dungeon.boss_room < 0 or not g.dungeon.rooms[g.dungeon.boss_room].has_point(p))
+				ok = ok and not g.chests.any(func(ch): return ch["pos"] == p) and g.trap_at(p) == null and g.creature_at(p) == null
+				check(ok, "événement bien placé (%s n° %d, %s en %s)" % [th, sd, ev["kind"], p])
+			check(ks.size() == g.events.size(), "deux événements différents par étage")
+	check(kinds_seen.size() == GameData.EVENT_ORDER.size(), "les 4 événements apparaissent (%d)" % kinds_seen.size())
+	# Marcher dessus : la fenêtre de choix s'ouvre et arrête la marche
+	var s := _event_state("fontaine", 13)
+	var ev: Dictionary = s.events[0]
+	var alerts := s.alerts
+	check(s.apply_action({"type": "move", "dir": Vector2i(1, 0)}) and s.pending_event == ev and s.alerts > alerts, "le chef s'arrête sur la fontaine : choix proposés")
+	var ids: Array = s.event_options(ev).map(func(o): return o["id"])
+	check(ids == ["boire", "fiole", "partir"], "choix de la fontaine (%s)" % [ids])
+	check(AutoPlayer.next_action(s) == {"type": "event", "choice": "boire"}, "le joueur automatique choisit une option")
+	check(s.apply_action({"type": "event", "choice": "partir"}) and s.pending_event.is_empty() and not ev["done"], "partir : l'événement reste en place")
+	check(not s.apply_action({"type": "event", "choice": "nimporte"}), "choix inconnu refusé")
+	var potions := s.potions
+	check(s.apply_action({"type": "event", "choice": "fiole"}) and ev["done"] and s.potions == potions + 1, "revenir dessus (Examiner) : remplir une fiole")
+	check(not s.apply_action({"type": "event", "choice": "boire"}), "fontaine tarie : plus de choix")
+	s.apply_action({"type": "move", "dir": Vector2i(1, 0)})
+	s.apply_action({"type": "move", "dir": Vector2i(-1, 0)})
+	check(s.pending_event.is_empty(), "un événement résolu ne se déclenche plus")
+	# Boire : tous les effets laissent le groupe debout hors combat
+	var drank_ok := true
+	for i in 24:
+		s = _event_state("fontaine", 13)
+		s.dice = Dice.new(700 + i)
+		for h in s.heroes():
+			h.hp = maxi(1, h.max_hp / 3)
+			h.slots = 0
+		s.apply_action({"type": "move", "dir": Vector2i(1, 0)})
+		drank_ok = drank_ok and s.apply_action({"type": "event", "choice": "boire"}) and s.events[0]["done"]
+		drank_ok = drank_ok and s.heroes().all(func(h): return not h.dead and h.hp >= 1) and not s.game_over
+	check(drank_ok, "boire à la fontaine : effet appliqué, personne ne reste à terre")
+	# Autel : offrande (or), prière, bénédiction
+	s = _event_state("autel", 13)
+	ev = s.events[0]
+	s.gold = 0
+	s.apply_action({"type": "move", "dir": Vector2i(1, 0)})
+	var opts: Array = s.event_options(ev)
+	ids = opts.map(func(o): return o["id"])
+	check(ids == ["prier", "offrande", "piller", "partir"], "choix de l'autel (%s)" % [ids])
+	check(not opts[1]["enabled"] and not s.apply_action({"type": "event", "choice": "offrande"}), "offrande impossible sans or")
+	check(opts[0]["label"].contains("Agathe"), "la clerc prie (%s)" % opts[0]["label"])
+	s.gold = 1000
+	check(s.apply_action({"type": "event", "choice": "offrande"}) and s.blessed and s.gold == 1000 - 25 * s.depth and ev["done"], "offrande : groupe béni")
+	var sv := s.saving_throw(s.heroes()[0], "dex", 10)
+	check(sv["text"].contains("béni"), "bénédiction : bonus aux jets de sauvegarde (%s)" % sv["text"])
+	var back := GameState.from_dict(s.to_dict())
+	check(back.blessed and back.events.size() == 1 and back.events[0]["done"] and back.events[0]["pos"] == ev["pos"], "événements et bénédiction sauvegardés")
+	s.build_floor()
+	check(not s.blessed, "la bénédiction s'arrête à l'étage suivant")
+	s = _event_state("autel", -50)
+	s.apply_action({"type": "move", "dir": Vector2i(1, 0)})
+	check(s.apply_action({"type": "event", "choice": "prier"}) and s.blessed, "prière exaucée")
+	s = _event_state("autel", 13)
+	s.apply_action({"type": "move", "dir": Vector2i(1, 0)})
+	var gold := s.gold
+	check(s.apply_action({"type": "event", "choice": "piller"}) and s.gold > gold and s.mode == GameState.COMBAT, "piller l'autel : de l'or, puis les gardiens attaquent")
+	check(not s.apply_action({"type": "event", "choice": "partir"}), "pas d'événement en plein combat")
+	# Prisonnier : libéré, il révèle les pièges ; échecs
+	s = _event_state("prisonnier", -50)
+	s.traps = [_trap(Vector2i(30, 5), "fosse", 14, false)]
+	s.apply_action({"type": "move", "dir": Vector2i(1, 0)})
+	gold = s.gold
+	check(s.apply_action({"type": "event", "choice": "crocheter"}) and s.events[0]["done"] and s.traps[0]["found"] and s.gold > gold, "prisonnier libéré : pièges révélés, bourse donnée")
+	check(s.event_hero("crocheter").cls == "roublard" and s.event_hero("briser").cls == "guerrier" and s.event_hero("dechiffrer").cls == "magicien", "le plus doué tente sa chance")
+	s = _event_state("prisonnier", 80)
+	ev = s.events[0]
+	s.apply_action({"type": "move", "dir": Vector2i(1, 0)})
+	check(s.apply_action({"type": "event", "choice": "crocheter"}) and not ev["done"] and ev["failed"] == ["crocheter"] and s.pending_event == ev, "crochetage raté : les autres choix restent proposés")
+	check(not s.apply_action({"type": "event", "choice": "crocheter"}), "une option ratée ne se retente pas")
+	check(s.apply_action({"type": "event", "choice": "briser"}) and ev["done"] and s.mode == GameState.COMBAT, "chaînes intactes : le vacarme attire des monstres")
+	# Grimoire
+	s = _event_state("grimoire", -50)
+	s.apply_action({"type": "move", "dir": Vector2i(1, 0)})
+	var xp: int = s.heroes()[1].xp
+	var n_scrolls: int = s.scrolls.values().reduce(func(a, n): return a + int(n), 0)
+	check(s.apply_action({"type": "event", "choice": "dechiffrer"}) and s.heroes()[1].xp > xp and s.scrolls.values().reduce(func(a, n): return a + int(n), 0) == n_scrolls + 1, "grimoire déchiffré : PX et parchemin")
+	s = _event_state("grimoire", 80)
+	s.apply_action({"type": "move", "dir": Vector2i(1, 0)})
+	var reader := s.event_hero("dechiffrer")
+	var hp := reader.hp
+	check(s.apply_action({"type": "event", "choice": "dechiffrer"}) and reader.hp < hp and reader.hp >= 1 and not s.game_over, "grimoire mal lu : dégâts psychiques au lecteur")
+	s = _event_state("grimoire", 13)
+	s.apply_action({"type": "move", "dir": Vector2i(1, 0)})
+	gold = s.gold
+	check(s.apply_action({"type": "event", "choice": "emporter"}) and s.gold > gold, "grimoire emporté et revendu")
 
 
 func _test_dragon_breath() -> void:

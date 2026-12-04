@@ -93,6 +93,11 @@ PROPS = {
     "piege_flammes": "A square bronze grate pressure plate with a burst of bright orange flame shooting up from it, seen from above at a steep angle.",
     "piege_eboulement": "A small heap of fallen grey rocks and rubble with a frayed tripwire rope, seen from above at a steep angle.",
     "porte_secrete": "A thick grey stone slab secret door pivoted half open on a central pivot, dark gap behind it, seen from above at a steep angle.",
+    # salles spéciales (C9), posées sur la case de sol : graine 1 (fontaine, autel), 2 (prisonnier, grimoire)
+    "evenement_fontaine": "A small round stone fountain basin carved with glowing blue runes, filled with clear sparkling blue water, a thin stream of water pouring from a carved stone spout in the middle, seen from above at a steep angle.",
+    "evenement_autel": "A small ancient grey stone altar block carved with golden holy sun symbols, a golden offering chalice and two lit white candles on top, seen from above at a steep angle.",
+    "evenement_prisonnier": "A ragged human prisoner in torn grey clothes sitting on the ground against a short stone post, both wrists locked in big iron shackles, thick heavy black iron chains clearly visible stretched from his shackles to an iron ring on the stone post, seen from above at a steep angle.",
+    "evenement_grimoire": "A large open ancient spellbook resting on a small wooden lectern, its pages covered with softly glowing purple runes, seen from above at a steep angle.",
 }
 
 
