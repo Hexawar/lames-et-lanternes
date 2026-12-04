@@ -56,6 +56,14 @@ SUBJECTS = {
     "golem_fer": "An iron golem, a massive humanoid armored construct made of dark riveted iron plates, glowing furnace eyes.",
     "dragon_rouge_adulte": "A huge ancient-looking adult red dragon, deep crimson scales, wings fully spread, long horns, breathing fire, very menacing.",
     "balor": "A balor, a towering demon with dark red skin, huge bat wings, wreathed in flames, holding a flaming sword and a fiery whip.",
+    # monstres des thèmes de donjon (C7) : graine 1, sauf spectre et otyugh (graine 2)
+    "spectre": "A specter, a translucent pale blue ghostly figure in a hooded tattered shroud, floating, no legs, long clawed hands, glowing white eyes.",
+    "momie": "A mummy, an undead humanoid wrapped in dirty yellowed linen bandages, glowing eyes in the dark face, arms reaching forward, wearing a gold collar.",
+    "araignee_geante": "A giant spider the size of a pony, eight long hairy dark purple-black legs, big round abdomen with a red mark, fangs, many shiny eyes.",
+    "otyugh": "An otyugh, a bloated round three-legged sewer monster with a huge toothy mouth, two long tentacles with spiked ends, an eye stalk on top, olive-brown leathery skin.",
+    "armure_animee": "An animated suit of empty steel plate armor walking by itself, dark empty helmet visor, holding a longsword, no person inside.",
+    "gargouille": "A gargoyle, a crouching winged demonic statue of grey stone with horns, bat wings and claws, stone texture.",
+    "golem_chair": "A flesh golem, a hulking patchwork giant stitched together from pale mismatched body parts, crude stitches, metal bolts, ragged trousers.",
 }
 
 
@@ -67,6 +75,13 @@ TILES = {
     "sol": "Old dungeon floor made of four large worn grey flagstones with dark mortar lines, small cracks, a little dust.",
     "mur": "Solid mass of dark rough natural cave rock seen from above, uneven craggy dark grey-brown stone surface, no bricks, no tiles, no frame, no pattern grid.",
     "escalier": "A stone staircase going down into darkness, steps receding from bottom to top, dark hole at the top, grey stone frame.",
+    # thèmes de donjon (C7) ; les cavernes gardent le mur de roche du donjon
+    # (luminosité ramenée à celle de sol / mur, voir tile_texture ; graine 2 pour les cinq)
+    "sol_crypte": "Old crypt floor made of four large worn pale blue-grey flagstones with dark mortar lines, cracks, a few small scattered bones, dust.",
+    "mur_crypte": "Solid mass of dark bluish-black rough stone rubble and packed grave earth seen from above, a few roots, no bricks, no tiles, no frame, no pattern grid.",
+    "sol_caverne": "Natural cave floor of uneven packed light brown earth with a few flat stones and small pebbles, no tiles, no grid.",
+    "sol_forteresse": "Dwarven hall floor made of four large polished warm reddish-tan granite flagstones with thin straight gold inlaid lines along the joints.",
+    "mur_forteresse": "Solid mass of very dark reddish-brown rough hewn granite seen from above, uneven chiselled dark stone surface, no bricks, no tiles, no frame, no pattern grid.",
 }
 
 PROPS = {
@@ -170,12 +185,21 @@ def generate(key: str, seed: int, out_dir: Path) -> Path:
     return raw
 
 
-def tile_texture(raw: Path, final: Path) -> None:
-    from PIL import Image
+def tile_texture(raw: Path, final: Path, key: str = "") -> None:
+    from PIL import Image, ImageEnhance, ImageStat
     im = Image.open(raw).convert("RGB")
     w, h = im.size
     m = int(min(w, h) * 0.04)  # on rogne un peu les bords (souvent plus sombres)
-    im.crop((m, m, w - m, h - m)).resize((128, 128), Image.LANCZOS).save(final)
+    im = im.crop((m, m, w - m, h - m)).resize((128, 128), Image.LANCZOS)
+    # Textures de thème : même luminosité moyenne que le sol / mur du donjon, pour que
+    # les murs restent sombres et les sols clairs quel que soit le thème.
+    base = key.split("_")[0]
+    ref = Path(__file__).resolve().parent.parent / "assets" / "decor" / f"{base}.png"
+    if "_" in key and ref.exists():
+        target = ImageStat.Stat(Image.open(ref).convert("L")).mean[0]
+        mean = ImageStat.Stat(im.convert("L")).mean[0]
+        im = ImageEnhance.Brightness(im).enhance(max(0.3, min(2.5, target / max(1.0, mean))))
+    im.save(final)
 
 
 def cutout(raw: Path, final: Path, session, key: str = "") -> None:
@@ -218,7 +242,7 @@ def main() -> None:
             raw = generate(key, seed, out_dir)
             final = out_dir / (f"{key}.png" if len(seeds) == 1 else f"{key}_s{seed}.png")
             if key in TILES:
-                tile_texture(raw, final)
+                tile_texture(raw, final, key)
             else:
                 cutout(raw, final, session, key)
             print(f"{key} graine {seed} : {time.time() - t0:.0f} s -> {final}", flush=True)

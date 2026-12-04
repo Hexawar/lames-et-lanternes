@@ -16,7 +16,19 @@ var stairs := Vector2i(-1, -1)  # (-1, -1) au dernier étage
 var boss_room: int = -1
 
 
-func generate(rng: RandomNumberGenerator, w: int, h: int, final_floor: bool) -> void:
+## Forme des étages selon le thème du donjon : nombre et taille des salles, piliers, couloirs.
+const STYLES := {
+	"donjon": {"rooms": 11, "w": [5, 11], "h": [4, 7]},
+	"crypte": {"rooms": 14, "w": [4, 9], "h": [4, 6], "pillars": 3},
+	"caverne": {"rooms": 10, "w": [6, 12], "h": [5, 8], "cave": true},
+	"forteresse": {"rooms": 8, "w": [8, 13], "h": [5, 8], "pillars": 2, "wide": true},
+}
+
+var _style: Dictionary = {}
+
+
+func generate(rng: RandomNumberGenerator, w: int, h: int, final_floor: bool, style: String = "donjon") -> void:
+	_style = STYLES.get(style, STYLES["donjon"])
 	width = w
 	height = h
 	tiles = PackedByteArray()
@@ -27,10 +39,10 @@ func generate(rng: RandomNumberGenerator, w: int, h: int, final_floor: bool) -> 
 	explored.fill(0)
 	rooms = []
 	var tries := 0
-	while rooms.size() < 11 and tries < 400:
+	while rooms.size() < int(_style["rooms"]) and tries < 400:
 		tries += 1
-		var rw := rng.randi_range(5, 11)
-		var rh := rng.randi_range(4, 7)
+		var rw := rng.randi_range(_style["w"][0], _style["w"][1])
+		var rh := rng.randi_range(_style["h"][0], _style["h"][1])
 		var r := Rect2i(rng.randi_range(1, w - rw - 1), rng.randi_range(1, h - rh - 1), rw, rh)
 		var ok := true
 		for o in rooms:
@@ -41,9 +53,14 @@ func generate(rng: RandomNumberGenerator, w: int, h: int, final_floor: bool) -> 
 			rooms.append(r)
 	rooms.sort_custom(func(a, b): return a.position.x < b.position.x)
 	for r in rooms:
-		for y in range(r.position.y, r.end.y):
-			for x in range(r.position.x, r.end.x):
-				tiles[y * w + x] = FLOOR
+		if _style.get("cave", false):
+			_carve_cave_room(rng, r)
+		else:
+			for y in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x):
+					tiles[y * w + x] = FLOOR
+			if _style.has("pillars"):
+				_add_pillars(r, int(_style["pillars"]))
 	for i in range(1, rooms.size()):
 		_connect(rng, rooms[i - 1], rooms[i])
 	for k in 2:
@@ -52,6 +69,7 @@ func generate(rng: RandomNumberGenerator, w: int, h: int, final_floor: bool) -> 
 		if a != b:
 			_connect(rng, rooms[a], rooms[b])
 	start = _center(rooms[0])
+	_fill_unreachable()
 	# La salle la plus éloignée (en distance de marche) accueille l'escalier ou le boss.
 	var distances := bfs_distances(start)
 	var far_idx := rooms.size() - 1
@@ -75,9 +93,73 @@ func _center(r: Rect2i) -> Vector2i:
 	return r.position + r.size / 2
 
 
+## Salle de caverne : ellipse aux bords irréguliers dans le rectangle de la salle.
+func _carve_cave_room(rng: RandomNumberGenerator, r: Rect2i) -> void:
+	var c := Vector2(r.position) + Vector2(r.size - Vector2i.ONE) / 2.0
+	var rad := Vector2(r.size) / 2.0
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var k := Vector2((x - c.x) / rad.x, (y - c.y) / rad.y).length_squared()
+			if k <= 1.0 + rng.randf_range(-0.3, 0.15):
+				tiles[y * width + x] = FLOOR
+	var center := _center(r)
+	tiles[center.y * width + center.x] = FLOOR
+
+
+## Rangées de piliers le long des grands murs d'une salle (jamais sur la croix centrale).
+func _add_pillars(r: Rect2i, step: int) -> void:
+	if r.size.x < 7 or r.size.y < 5:
+		return
+	var center := _center(r)
+	for y in [r.position.y + 1, r.end.y - 2]:
+		for x in range(r.position.x + 1, r.end.x - 1, step):
+			if x != center.x and y != center.y:
+				tiles[y * width + x] = WALL
+
+
+## Couloir de caverne : marche qui serpente vers la cible, par endroits sur deux cases de large.
+func _carve_winding(rng: RandomNumberGenerator, from: Vector2i, to: Vector2i) -> void:
+	var p := from
+	var steps := 0
+	while p != to and steps < 600:
+		steps += 1
+		var d := to - p
+		var step := Vector2i.ZERO
+		if rng.randf() < 0.25:
+			step = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)][rng.randi_range(0, 3)]
+		elif d.x != 0 and (d.y == 0 or rng.randi_range(0, absi(d.x) + absi(d.y) - 1) < absi(d.x)):
+			step = Vector2i(signi(d.x), 0)
+		else:
+			step = Vector2i(0, signi(d.y))
+		var n := p + step
+		if n.x < 1 or n.y < 1 or n.x > width - 2 or n.y > height - 2:
+			continue
+		p = n
+		tiles[p.y * width + p.x] = FLOOR
+		if rng.randf() < 0.3:
+			var side := p + Vector2i(step.y, step.x)
+			if side.x >= 1 and side.y >= 1 and side.x <= width - 2 and side.y <= height - 2:
+				tiles[side.y * width + side.x] = FLOOR
+	if p != to:
+		_carve_h(p.x, to.x, p.y)
+		_carve_v(p.y, to.y, to.x)
+
+
+## Les cases de sol coupées du départ redeviennent des murs (aucun monstre ni coffre hors d'atteinte).
+func _fill_unreachable() -> void:
+	var reach := bfs_distances(start)
+	for y in height:
+		for x in width:
+			if tiles[y * width + x] == FLOOR and not reach.has(Vector2i(x, y)):
+				tiles[y * width + x] = WALL
+
+
 func _connect(rng: RandomNumberGenerator, a: Rect2i, b: Rect2i) -> void:
 	var c1 := _center(a)
 	var c2 := _center(b)
+	if _style.get("cave", false):
+		_carve_winding(rng, c1, c2)
+		return
 	if rng.randi() % 2 == 0:
 		_carve_h(c1.x, c2.x, c1.y)
 		_carve_v(c1.y, c2.y, c2.x)
@@ -87,15 +169,22 @@ func _connect(rng: RandomNumberGenerator, a: Rect2i, b: Rect2i) -> void:
 
 
 func _carve_h(x1: int, x2: int, y: int) -> void:
+	var wide: bool = _style.get("wide", false)
 	for x in range(mini(x1, x2), maxi(x1, x2) + 1):
 		if tiles[y * width + x] == WALL:
 			tiles[y * width + x] = FLOOR
+		# Couloirs de deux cases de large (forteresse)
+		if wide and y + 1 <= height - 2 and tiles[(y + 1) * width + x] == WALL:
+			tiles[(y + 1) * width + x] = FLOOR
 
 
 func _carve_v(y1: int, y2: int, x: int) -> void:
+	var wide: bool = _style.get("wide", false)
 	for y in range(mini(y1, y2), maxi(y1, y2) + 1):
 		if tiles[y * width + x] == WALL:
 			tiles[y * width + x] = FLOOR
+		if wide and x + 1 <= width - 2 and tiles[y * width + x + 1] == WALL:
+			tiles[y * width + x + 1] = FLOOR
 
 
 func in_bounds(p: Vector2i) -> bool:

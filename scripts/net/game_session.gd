@@ -179,6 +179,7 @@ func _meta_for(st: GameState) -> Dictionary:
 		"date": Time.get_datetime_string_from_system(false, true),
 		"unix": Time.get_unix_time_from_system(),
 		"floor": st.floor_num, "party": names, "level": lvl, "gold": st.gold, "difficulty": st.difficulty,
+		"theme": st.theme,
 	}
 
 
