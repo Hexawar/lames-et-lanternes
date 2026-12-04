@@ -187,10 +187,14 @@ Quitter le contact d'un ennemi (s'éloigner d'une case adjacente à lui vers une
 | Touche | Effet |
 |---|---|
 | Flèches / ZQSD / pavé numérique (7-9-1-3 en diagonale) | Se déplacer ; vers un monstre = attaque au contact |
-| Clic gauche | Cibler un monstre (deux clics = attaquer), choisir un allié à soigner, se déplacer vers une case |
-| Clic droit | Examiner |
+| Clic gauche | Cibler un monstre (deux clics ou double-clic = attaquer), choisir un allié à soigner, se déplacer vers une case |
+| Clic droit | Menu de la case : attaquer, lancer un sort sur la créature, potion ou soins sur un allié, désamorcer un piège, descendre, aller ici, examiner |
+| Survol d'une case | Trajet affiché case par case, avec le nombre de cases ; en combat, les points passent au rouge au-delà du déplacement restant, et un « ! » orange marque la case d'où partirait une attaque d'opportunité |
+| Forme du curseur | Viseur sur un ennemi, main sur un allié ou un objet (coffre, escalier, piège…), flèches sur une case accessible, sens interdit hors de portée |
 | Survol d'une figurine | Bulle sous la figurine (au-dessus en bas de carte) : nom, PV, CA, états ; classe et niveau pour un héros |
+| Sort choisi dans **Sorts ▾** | Visée à la souris : la zone touchée s'affiche au survol (rouge hors de portée), un clic lance le sort ; clic droit ou Échap pour annuler |
 | Molette | Zoom sur la carte |
+| Bouton du milieu (glisser) | Faire glisser la carte pour regarder ailleurs ; elle se recentre au mouvement suivant |
 | F | Attaquer la cible (hors d'atteinte, le héros s'en approche d'abord, en enjambant ses alliés) |
 | 1 à 9, 0 | Sorts du héros actif, dans l'ordre du menu **Sorts ▾** (le bouton ouvre la liste avec coûts et descriptions) |
 | B | Action bonus (second souffle / ruse / rage) |
@@ -205,7 +209,7 @@ Quitter le contact d'un ennemi (s'éloigner d'une case adjacente à lui vers une
 | R / Entrée | Repos long / descendre l'escalier |
 | X / N | Fouiller (pièges, portes secrètes) / désamorcer un piège repéré |
 | F5 / F9 | Sauvegarder / charger une partie |
-| Échap | Menu pause : reprendre, sauvegarder, charger, volumes du son, retour au menu principal |
+| Échap | Annuler la visée d'un sort, sinon menu pause : reprendre, sauvegarder, charger, volumes du son, retour au menu principal |
 | M | Couper / rétablir le son |
 | F1 | Aide des commandes |
 

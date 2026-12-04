@@ -17,7 +17,9 @@ const ACTIONS_MAX_H := 250
 ## Hauteur en dessous de laquelle le journal ne descend pas pour laisser la place aux actions (4 lignes).
 const LOG_FLOOR_H := 90
 const HELP_TEXT := """Se déplacer : flèches, ZQSD ou pavé numérique (7-9-1-3 en diagonale). Vers un monstre : attaque au contact.
-Clic gauche : cibler un monstre (deux clics = attaquer), choisir un allié, se déplacer vers une case. Clic droit : examiner. Molette : zoom.
+Clic gauche : cibler un monstre (deux clics ou double-clic = attaquer), choisir un allié, se déplacer vers une case (le trajet s'affiche au survol ; « ! » : attaque d'opportunité).
+Clic droit : menu de la case (attaquer, sorts, potion, désamorcer, descendre, examiner). Molette : zoom. Bouton du milieu maintenu : faire glisser la carte.
+Sort choisi dans le menu Sorts : cliquez sa cible (zone affichée au survol), clic droit ou Échap pour annuler.
 
 F : attaquer la cible (hors d'atteinte, le héros s'en approche d'abord)
 1 à 9, 0 : sorts du héros actif (dans l'ordre du menu Sorts)
@@ -69,6 +71,13 @@ var hover_tile := Vector2i(-1, -1)
 var walk_path: Array = []
 ## Cible à frapper une fois la marche d'approche finie (voir _attack) ; -1 sinon.
 var _attack_after_walk := -1
+## Action à faire une fois la marche finie (désamorcer, descendre…), lancée depuis le menu du clic droit.
+var _after_walk := Callable()
+## Sort en cours de visée : {entry, caster} (entrée du menu des sorts et id du lanceur), {} sinon.
+var _aim: Dictionary = {}
+## Menu du clic droit et ses actions (indice d'entrée -> Callable).
+var _ctx_menu: PopupMenu
+var _ctx_actions: Array = []
 var _ai_timer := 0.0
 var _walk_timer := 0.0
 var _auto_timer := 0.0
@@ -183,6 +192,9 @@ func _ready() -> void:
 	_spell_menu = PopupMenu.new()
 	_spell_menu.id_pressed.connect(_on_spell_menu)
 	add_child(_spell_menu)
+	_ctx_menu = PopupMenu.new()
+	_ctx_menu.id_pressed.connect(_on_ctx_menu)
+	add_child(_ctx_menu)
 
 	_build_overlay()
 	resized.connect(_fit_side)
@@ -271,6 +283,7 @@ func _process(delta: float) -> void:
 	if s.is_ai_turn():
 		walk_path.clear()
 		_attack_after_walk = -1
+		_after_walk = Callable()
 		# On laisse le monstre précédent finir de se déplacer avant de faire jouer le suivant.
 		if map_view.is_moving():
 			return
@@ -302,6 +315,7 @@ func _walk_step() -> void:
 	if actor == null or not actor.is_hero:
 		walk_path.clear()
 		_attack_after_walk = -1
+		_after_walk = Callable()
 		return
 	var nxt: Vector2i = walk_path.pop_front()
 	var dir := nxt - actor.pos
@@ -311,14 +325,20 @@ func _walk_step() -> void:
 	if absi(dir.x) > 1 or absi(dir.y) > 1 or not Session.submit({"type": "move", "dir": dir}) or s.mode != mode_before or s.alerts != alerts_before:
 		walk_path.clear()
 		_attack_after_walk = -1
+		_after_walk = Callable()
 		return
 	# Arrivé au contact de la cible : l'attaque demandée part.
 	if walk_path.is_empty() and _attack_after_walk >= 0:
 		var tid := _attack_after_walk
 		_attack_after_walk = -1
+		_after_walk = Callable()
 		if s.mode == GameState.COMBAT and s.current_actor() == actor and actor.is_conscious():
 			target_id = tid
 			Session.submit({"type": "attack", "target": tid})
+	if walk_path.is_empty() and _after_walk.is_valid():
+		var then := _after_walk
+		_after_walk = Callable()
+		then.call()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -328,6 +348,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var k := event as InputEventKey
 	var s: GameState = Session.state
+	if k.keycode == KEY_ESCAPE and not _aim.is_empty():
+		_cancel_aim()
+		get_viewport().set_input_as_handled()
+		return
 	if k.keycode == KEY_ESCAPE:
 		_open_pause()
 		get_viewport().set_input_as_handled()
@@ -355,6 +379,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if dir != Vector2i.ZERO:
 		walk_path.clear()
 		_attack_after_walk = -1
+		_after_walk = Callable()
 		Session.submit({"type": "move", "dir": dir})
 		get_viewport().set_input_as_handled()
 		return
@@ -571,14 +596,19 @@ func _item_entries(c: Creature, only_support: bool = false) -> Array:
 	return out
 
 
-func _cast_id(entry: String, c: Creature) -> void:
+## Lance une entrée du menu des sorts. forced_tid : cible choisie à la souris (-2 : choisie ici).
+func _cast_id(entry: String, c: Creature, forced_tid: int = -2) -> void:
 	var s: GameState = Session.state
 	var sp_id := _entry_spell(c, entry)
 	if sp_id == "":
 		return
 	var sp: Dictionary = GameData.SPELLS[sp_id]
 	var tid := -1
-	match sp["kind"]:
+	match "forced" if forced_tid > -2 else str(sp["kind"]):
+		"forced":
+			tid = forced_tid
+			if s.get_creature(tid) != null and not s.get_creature(tid).is_hero:
+				target_id = tid
 		"heal":
 			tid = _heal_target(c, int(sp["range"]))
 		"area", "heal_all":
@@ -854,9 +884,15 @@ func _to_menu() -> void:
 func _on_tile_clicked(tile: Vector2i, button: int) -> void:
 	var s: GameState = Session.state
 	if button == MOUSE_BUTTON_RIGHT:
-		_describe(tile)
+		if not _aim.is_empty():
+			_cancel_aim()
+		else:
+			_open_context(tile)
 		return
 	if s.game_over or s.victory or s.is_ai_turn():
+		return
+	if not _aim.is_empty():
+		_aim_click(tile)
 		return
 	var c := s.creature_at(tile)
 	if c != null and not c.is_hero and s.visible_tiles.has(tile):
@@ -885,12 +921,14 @@ func _on_tile_clicked(tile: Vector2i, button: int) -> void:
 		path = s.find_path(actor.pos, tile, true, true)
 	walk_path = path
 	_attack_after_walk = -1
+	_after_walk = Callable()
 	_walk_timer = WALK_DELAY
 
 
 func _on_tile_hovered(tile: Vector2i) -> void:
 	hover_tile = tile
 	_refresh_target(Session.state)
+	_update_preview()
 
 
 func _describe(tile: Vector2i) -> void:
@@ -986,6 +1024,11 @@ func _refresh() -> void:
 	_refresh_turn(s)
 	_refresh_target(s)
 	_refresh_actions(s)
+	if not _aim.is_empty():
+		var ai := _aim_info()
+		if ai.is_empty() or s.is_ai_turn() or (s.mode == GameState.COMBAT and s.current_actor() != ai["caster"]) 				or (s.mode != GameState.COMBAT and ai["side"] == "enemy"):
+			_aim = {}
+	_update_preview()
 	if not s.pending_event.is_empty() and _modal == null and not autoplay and not s.game_over:
 		_open_event(s.pending_event)
 	if s.game_over or s.victory:
@@ -1523,4 +1566,357 @@ func _open_spell_menu(c: Creature, spells: Array) -> void:
 
 func _on_spell_menu(id: int) -> void:
 	if _spell_menu_caster != null and id >= 0 and id < _spell_menu_ids.size():
-		_cast_id(_spell_menu_ids[id], _spell_menu_caster)
+		_start_aim(_spell_menu_ids[id], _spell_menu_caster)
+
+
+# ---------------------------------------------------------------- souris : visée, trajet, menu
+
+## Qui vise le sort : "enemy" (un ennemi), "ally" (un allié vivant), "self" (zone autour du
+## lanceur, confirmée d'un clic), "none" (lancé tout de suite : soins de groupe, retour à la vie).
+static func aim_side(sp: Dictionary) -> String:
+	match sp["kind"]:
+		"heal", "cure":
+			return "ally"
+		"area":
+			return "self"
+		"heal_all", "revive":
+			return "none"
+	return "enemy"
+
+
+## Sort choisi dans le menu : on vise sa cible à la souris (zone affichée au survol).
+func _start_aim(entry: String, c: Creature) -> void:
+	var sp_id := _entry_spell(c, entry)
+	if sp_id == "":
+		return
+	var sp: Dictionary = GameData.SPELLS[sp_id]
+	var side := aim_side(sp)
+	if side == "none":
+		_cast_id(entry, c)
+		return
+	_aim = {"entry": entry, "caster": c.id}
+	var what := {"enemy": "cliquez sur un ennemi", "ally": "cliquez sur un allié", "self": "cliquez sur la carte pour le lancer autour de %s" % c.name}
+	_note("%s : %s (clic droit ou Échap pour annuler)." % [sp["name"], what[side]])
+	_update_preview()
+
+
+func _cancel_aim() -> void:
+	if _aim.is_empty():
+		return
+	_aim = {}
+	_note("Sort annulé.")
+	_update_preview()
+
+
+## Sort visé : lanceur, sort et camp visé ({} si plus de visée possible).
+func _aim_info() -> Dictionary:
+	var s: GameState = Session.state
+	var c := s.get_creature(int(_aim.get("caster", -1)))
+	if c == null or c.dead or not c.is_conscious():
+		return {}
+	var sp_id := _entry_spell(c, str(_aim["entry"]))
+	if sp_id == "":
+		return {}
+	var sp: Dictionary = GameData.SPELLS[sp_id]
+	return {"caster": c, "sp": sp, "side": aim_side(sp)}
+
+
+## Créature visable sur cette case pour ce camp (null sinon).
+func _aim_target_at(tile: Vector2i, side: String) -> Creature:
+	var s: GameState = Session.state
+	var t := s.creature_at(tile)
+	if t == null:
+		return null
+	if side == "enemy" and not t.is_hero and s.visible_tiles.has(tile):
+		return t
+	if side == "ally" and t.is_hero:
+		return t
+	return null
+
+
+## Clic gauche pendant la visée : lance le sort sur la cible cliquée.
+func _aim_click(tile: Vector2i) -> void:
+	var info := _aim_info()
+	if info.is_empty():
+		_aim = {}
+		_update_preview()
+		return
+	var c: Creature = info["caster"]
+	var sp: Dictionary = info["sp"]
+	var entry: String = _aim["entry"]
+	if info["side"] == "self":
+		_aim = {}
+		_cast_id(entry, c, -1)
+		_update_preview()
+		return
+	var t := _aim_target_at(tile, info["side"])
+	if t == null:
+		_note("Cliquez sur %s (clic droit ou Échap pour annuler)." % ("un ennemi" if info["side"] == "enemy" else "un allié"))
+		return
+	if int(sp["range"]) > 0 and GameData.dist(c.pos, t.pos) > int(sp["range"]):
+		_note("%s est hors de portée de %s (%d cases au plus)." % [t.name, sp["name"], int(sp["range"])])
+		return
+	_aim = {}
+	_cast_id(entry, c, t.id)
+	_update_preview()
+
+
+## Aperçu au survol : trajet (et attaques d'opportunité), zone d'un sort visé, forme du curseur.
+func _update_preview() -> void:
+	var s: GameState = Session.state
+	if map_view == null or s == null:
+		return
+	map_view.preview_path = []
+	map_view.preview_limit = -1
+	map_view.preview_risky = {}
+	map_view.aim_cells = {}
+	map_view.aim_ids = []
+	map_view.aim_bad = false
+	map_view.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	var tile := hover_tile
+	var d := s.dungeon
+	if s.game_over or s.victory or s.is_ai_turn() or _modal != null or not walk_path.is_empty():
+		map_view.queue_redraw()
+		return
+	if not _aim.is_empty():
+		_update_aim_preview(tile)
+		map_view.queue_redraw()
+		return
+	var actor := s.current_actor()
+	if actor == null or not actor.is_hero or not d.in_bounds(tile) or not d.is_explored(tile):
+		map_view.queue_redraw()
+		return
+	var combat := s.mode == GameState.COMBAT
+	var c := s.creature_at(tile)
+	var path: Array = []
+	if c != null and not c.is_hero and s.visible_tiles.has(tile):
+		map_view.mouse_default_cursor_shape = Control.CURSOR_CROSS
+		if combat and s.best_attack(actor, c).is_empty():
+			path = s.approach_path(actor, c)
+	elif c != null and c.is_hero:
+		map_view.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	elif d.is_floor(tile) and tile != actor.pos:
+		path = s.find_path(actor.pos, tile, false, true, actor.team) if combat else s.find_path(actor.pos, tile, true, true)
+		if path.is_empty() or (combat and path.size() > actor.moves_left):
+			map_view.mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN
+		elif _interesting(tile):
+			map_view.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		else:
+			map_view.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	if not path.is_empty():
+		map_view.preview_path = path
+		if combat:
+			map_view.preview_limit = actor.moves_left
+			map_view.preview_risky = risky_cells(s, actor, path)
+	map_view.queue_redraw()
+
+
+## Cases du trajet d'où partirait une attaque d'opportunité (chaque ennemi ne frappe qu'une fois).
+static func risky_cells(s: GameState, actor: Creature, path: Array) -> Dictionary:
+	var out := {}
+	var seen := {}
+	var prev: Vector2i = actor.pos
+	for p in path:
+		for e in s.opportunity_attackers(actor, prev, p):
+			if not seen.has(e.id):
+				seen[e.id] = true
+				out[prev] = true
+		prev = p
+	return out
+
+
+## Case où cliquer fait quelque chose de plus que marcher : coffre fermé, escalier, salle spéciale, piège repéré.
+func _interesting(tile: Vector2i) -> bool:
+	var s: GameState = Session.state
+	if s.dungeon.get_tile(tile) == Dungeon.STAIRS:
+		return true
+	if s.chests.any(func(ch): return ch["pos"] == tile and not ch["opened"]):
+		return true
+	var ev = s.event_at(tile)
+	return ev != null and not ev["done"]
+
+
+## Visée d'un sort : zone autour de la cible survolée (ou du lanceur), cibles possibles cerclées.
+func _update_aim_preview(tile: Vector2i) -> void:
+	var s: GameState = Session.state
+	var info := _aim_info()
+	if info.is_empty():
+		return
+	var c: Creature = info["caster"]
+	var sp: Dictionary = info["sp"]
+	var side: String = info["side"]
+	var rng := int(sp["range"])
+	map_view.mouse_default_cursor_shape = Control.CURSOR_CROSS
+	var ids: Array = []
+	if side == "enemy":
+		for m in s.monsters():
+			if s.visible_tiles.has(m.pos) and (rng <= 0 or GameData.dist(c.pos, m.pos) <= rng):
+				ids.append(m.id)
+	elif side == "ally":
+		for h in s.living_heroes():
+			if rng <= 0 or GameData.dist(c.pos, h.pos) <= rng:
+				ids.append(h.id)
+	map_view.aim_ids = ids
+	var center := Vector2i(-1, -1)
+	if side == "self":
+		center = c.pos
+	else:
+		var t := _aim_target_at(tile, side)
+		if t != null:
+			center = t.pos
+			map_view.aim_bad = not ids.has(t.id)
+	if center.x < 0:
+		return
+	var radius := int(sp.get("radius", 0))
+	var cells := {}
+	for y in range(center.y - radius, center.y + radius + 1):
+		for x in range(center.x - radius, center.x + radius + 1):
+			var p := Vector2i(x, y)
+			if s.dungeon.in_bounds(p) and s.dungeon.is_floor(p) and s.dungeon.is_explored(p) and (p == center or s.dungeon.line_clear(center, p)):
+				cells[p] = true
+	map_view.aim_cells = cells
+
+
+## Menu du clic droit : actions possibles sur la case (attaquer, sorts, potion, désamorcer,
+## descendre, y aller) et « Examiner ».
+func _open_context(tile: Vector2i) -> void:
+	var items := context_items(tile)
+	if items.is_empty():
+		return
+	_ctx_menu.clear()
+	_ctx_actions.clear()
+	for it in items:
+		_ctx_menu.add_item(it["label"], _ctx_actions.size())
+		_ctx_menu.set_item_disabled(_ctx_actions.size(), not it.get("enabled", true))
+		_ctx_actions.append(it["do"])
+	_ctx_menu.reset_size()
+	var vp := get_viewport_rect().size
+	var pos := get_viewport().get_mouse_position()
+	var x := clampi(int(pos.x), 0, maxi(0, int(vp.x) - _ctx_menu.size.x))
+	var y := clampi(int(pos.y), 0, maxi(0, int(vp.y) - _ctx_menu.size.y))
+	_ctx_menu.popup(Rect2i(x, y, 0, 0))
+
+
+func _on_ctx_menu(id: int) -> void:
+	if id >= 0 and id < _ctx_actions.size():
+		var f: Callable = _ctx_actions[id]
+		f.call()
+
+
+## Entrées du menu du clic droit pour cette case : [{label, do (Callable), enabled}].
+func context_items(tile: Vector2i) -> Array:
+	var s: GameState = Session.state
+	var d := s.dungeon
+	if not d.in_bounds(tile) or not d.is_explored(tile):
+		return []
+	var out: Array = []
+	var playing := not (s.game_over or s.victory or s.is_ai_turn())
+	var combat := s.mode == GameState.COMBAT
+	var actor := s.current_actor()
+	var hero_turn := playing and actor != null and actor.is_hero
+	var c := s.creature_at(tile)
+	if c != null and not c.is_hero and s.visible_tiles.has(tile) and hero_turn:
+		var attack_fn := func():
+			target_id = c.id
+			_attack()
+		out.append({"label": "Attaquer %s" % c.name, "do": attack_fn, "enabled": not actor.action_used or actor.attacks_left > 0})
+		for entry in _usable_spells(actor) + _item_entries(actor):
+			var sp: Dictionary = GameData.SPELLS[_entry_spell(actor, entry)]
+			if aim_side(sp) != "enemy" or not _can_cast_now(actor, entry):
+				continue
+			var in_range := int(sp["range"]) <= 0 or GameData.dist(actor.pos, c.pos) <= int(sp["range"])
+			out.append({"label": "%s sur %s%s" % [_entry_label(actor, entry), c.name, "" if in_range else " (hors de portée)"],
+				"do": _cast_id.bind(entry, actor, c.id), "enabled": in_range})
+		if target_id != c.id:
+			var target_fn := func():
+				target_id = c.id
+				_refresh()
+			out.append({"label": "Prendre pour cible", "do": target_fn})
+	elif c != null and c.is_hero and playing:
+		var casters: Array = [actor] if combat else s.conscious_heroes()
+		if hero_turn or not combat:
+			var giver: Creature = actor if combat else c
+			var near := not combat or GameData.dist(giver.pos, c.pos) <= 1
+			out.append({"label": "Potion de soins pour %s (%d)" % [c.name, s.potions],
+				"do": func(): Session.submit({"type": "potion", "target": c.id, "actor": giver.id}),
+				"enabled": s.potions > 0 and c.hp < c.max_hp and near and (not combat or not actor.action_used)})
+		for h in casters:
+			if h == null or not h.is_hero or (combat and not hero_turn):
+				continue
+			for entry in _usable_spells(h) + _item_entries(h):
+				var sp: Dictionary = GameData.SPELLS[_entry_spell(h, entry)]
+				if aim_side(sp) != "ally" or not _can_cast_now(h, entry):
+					continue
+				var useful: bool = c.hp < c.max_hp if sp["kind"] == "heal" else (sp["cures"] as Array).any(func(cid): return c.has_cond(cid))
+				var in_range := GameData.dist(h.pos, c.pos) <= int(sp["range"])
+				if not useful:
+					continue
+				out.append({"label": "%s%s sur %s" % ["" if combat else h.name + " : ", _entry_label(h, entry), c.name],
+					"do": _cast_id.bind(entry, h, c.id), "enabled": in_range})
+			if h.cls == "paladin" and h.uses_left("lay") > 0 and c.hp < c.max_hp:
+				out.append({"label": "%sImposition des mains sur %s" % ["" if combat else h.name + " : ", c.name],
+					"do": func(): Session.submit({"type": "lay_on_hands", "target": c.id, "actor": h.id}),
+					"enabled": not combat or GameData.dist(h.pos, c.pos) <= 1})
+		if ally_id != c.id:
+			var ally_fn := func():
+				ally_id = c.id
+				_refresh()
+			out.append({"label": "Choisir %s pour les soins" % c.name, "do": ally_fn})
+	elif c == null and playing and d.is_floor(tile):
+		var trap = s.trap_at(tile)
+		if trap != null and trap["found"] and not trap["spent"] and not trap.get("disarmed", false) and not combat:
+			out.append({"label": "Désamorcer le piège", "do": _walk_then.bind(_cell_next_to(tile), func(): Session.submit({"type": "disarm"}))})
+		elif d.get_tile(tile) == Dungeon.STAIRS and not combat:
+			if s.party_on_stairs():
+				out.append({"label": "Descendre à l'étage %d" % (s.floor_num + 1), "do": func(): Session.submit({"type": "descend"})})
+			else:
+				out.append({"label": "Aller à l'escalier et descendre", "do": _walk_then.bind(tile, func(): Session.submit({"type": "descend"}))})
+		elif hero_turn and tile != actor.pos:
+			out.append({"label": "Aller ici", "do": _on_tile_clicked.bind(tile, MOUSE_BUTTON_LEFT)})
+	out.append({"label": "Examiner", "do": _describe.bind(tile)})
+	return out
+
+
+## Nom court d'une entrée du menu des sorts (sort, parchemin ou baguette).
+func _entry_label(c: Creature, entry: String) -> String:
+	if entry == "baguette":
+		return GameData.ITEMS[c.equipment["baguette"]["id"]]["name"]
+	if GameData.ITEMS.has(entry):
+		return GameData.ITEMS[entry]["name"]
+	return GameData.SPELLS[entry]["name"]
+
+
+## Case libre voisine de p la plus proche du chef (pour désamorcer un piège sans marcher dessus).
+func _cell_next_to(p: Vector2i) -> Vector2i:
+	var s: GameState = Session.state
+	var lead := s.leader()
+	var best := Vector2i(-1, -1)
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var q := p + Vector2i(dx, dy)
+			if q == p or not s.dungeon.is_floor(q) or s.trap_at(q) != null:
+				continue
+			if lead != null and q == lead.pos:
+				return q
+			if best.x < 0 or (lead != null and GameData.dist(lead.pos, q) < GameData.dist(lead.pos, best)):
+				best = q
+	return best
+
+
+## Marche jusqu'à la case puis fait l'action (tout de suite si le groupe y est déjà).
+func _walk_then(tile: Vector2i, then: Callable) -> void:
+	var s: GameState = Session.state
+	var actor := s.current_actor()
+	if actor == null or tile.x < 0:
+		return
+	if actor.pos == tile:
+		then.call()
+		return
+	var path := s.find_path(actor.pos, tile, true, true)
+	if path.is_empty():
+		_note("Impossible d'y aller.")
+		return
+	walk_path = path
+	_attack_after_walk = -1
+	_after_walk = then
+	_walk_timer = WALK_DELAY

@@ -307,6 +307,97 @@ func _run() -> void:
 	root.size = old_size
 	await _frames(2)
 
+	# --- souris : trajet au survol, menu du clic droit, visée d'un sort, carte qu'on fait glisser
+	var ms: GameState = session.state
+	ms.creatures = ms.creatures.filter(func(c): return c.is_hero)
+	ms.mode = GameState.EXPLORE
+	ms.traps.clear()
+	var mlead := ms.leader()
+	var mage2: Creature = ms.heroes()[1]
+	var far := Vector2i(-1, -1)
+	for p in ms._cells_near(mlead.pos, 60):
+		var dd := GameData.dist(p, mlead.pos)
+		if dd >= 3 and dd <= 5 and ms.creature_at(p) == null and not ms.chests.any(func(ch): return ch["pos"] == p) \
+				and ms.event_at(p) == null and not ms.find_path(mlead.pos, p, true, true).is_empty():
+			far = p
+			break
+	check(far.x >= 0, "case libre à quelques pas du chef")
+	ms.dungeon.set_explored(far)
+	game0._on_tile_hovered(far)
+	var mv = game0.map_view
+	check(mv.preview_path.size() >= 3 and mv.preview_path[-1] == far and mv.preview_limit == -1 and mv.preview_risky.is_empty(),
+		"trajet affiché au survol (%d cases, sans limite hors combat)" % mv.preview_path.size())
+	check(mv.mouse_default_cursor_shape == Control.CURSOR_MOVE, "curseur de déplacement sur une case accessible")
+	var rcell := Vector2i(-1, -1)
+	for dd in GameState.DIRS:
+		var q: Vector2i = mlead.pos + dd
+		if ms.dungeon.get_tile(q) == Dungeon.FLOOR and ms.creature_at(q) == null and q != far:
+			rcell = q
+			break
+	var rat := ms._spawn("rat", rcell)
+	ms.update_visibility()
+	game0._on_tile_hovered(rcell)
+	check(mv.mouse_default_cursor_shape == Control.CURSOR_CROSS and mv.preview_path.is_empty(), "curseur d'attaque sur un ennemi au contact")
+	var labels: Array = game0.context_items(rcell).map(func(it): return it["label"])
+	check(labels.has("Attaquer %s" % rat.name) and labels.has("Examiner"), "clic droit sur un ennemi : attaquer, examiner (%s)" % [labels])
+	mlead.hp = 1
+	labels = game0.context_items(mlead.pos).map(func(it): return it["label"])
+	check(labels.any(func(l): return l.begins_with("Potion de soins pour %s" % mlead.name)) and labels.has("Choisir %s pour les soins" % mlead.name),
+		"clic droit sur un allié blessé : potion, choisir pour les soins (%s)" % [labels])
+	mlead.hp = mlead.max_hp
+	ms.traps.append({"pos": far, "kind": "fosse", "dc": 12, "found": true, "spent": false, "searched": false})
+	labels = game0.context_items(far).map(func(it): return it["label"])
+	check(labels.has("Désamorcer le piège"), "clic droit sur un piège repéré : désamorcer (%s)" % [labels])
+	ms.traps.clear()
+	labels = game0.context_items(far).map(func(it): return it["label"])
+	check(labels.has("Aller ici") and labels.has("Examiner"), "clic droit sur le sol : aller ici, examiner")
+	# Visée : zone autour du lanceur (Mains brûlantes), annulée au clic droit ; zone sur l'ennemi survolé
+	check(game0.aim_side(GameData.SPELLS["boule_de_feu"]) == "enemy" and game0.aim_side(GameData.SPELLS["soins"]) == "ally"
+		and game0.aim_side(GameData.SPELLS["mains_brulantes"]) == "self" and game0.aim_side(GameData.SPELLS["retour_a_la_vie"]) == "none", "camp visé selon le sort")
+	game0._start_aim("mains_brulantes", mage2)
+	game0._on_tile_hovered(far)
+	check(not game0._aim.is_empty() and mv.aim_cells.has(mage2.pos) and mv.mouse_default_cursor_shape == Control.CURSOR_CROSS, "Mains brûlantes : zone affichée autour du magicien")
+	game0._on_tile_clicked(far, MOUSE_BUTTON_RIGHT)
+	check(game0._aim.is_empty() and mv.aim_cells.is_empty(), "clic droit : visée annulée")
+	game0._aim = {"entry": "trait_de_feu", "caster": mage2.id}
+	game0._on_tile_hovered(rcell)
+	check(mv.aim_ids.has(rat.id) and mv.aim_cells.has(rcell) and not mv.aim_bad, "Trait de feu : l'ennemi survolé est visé")
+	game0._cancel_aim()
+	# Attaque d'opportunité : quitter le contact du rat éveillé
+	ms.mode = GameState.COMBAT
+	rat.awake = true
+	var away := Vector2i(-1, -1)
+	for dd in GameState.DIRS:
+		var q: Vector2i = mlead.pos + dd
+		if ms.dungeon.is_floor(q) and ms.creature_at(q) == null and GameData.dist(q, rat.pos) > 1:
+			away = q
+			break
+	if away.x >= 0:
+		check(game0.risky_cells(ms, mlead, [away]).has(mlead.pos), "trajet qui quitte le contact d'un ennemi : « ! » sur la case de départ")
+	check(game0.risky_cells(ms, mlead, []).is_empty(), "pas de trajet, pas d'attaque d'opportunité")
+	ms.mode = GameState.EXPLORE
+	ms.creatures.erase(rat)
+	ms.update_visibility()
+	# Carte qu'on fait glisser avec le bouton du milieu, recentrée quand la vue change de case
+	mv.pan = Vector2.ZERO
+	var mb := InputEventMouseButton.new()
+	mb.button_index = MOUSE_BUTTON_MIDDLE
+	mb.pressed = true
+	mv._gui_input(mb)
+	var mm := InputEventMouseMotion.new()
+	mm.relative = Vector2(-2.0 * mv.tile, 0)
+	mv._gui_input(mm)
+	mb.pressed = false
+	mv._gui_input(mb)
+	check(is_equal_approx(mv.pan.x, 2.0), "carte glissée de 2 cases (%.1f)" % mv.pan.x)
+	mv._compute_offset()
+	mv.focus += Vector2i(1, 0)
+	mv._compute_offset()
+	check(mv.pan == Vector2.ZERO, "vue recentrée quand elle suit une autre case")
+	game0._on_tile_hovered(Vector2i(-1, -1))
+	game0._refresh()
+	await _frames(2)
+
 	# --- salle spéciale : fenêtre de choix, Partir, Examiner, touche numérique
 	var est: GameState = session.state
 	est.creatures = est.creatures.filter(func(c): return c.is_hero)
