@@ -30,6 +30,16 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
 ## Principe
 
 1. **La guilde** (menu « Héros et équipement ») : vos héros sont permanents. Recrutez-en jusqu'à 12 : race (humain, elfe, nain, halfelin), classe (guerrier, roublard, magicien, clerc, barbare, paladin, rôdeur), caractéristiques au **4d6 en gardant les 3 meilleurs** ou au tableau standard. Chaque recrue arrive avec l'équipement de base de sa classe. La fiche de chaque héros montre sa figurine, ses statistiques et son équipement (arme, arme à distance, armure, bouclier, amulette, anneau, cape, baguette), que l'on change depuis le **coffre commun**. Le **marchand** vend armes, armures, potions et parchemins aux prix du SRD et rachète à moitié prix (parchemins compris : le coffre les liste après l'équipement, avec les classes qui savent les lire). Les maîtrises de classe sont respectées (un magicien ne porte ni armure ni bouclier, une arme à deux mains exclut le bouclier).
+   **Contrats** : la guilde propose 3 contrats de types différents, renouvelés après chaque expédition. On en choisit un au départ (ou aucun : expédition libre). La prime est versée si le groupe revient victorieux avec l'objectif rempli ; elle vaut le taux du contrat × la profondeur du dernier étage, +10 % par point de renommée (jusqu'à +100 %). Chaque contrat réussi donne 1 point de renommée ; à partir de 3, un contrat du tableau (★) promet aussi un objet unique, s'il en reste à trouver. L'avancement s'affiche en jeu sous l'en-tête.
+
+   | Contrat | Objectif | Taux |
+|---|---|---|
+   | Purge | Thème imposé ; vaincre le seigneur sans perdre aucun héros (un héros ramené à la vie compte comme vivant) | 60 po |
+   | Chasse | Crypte : abattre 15 morts-vivants (jusqu'au niveau de guilde 10) ; forteresse naine : 4 créatures artificielles (jusqu'au niveau 12) | 50 po |
+   | Sauvetage | Un prisonnier attend à l'étage 2 à 4 : le libérer avant de quitter l'étage | 50 po |
+   | Relique | Une relique est cachée dans la salle secrète d'un étage 2 à 4 : ouvrir son coffre avant de quitter l'étage | 60 po |
+   | Marche forcée | Vaincre le seigneur sans jamais se reposer | 80 po |
+
    **Bâtiments de la guilde** (onglet « Bâtiments ») : construits une fois pour toutes, ils donnent un usage à l'or accumulé.
 
    | Bâtiment | Construction | Effet |
@@ -38,7 +48,7 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
    | Temple | 750 po | Ramène à la vie un héros mort, pour 200 po par niveau du héros. L'équipement perdu dans le donjon ne revient pas. |
    | Bibliothèque | 500 po | Un héros étudie et gagne un niveau : 1 po pour 2 PX manquants, sans dépasser le niveau du meilleur héros vivant de la guilde moins 1. Une recrue rattrape ainsi les vétérans. |
 
-2. **Nouvelle expédition** : choisissez 1 à 4 héros vivants. Les potions et les parchemins de la guilde partent avec eux. Le donjon s'adapte au niveau du groupe : sa **profondeur** (1 à 20) vaut le plus grand de l'étage et du niveau de référence du groupe, et fixe les monstres rencontrés, le seigneur du donjon, l'or et la qualité du butin (+1, +2 dès la profondeur 4, +3 dès 11). On choisit la **difficulté** au départ :
+2. **Nouvelle expédition** : choisissez 1 à 4 héros vivants, la difficulté et, si vous le voulez, un **contrat** (voir plus bas). Les potions et les parchemins de la guilde partent avec eux. Le donjon s'adapte au niveau du groupe : sa **profondeur** (1 à 20) vaut le plus grand de l'étage et du niveau de référence du groupe, et fixe les monstres rencontrés, le seigneur du donjon, l'or et la qualité du butin (+1, +2 dès la profondeur 4, +3 dès 11). On choisit la **difficulté** au départ :
 
    | | Facile | Normal | Difficile |
    |---|---|---|---|
@@ -207,7 +217,8 @@ scripts/
   core/dice.gd          dés à graine reproductible ("2d6+3", critiques, 4d6)
   core/creature.gd      héros et monstres (données pures, sérialisables)
   core/dungeon.gd       génération des étages, ligne de vue, champ de vision
-  core/guild.gd         la guilde : héros permanents, coffre commun, or, potions, marchand, bâtiments
+  core/guild.gd         la guilde : héros permanents, coffre commun, or, potions, marchand, bâtiments, contrats
+  core/contracts.gd     contrats de la guilde : tableau, objectifs, primes
   core/game_state.gd    état autoritaire : apply_action(), combat, IA des monstres, sauvegarde
   core/auto_player.gd   joueur automatique (tests et démo)
   net/game_session.gd   autoload « Session » : seul point d'entrée de l'interface vers l'état

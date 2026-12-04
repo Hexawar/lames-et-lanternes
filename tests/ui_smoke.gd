@@ -516,9 +516,36 @@ func _run() -> void:
 	session.finish_expedition()
 	check(session.guild.gold == gold_after, "le butin n'est rapporté qu'une fois")
 
+	# --- contrat : choisi au départ, prime et renommée au retour
+	main.show_party()
+	await _frames(2)
+	var pc = main._screen
+	var board_before: Array = session.guild.board().duplicate(true)
+	check(pc._contract_btns.size() == Contracts.BOARD_SIZE + 1 and pc.contract_index == -1, "tableau des contrats proposé, expédition libre par défaut")
+	pc._contract_btns[1].pressed.emit()
+	check(pc.contract_index == 0 and "Prime :" in pc._contract_info.text, "contrat choisi : objectif et prime affichés")
+	pc._start()
+	await _frames(10)
+	st = session.state
+	check(st.contract["kind"] == board_before[0]["kind"] and int(st.contract["prime"]) > 0, "le contrat part avec le groupe (prime %d po)" % int(st.contract.get("prime", 0)))
+	check(main._screen.header.text.contains("Contrat"), "l'avancement du contrat est affiché en jeu")
+	var prime: int = int(st.contract["prime"])
+	var gold_c: int = session.guild.gold
+	st.boss_killed = true
+	st.contract["kills"] = 99
+	st.contract["rescued"] = true
+	st.contract["relic"] = true
+	st.victory = true
+	session.state_changed.emit()
+	await _frames(3)
+	check(session.guild.gold == gold_c + prime and session.guild.renown == 1, "contrat rempli : prime versée, renommée 1")
+	check(main._screen.overlay_summary.text.contains("Contrat rempli"), "bilan : contrat rempli")
+	check(session.guild.contracts.size() == Contracts.BOARD_SIZE, "tableau renouvelé après l'expédition")
+
 	# --- défaite : le groupe meurt, l'équipement est perdu
 	main.show_party()
 	await _frames(2)
+	main._screen.contract_index = 0
 	main._screen._start()
 	await _frames(10)
 	st = session.state
@@ -529,6 +556,7 @@ func _run() -> void:
 	check(fighter.dead and wizard.dead, "défaite : les héros sont morts dans la guilde")
 	check(fighter.equipment.is_empty(), "défaite : l'équipement est perdu")
 	check(session.guild.living().is_empty(), "plus aucun héros disponible")
+	check(main._screen.overlay_summary.text.contains("Contrat non rempli") and session.guild.renown == 1, "défaite : contrat non rempli, pas de renommée")
 
 	# rechargement de la guilde depuis le disque
 	var g2 := Guild.from_dict(str_to_var(FileAccess.get_file_as_string(session.guild_path)))

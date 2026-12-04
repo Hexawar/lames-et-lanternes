@@ -180,8 +180,8 @@ func show_game(autoplay: bool = false) -> void:
 	_switch(s)
 
 
-func _on_start(uids: Array, difficulty: String = "normal") -> void:
-	Session.start_expedition(uids, 0, difficulty)
+func _on_start(uids: Array, difficulty: String = "normal", contract_index: int = -1) -> void:
+	Session.start_expedition(uids, 0, difficulty, contract_index)
 	show_game()
 
 

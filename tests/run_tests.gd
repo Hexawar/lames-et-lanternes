@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_test_magic_items()
 	_test_unique_items()
 	_test_guild_buildings()
+	_test_contracts()
 	_test_dragon_breath()
 	_test_themes()
 	_test_traps_secrets()
@@ -645,6 +646,109 @@ func _test_guild_buildings() -> void:
 	var old := g.to_dict()
 	old.erase("buildings")
 	check(Guild.from_dict(old).buildings.is_empty(), "guilde d'avant les bâtiments : aucun bâtiment")
+
+
+func _test_contracts() -> void:
+	print("- Contrats de la guilde")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in 30:
+		var board := Contracts.generate(rng, 1 + i % 12, 0)
+		var kinds := {}
+		for c in board:
+			kinds[c["kind"]] = true
+			check(Contracts.goal(c) != "" and Contracts.title(c) != "" and not c["unique"], "contrat décrit, sans objet unique sans renommée")
+			if c["kind"] == "chasse":
+				check(c["theme"] == Contracts.HUNTS[c["family"]]["theme"], "chasse : thème imposé")
+			if c["kind"] in ["sauvetage", "relique"]:
+				check(int(c["floor"]) >= 2 and int(c["floor"]) < GameData.FLOORS, "étage du contrat entre 2 et %d" % (GameData.FLOORS - 1))
+		check(board.size() == Contracts.BOARD_SIZE and kinds.size() == Contracts.BOARD_SIZE, "tableau de 3 contrats différents")
+	for i in 20:
+		check(not Contracts.generate(rng, 15, 0).any(func(c): return c["kind"] == "chasse"), "pas de chasse au niveau 15")
+		check(Contracts.generate(rng, 5, 3).filter(func(c): return c["unique"]).size() == 1, "renommée 3 : un contrat promet un objet unique")
+	var march := {"kind": "marche", "theme": "", "unique": false}
+	check(Contracts.prime(march, 5, 0) == 400 and Contracts.prime(march, 5, 5) == 600 and Contracts.prime(march, 5, 25) == 800, "prime : 80 po × profondeur, +10 % par point de renommée (plafond +100 %)")
+	check(Contracts.final_depth(3) == GameData.FLOORS and Contracts.final_depth(9) == 9 and Contracts.final_depth(40) == GameData.MAX_DEPTH, "profondeur du dernier étage")
+	# Chasse : thème imposé, morts-vivants comptés
+	var s := GameState.new()
+	s.setup_new_game(_leveled_party(3), 41, 3, "normal", "", {"kind": "chasse", "family": "undead", "count": 2, "theme": "crypte", "unique": false, "prime": 100})
+	check(s.theme == "crypte" and int(s.contract["kills"]) == 0 and "Contrat" in "\n".join(s.log_lines), "chasse : crypte imposée, contrat annoncé")
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	var cell: Vector2i = _free_cells(s, s.heroes()[0].pos, 3)[0]
+	s._kill_monster(s._spawn("zombie", cell))
+	s._kill_monster(s._spawn("orc", cell))
+	check(int(s.contract["kills"]) == 1 and not s.contract_done() and "1 / 2 morts-vivants" in s.contract_progress(), "chasse : seul le mort-vivant compte (%s)" % s.contract_progress())
+	s._kill_monster(s._spawn("squelette", cell))
+	check(s.contract_done() and "Objectif du contrat rempli" in s.log_lines[-1], "chasse : objectif rempli")
+	var back := GameState.from_dict(str_to_var(var_to_str(s.to_dict())))
+	check(back.contract["kind"] == "chasse" and int(back.contract["kills"]) == 2 and back.contract_done(), "contrat sauvegardé avec la partie")
+	# Sauvetage : prisonnier garanti à l'étage du contrat
+	var resc := {"kind": "sauvetage", "theme": "", "floor": 2, "unique": false, "prime": 100}
+	for seed in [3, 8, 13]:
+		s = GameState.new()
+		s.setup_new_game(_leveled_party(2), seed, 3, "normal", "", resc)
+		s.floor_num = 2
+		s.build_floor()
+		var pris: Array = s.events.filter(func(e): return e["kind"] == "prisonnier")
+		check(pris.size() == 1, "sauvetage : prisonnier à l'étage 2 (graine %d)" % seed)
+		if pris.is_empty():
+			continue
+		s._free_prisoner(pris[0], s.heroes()[0], "briser")
+		check(s.contract["rescued"] and s.contract_done(), "sauvetage : prisonnier libéré, objectif rempli")
+	s = GameState.new()
+	s.setup_new_game(_leveled_party(2), 4, 3, "normal", "", resc)
+	s.floor_num = 2
+	s.build_floor()
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	s.mode = GameState.EXPLORE
+	s.leader().pos = s.dungeon.stairs
+	check(s._act_descend() and s.floor_num == 3 and s.contract["broken"] and not s.contract_done() and "rompu" in s.contract_progress(),
+		"sauvetage : quitter l'étage sans le prisonnier rompt le contrat")
+	# Relique : dans un coffre de l'étage du contrat
+	for seed in [5, 9, 21]:
+		s = GameState.new()
+		s.setup_new_game(_leveled_party(2), seed, 3, "normal", "", {"kind": "relique", "theme": "", "floor": 3, "unique": false, "prime": 100})
+		check(not s.chests.any(func(c): return c.get("relic", false)), "étage 1 : pas de relique")
+		s.floor_num = 3
+		s.build_floor()
+		var relics: Array = s.chests.filter(func(c): return c.get("relic", false))
+		check(relics.size() == 1, "relique : un coffre à l'étage 3 (graine %d)" % seed)
+		if relics.is_empty():
+			continue
+		s.creatures = s.creatures.filter(func(c): return c.is_hero)
+		var h: Creature = s.heroes()[0]
+		s.traps.clear()
+		h.pos = relics[0]["pos"]
+		s._after_hero_moved(h)
+		check(s.contract["relic"] and s.contract_done(), "relique trouvée en ouvrant le coffre")
+	# Marche forcée : se reposer rompt le contrat
+	s = GameState.new()
+	s.setup_new_game(_leveled_party(2), 6, 3, "normal", "", march.merged({"prime": 100}))
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	s.mode = GameState.EXPLORE
+	s.boss_killed = true
+	check(s.contract_done(), "marche forcée : seigneur vaincu sans repos")
+	s.boss_killed = false
+	s._act_rest()
+	s.boss_killed = true
+	check(s.contract["broken"] and not s.contract_done(), "marche forcée : le repos rompt le contrat")
+	# Purge : aucun héros mort à la fin
+	s = GameState.new()
+	s.setup_new_game(_leveled_party(2), 7, 3, "normal", "", {"kind": "purge", "theme": "caverne", "unique": false, "prime": 100})
+	s.boss_killed = true
+	check(s.theme == "caverne" and s.contract_done(), "purge : thème imposé, seigneur vaincu sans perte")
+	s.heroes()[1].dead = true
+	check(not s.contract_done() and "à ramener à la vie" in s.contract_progress(), "purge : un héros mort fait échouer le contrat")
+	# Expédition libre : pas de contrat
+	s = GameState.new()
+	s.setup_new_game(_leveled_party(2), 7)
+	check(s.contract.is_empty() and s.contract_progress() == "" and not s.contract_done(), "expédition libre : aucun contrat")
+	# Guilde : tableau, renommée, sauvegarde
+	var g := Guild.new()
+	check(g.board().size() == Contracts.BOARD_SIZE and g.renown == 0, "tableau créé pour une guilde neuve")
+	g.renown = 4
+	var gb := Guild.from_dict(str_to_var(var_to_str(g.to_dict())))
+	check(gb.renown == 4 and gb.contracts == g.contracts, "renommée et tableau sauvegardés")
 
 
 func _test_themes() -> void:

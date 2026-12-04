@@ -30,6 +30,10 @@ var scrolls: Dictionary = {}
 var next_uid: int = 1
 ## Bâtiments construits (clés de BUILDINGS).
 var buildings: Array = []
+## Tableau des contrats proposés (voir Contracts), renouvelé après chaque expédition.
+var contracts: Array = []
+## Contrats réussis : chaque point augmente les primes de 10 % (jusqu'à +100 %).
+var renown: int = 0
 
 
 func hero(uid: int) -> Creature:
@@ -270,12 +274,37 @@ func study(uid: int) -> String:
 	return ""
 
 
+# ---------------------------------------------------------------- contrats
+
+## Niveau de la guilde pour les contrats : celui du meilleur héros vivant (1 sans héros).
+func level() -> int:
+	var best := 1
+	for h in living():
+		best = maxi(best, h.level)
+	return best
+
+
+## Renouvelle le tableau des contrats.
+func new_contracts(rng: RandomNumberGenerator = null) -> void:
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	contracts = Contracts.generate(rng, level(), renown)
+
+
+## Tableau des contrats, créé s'il est vide (guilde neuve ou d'avant les contrats).
+func board() -> Array:
+	if contracts.is_empty():
+		new_contracts()
+	return contracts
+
+
 func to_dict() -> Dictionary:
 	var hs: Array = []
 	for h in heroes:
 		hs.append(h.to_dict())
 	return {"heroes": hs, "stash": stash.duplicate(true), "gold": gold, "potions": potions, "scrolls": scrolls.duplicate(), "next_uid": next_uid,
-		"buildings": buildings.duplicate()}
+		"buildings": buildings.duplicate(), "contracts": contracts.duplicate(true), "renown": renown}
 
 
 ## Parchemins en texte (« 2 × Parchemin de soins, 1 × ... »), "aucun" s'il n'y en a pas.
@@ -311,4 +340,6 @@ static func from_dict(d: Dictionary) -> Guild:
 	g.scrolls = (d.get("scrolls", {}) as Dictionary).duplicate()
 	g.next_uid = d.get("next_uid", 1)
 	g.buildings = (d.get("buildings", []) as Array).duplicate()
+	g.contracts = (d.get("contracts", []) as Array).duplicate(true)
+	g.renown = int(d.get("renown", 0))
 	return g

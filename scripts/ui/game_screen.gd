@@ -979,6 +979,9 @@ func _refresh() -> void:
 	header.text = "%s  ·  étage %d / %d  ·  prof. %d\n%s · %d po · Potions : %d · Parchemins : %d" % [GameData.THEMES[s.theme]["name"], s.floor_num, GameData.FLOORS,
 		s.depth, GameData.DIFFICULTIES[s.difficulty]["name"], s.gold, s.potions, s.scrolls.values().reduce(func(acc, n): return acc + int(n), 0)]
 	header.tooltip_text = _wrap("%s.\n\nProfondeur : niveau de danger de l'étage (monstres, or, objets).\n\n%s" % [GameData.THEMES[s.theme]["intro"].trim_suffix("."), GameData.DIFFICULTIES[s.difficulty]["desc"]])
+	if not s.contract.is_empty():
+		header.text += "\n" + s.contract_progress()
+		header.tooltip_text += "\n\n" + _wrap(Contracts.describe(s.contract, int(s.contract.get("prime", 0))))
 	_refresh_party(s)
 	_refresh_turn(s)
 	_refresh_target(s)
