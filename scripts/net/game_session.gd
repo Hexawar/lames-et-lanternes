@@ -29,11 +29,11 @@ var _seen_log: int = 0
 ## Dernière difficulté choisie (proposée par défaut à l'expédition suivante).
 var last_difficulty: String = "normal"
 
-func new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, difficulty: String = "normal") -> void:
+func new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, difficulty: String = "normal", contract: Dictionary = {}) -> void:
 	for h in heroes:
 		h.owner_peer = local_peer
 	state = GameState.new()
-	state.setup_new_game(heroes, seed_value, start_potions, difficulty)
+	state.setup_new_game(heroes, seed_value, start_potions, difficulty, "", contract)
 	if guild != null:
 		state.owned_uniques = guild.unique_ids()
 	_seen_log = state.log_total
@@ -63,8 +63,9 @@ func save_guild() -> bool:
 
 
 ## Part en expédition avec les héros choisis (copies : la guilde n'est mise à jour qu'au retour).
-## Toutes les potions de la guilde partent avec le groupe.
-func start_expedition(uids: Array, seed_value: int = 0, difficulty: String = "normal") -> void:
+## Toutes les potions de la guilde partent avec le groupe. contract_index : contrat du tableau de
+## la guilde accepté pour cette expédition (-1 : expédition libre) ; sa prime est fixée au départ.
+func start_expedition(uids: Array, seed_value: int = 0, difficulty: String = "normal", contract_index: int = -1) -> void:
 	var party: Array = []
 	for uid in uids:
 		var h := guild.hero(uid)
@@ -79,9 +80,20 @@ func start_expedition(uids: Array, seed_value: int = 0, difficulty: String = "no
 	guild.potions = 0
 	var scrolls := guild.scrolls
 	guild.scrolls = {}
+	var contract: Dictionary = {}
+	if contract_index >= 0 and contract_index < guild.board().size():
+		contract = (guild.contracts[contract_index] as Dictionary).duplicate(true)
+		contract["prime"] = contract_prime(contract, party, difficulty)
 	save_guild()
-	new_game(party, seed_value, pots, difficulty)
+	new_game(party, seed_value, pots, difficulty, contract)
 	state.scrolls = scrolls
+
+
+## Prime d'un contrat pour ce groupe (créatures) et cette difficulté.
+func contract_prime(contract: Dictionary, party: Array, difficulty: String) -> int:
+	var st := GameState.new()
+	st.difficulty = difficulty
+	return Contracts.prime(contract, Contracts.final_depth(st.party_level(party)), guild.renown)
 
 
 ## Reporte le résultat de l'expédition dans la guilde (une seule fois).
@@ -117,6 +129,21 @@ func finish_expedition() -> String:
 		lines.append("Rapporté au coffre : %d po, %d objet(s), %d potion(s)." % [state.gold, state.loot.size(), state.potions])
 	else:
 		lines.append("L'or, le butin et l'équipement du groupe sont perdus dans le donjon.")
+	if not state.contract.is_empty():
+		if state.victory and state.contract_done():
+			var prime := int(state.contract.get("prime", 0))
+			guild.gold += prime
+			guild.renown += 1
+			var reward := "Contrat rempli : prime de %d po, renommée de la guilde %d." % [prime, guild.renown]
+			if state.contract.get("unique", false):
+				var it := state._random_unique(1.0)
+				if not it.is_empty():
+					guild.stash.append(it)
+					reward += " Objet unique en récompense : %s." % GameData.item_name(it)
+			lines.append(reward)
+		else:
+			lines.append("Contrat non rempli : pas de prime.")
+	guild.new_contracts()
 	save_guild()
 	delete_save("auto")
 	return "\n".join(lines)

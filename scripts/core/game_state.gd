@@ -78,6 +78,8 @@ var settled: bool = false
 var difficulty: String = "normal"
 ## Thème du donjon (GameData.THEMES), tiré au sort au début de l'expédition.
 var theme: String = "donjon"
+## Contrat de la guilde accepté pour cette expédition ({} : expédition libre). Voir Contracts.
+var contract: Dictionary = {}
 ## Bruitages déclenchés depuis le dernier passage de la session (non sauvegardé ; la session les joue puis vide la liste).
 var sounds: Array = []
 ## Effets visuels depuis le dernier passage de la session (non sauvegardés) :
@@ -87,9 +89,15 @@ var fx: Array = []
 
 # ---------------------------------------------------------------- mise en place
 
-func setup_new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, diff: String = "normal", theme_id: String = "") -> void:
+func setup_new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, diff: String = "normal", theme_id: String = "", contract_data: Dictionary = {}) -> void:
 	dice = Dice.new(seed_value)
 	difficulty = diff if GameData.DIFFICULTIES.has(diff) else "normal"
+	contract = contract_data.duplicate(true)
+	if not contract.is_empty():
+		for k in ["kills", "rescued", "relic", "broken"]:
+			contract[k] = 0 if k == "kills" else false
+		if theme_id == "" and str(contract.get("theme", "")) != "":
+			theme_id = contract["theme"]
 	theme = theme_id if GameData.THEMES.has(theme_id) else GameData.THEME_ORDER[dice.rng.randi_range(0, GameData.THEME_ORDER.size() - 1)]
 	creatures.clear()
 	hero_ids.clear()
@@ -108,7 +116,68 @@ func setup_new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, 
 	victory = false
 	boss_killed = false
 	say("[b]%s[/b] Trouvez l'escalier (>) de chaque étage et terrassez le seigneur du donjon au niveau %d." % [GameData.THEMES[theme]["intro"], GameData.FLOORS])
+	if not contract.is_empty():
+		say("[color=%s][b]Contrat (%s)[/b] : %s Prime : %d po.[/color]" % [C_GOLD, Contracts.title(contract), Contracts.goal(contract), int(contract.get("prime", 0))])
 	build_floor()
+
+
+# ---------------------------------------------------------------- contrat
+
+## Le contrat de ce type porte-t-il sur l'étage où se trouve le groupe ?
+func contract_here(kind: String) -> bool:
+	return contract.get("kind", "") == kind and int(contract.get("floor", 0)) == floor_num
+
+
+## Objectif du contrat rempli (le groupe doit encore revenir victorieux pour la prime).
+func contract_done() -> bool:
+	if contract.is_empty() or contract.get("broken", false):
+		return false
+	match contract["kind"]:
+		"purge":
+			return boss_killed and not heroes().any(func(h): return h.dead)
+		"chasse":
+			return int(contract["kills"]) >= int(contract["count"])
+		"sauvetage":
+			return contract["rescued"]
+		"relique":
+			return contract["relic"]
+		"marche":
+			return boss_killed
+	return false
+
+
+## Avancement du contrat, en une ligne (en-tête de l'écran de jeu).
+func contract_progress() -> String:
+	if contract.is_empty():
+		return ""
+	var t := "Contrat %s : " % Contracts.KINDS[contract["kind"]]["name"].to_lower()
+	if contract.get("broken", false):
+		return t + "rompu"
+	match contract["kind"]:
+		"purge":
+			var dead: Array = heroes().filter(func(h): return h.dead).map(func(h): return h.name)
+			return t + ("aucun héros mort" if dead.is_empty() else "%s mort, à ramener à la vie" % ", ".join(dead))
+		"chasse":
+			return t + "%d / %d %s" % [mini(int(contract["kills"]), int(contract["count"])), int(contract["count"]), Contracts.HUNTS[contract["family"]]["label"]]
+		"sauvetage":
+			return t + ("prisonnier libéré" if contract["rescued"] else "prisonnier à libérer à l'étage %d" % int(contract["floor"]))
+		"relique":
+			return t + ("relique trouvée" if contract["relic"] else "relique cachée à l'étage %d" % int(contract["floor"]))
+		"marche":
+			return t + "aucun repos"
+	return t
+
+
+func _break_contract(reason: String) -> void:
+	if contract.is_empty() or contract.get("broken", false) or contract_done():
+		return
+	contract["broken"] = true
+	say("[color=%s][b]Contrat rompu[/b] : %s Pas de prime pour cette expédition.[/color]" % [C_BAD, reason])
+
+
+func _contract_fulfilled(text: String) -> void:
+	sfx("niveau")
+	say("[color=%s][b]Objectif du contrat rempli[/b] : %s Il reste à revenir victorieux pour toucher la prime.[/color]" % [C_GOLD, text])
 
 
 func build_floor() -> void:
@@ -547,6 +616,8 @@ func _place_hidden() -> void:
 		sd["dc"] = _hidden_dc()
 	for r in dungeon.secret_rooms:
 		chests.append({"pos": dungeon._center(r), "opened": false, "secret": true})
+	if contract_here("relique"):
+		_place_relic()
 	var kinds: Array = GameData.TRAPS.keys().filter(func(k): return depth >= int(GameData.TRAPS[k]["min_depth"]))
 	var dist := dungeon.bfs_distances(dungeon.start)
 	var occ := _occupied()
@@ -578,6 +649,28 @@ func _place_hidden() -> void:
 			continue
 		traps.append({"pos": p, "kind": kinds[dice.rng.randi_range(0, kinds.size() - 1)], "dc": _hidden_dc(),
 			"found": false, "spent": false, "searched": false})
+
+
+## Relique du contrat : dans le coffre de la salle secrète, sinon dans un coffre de la salle la
+## plus éloignée du départ (hors salle du seigneur).
+func _place_relic() -> void:
+	for ch in chests:
+		if ch.get("secret", false):
+			ch["relic"] = true
+			return
+	var dist := dungeon.bfs_distances(dungeon.start)
+	var occ := _occupied()
+	var best := Vector2i(-1, -1)
+	for ri in range(1, dungeon.rooms.size()):
+		if ri == dungeon.boss_room:
+			continue
+		for p in dungeon.room_cells(dungeon.rooms[ri]):
+			if dungeon.get_tile(p) != Dungeon.FLOOR or occ.has(p) or not dist.has(p) or chests.any(func(c): return c["pos"] == p):
+				continue
+			if best.x < 0 or int(dist[p]) > int(dist[best]):
+				best = p
+	if best.x >= 0:
+		chests.append({"pos": best, "opened": false, "relic": true})
 
 
 ## DD pour repérer un piège ou une porte secrète (et désamorcer le piège) : 12 à 15, +2 par palier.
@@ -838,6 +931,9 @@ func _place_events() -> void:
 	events.clear()
 	var kinds: Array = GameData.EVENT_ORDER.duplicate()
 	_shuffle(kinds)
+	if contract_here("sauvetage"):
+		kinds.erase("prisonnier")
+		kinds.push_front("prisonnier")
 	var n := 1 + (1 if dice.rng.randf() < 0.5 else 0)
 	var occ := _occupied()
 	var taken := {}
@@ -1005,6 +1101,8 @@ func _act_event(choice: String) -> bool:
 				if ev["failed"].size() >= 2:
 					ev["done"] = true
 					say("Impossible de libérer le prisonnier : vous devez l'abandonner à son sort.")
+					if contract_here("sauvetage"):
+						_break_contract("le prisonnier du contrat est abandonné.")
 		"dechiffrer":
 			ev["done"] = true
 			var r := _event_roll(ev, choice)
@@ -1090,6 +1188,9 @@ func _drink_fountain() -> void:
 ## Prisonnier libéré : il révèle pièges et portes secrètes de l'étage et donne sa bourse.
 func _free_prisoner(ev: Dictionary, h: Creature, how: String) -> void:
 	ev["done"] = true
+	if contract_here("sauvetage") and not contract["rescued"]:
+		contract["rescued"] = true
+		_contract_fulfilled("le prisonnier est libre.")
 	var n_traps := 0
 	for t in traps:
 		if not t["found"] and not t["spent"]:
@@ -1385,6 +1486,10 @@ func _kill_monster(m: Creature) -> void:
 	say("[color=%s]%s est vaincu ! (+%d PX pour le groupe)[/color]" % [C_GOOD, m.name, gained])
 	if m.boss:
 		boss_killed = true
+	if contract.get("kind", "") == "chasse" and m.is_family(str(contract["family"])):
+		contract["kills"] = int(contract["kills"]) + 1
+		if int(contract["kills"]) == int(contract["count"]):
+			_contract_fulfilled("%d %s abattus." % [int(contract["count"]), Contracts.HUNTS[contract["family"]]["label"]])
 	# Ceux qu'il effrayait n'ont plus de raison d'avoir peur.
 	for c in creatures:
 		if c.has_cond("effraye") and int(c.conditions["effraye"].get("src", -1)) == m.id:
@@ -2384,6 +2489,9 @@ func _after_hero_moved(c: Creature) -> void:
 		if ch["pos"] == c.pos and not ch["opened"]:
 			ch["opened"] = true
 			_loot(c, ch.get("secret", false))
+			if ch.get("relic", false) and not contract.is_empty() and not contract["relic"]:
+				contract["relic"] = true
+				_contract_fulfilled("%s trouve la relique au fond du coffre." % c.name)
 	if mode == EXPLORE and dungeon.get_tile(c.pos) == Dungeon.STAIRS:
 		say("Un escalier s'enfonce vers l'étage suivant. [b][Entrée][/b] pour descendre.")
 	update_visibility()
@@ -3011,6 +3119,8 @@ func _act_rest() -> bool:
 		say("Vous vous êtes déjà reposés à cet étage.")
 		return false
 	rested_this_floor = true
+	if contract.get("kind", "") == "marche":
+		_break_contract("le groupe a dressé le camp.")
 	if dice.rng.randf() < 0.3 and _ambush():
 		return true
 	for h in living_heroes():
@@ -3059,6 +3169,10 @@ func _act_descend() -> bool:
 	if not party_on_stairs():
 		say("Il faut se tenir sur l'escalier (>) pour descendre.")
 		return false
+	if contract_here("sauvetage") and not contract["rescued"]:
+		_break_contract("le groupe a quitté l'étage %d sans libérer le prisonnier." % floor_num)
+	if contract_here("relique") and not contract["relic"]:
+		_break_contract("le groupe a quitté l'étage %d sans la relique." % floor_num)
 	floor_num += 1
 	_floor_milestone()
 	build_floor()
@@ -3266,7 +3380,7 @@ func to_dict() -> Dictionary:
 		"rested_this_floor": rested_this_floor, "game_over": game_over,
 		"victory": victory, "boss_killed": boss_killed,
 		"loot": loot.duplicate(true), "depth": depth, "settled": settled, "difficulty": difficulty,
-		"theme": theme, "owned_uniques": owned_uniques.duplicate(),
+		"theme": theme, "owned_uniques": owned_uniques.duplicate(), "contract": contract.duplicate(true),
 	}
 
 
@@ -3302,6 +3416,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.boss_killed = d["boss_killed"]
 	s.loot = (d.get("loot", []) as Array).duplicate(true)
 	s.owned_uniques = (d.get("owned_uniques", []) as Array).duplicate()
+	s.contract = (d.get("contract", {}) as Dictionary).duplicate(true)
 	s.depth = d.get("depth", s.floor_num)
 	s.settled = d.get("settled", false)
 	s.difficulty = d.get("difficulty", "normal")

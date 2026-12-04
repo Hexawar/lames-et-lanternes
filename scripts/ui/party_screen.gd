@@ -1,7 +1,7 @@
 extends Control
-## Choix du groupe (1 à 4 héros vivants de la guilde) avant une expédition.
+## Choix du groupe (1 à 4 héros vivants de la guilde), de la difficulté et du contrat avant une expédition.
 
-signal start_requested(uids: Array, difficulty: String)
+signal start_requested(uids: Array, difficulty: String, contract_index: int)
 signal recruit_requested
 signal back_requested
 
@@ -14,6 +14,10 @@ var info: Label
 var difficulty: String = "normal"
 var _diff_btns: Dictionary = {}   # clé -> Button
 var _depth_label: Label
+## Contrat choisi : -1 pour une expédition libre, sinon indice dans le tableau de la guilde.
+var contract_index := -1
+var _contract_btns: Array = []   # bouton n° 0 : expédition libre, puis un par contrat
+var _contract_info: RichTextLabel
 
 
 func _ready() -> void:
@@ -35,7 +39,7 @@ func _ready() -> void:
 	v.add_child(info)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 430)
+	scroll.custom_minimum_size = Vector2(0, 300)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(scroll)
 	var list := VBoxContainer.new()
@@ -119,6 +123,57 @@ func _ready() -> void:
 	_depth_label.add_theme_color_override("font_color", Color("#ffd75e"))
 	drow.add_child(_depth_label)
 
+	# contrat
+	var ctitle := HBoxContainer.new()
+	v.add_child(ctitle)
+	var cl := Label.new()
+	cl.text = "Contrat :"
+	ctitle.add_child(cl)
+	var renown := Label.new()
+	renown.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	renown.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	renown.add_theme_color_override("font_color", Color("#ffd75e"))
+	renown.text = "Renommée de la guilde : %d" % Session.guild.renown
+	renown.mouse_filter = Control.MOUSE_FILTER_PASS
+	renown.tooltip_text = "Chaque contrat réussi rapporte 1 point de renommée : +10 %% de prime par point (jusqu'à +100 %%) ; à partir de %d, un contrat du tableau promet aussi un objet unique." % Contracts.UNIQUE_RENOWN
+	ctitle.add_child(renown)
+	var cgrid := GridContainer.new()
+	cgrid.columns = 2
+	cgrid.add_theme_constant_override("h_separation", 8)
+	cgrid.add_theme_constant_override("v_separation", 6)
+	v.add_child(cgrid)
+	var cgroup := ButtonGroup.new()
+	var board: Array = Session.guild.board()
+	for i in range(-1, board.size()):
+		var cb := Button.new()
+		cb.toggle_mode = true
+		cb.button_group = cgroup
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cb.custom_minimum_size = Vector2(0, 36)
+		cb.text = "Expédition libre" if i < 0 else Contracts.title(board[i]) + ("  ★" if board[i].get("unique", false) else "")
+		cb.button_pressed = i == contract_index
+		if i >= 0 and board[i].get("unique", false):
+			cb.tooltip_text = "★ : un objet unique en plus de la prime, s'il en reste à trouver."
+		var csel := UiAssets.panel_box(Color(0.24, 0.21, 0.12))
+		csel.set_content_margin_all(6)
+		csel.border_color = Color("#ffd75e")
+		csel.set_border_width_all(2)
+		cb.add_theme_stylebox_override("pressed", csel)
+		cb.add_theme_stylebox_override("hover_pressed", csel)
+		cb.add_theme_color_override("font_pressed_color", Color("#ffd75e"))
+		cb.add_theme_color_override("font_hover_pressed_color", Color("#ffd75e"))
+		cb.pressed.connect(func():
+			contract_index = i
+			_update())
+		cgrid.add_child(cb)
+		_contract_btns.append(cb)
+	_contract_info = RichTextLabel.new()
+	_contract_info.bbcode_enabled = true
+	_contract_info.fit_content = true
+	_contract_info.scroll_active = false
+	_contract_info.custom_minimum_size = Vector2(0, 66)
+	v.add_child(_contract_info)
+
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 10)
 	v.add_child(buttons)
@@ -158,14 +213,28 @@ func _update() -> void:
 	start_btn.text = "Partir à l'aventure ! (%d héros)" % sel.size()
 	_depth_label.text = "Profondeur au 1er étage : %d" % start_depth(sel) if not sel.is_empty() else ""
 	_depth_label.tooltip_text = "Profondeur du donjon au premier étage avec ce groupe et cette difficulté : elle fixe les monstres rencontrés, l'or et le niveau des objets trouvés."
+	_update_contract(sel)
 	info.text = "Choisissez de 1 à 4 héros. Le donjon s'adapte à leur niveau selon la difficulté. Les %d potion(s) de la guilde partent avec le groupe. Butin et or ne sont rapportés qu'en cas de victoire ; un groupe vaincu est perdu." % Session.guild.potions
+
+
+## Description du contrat choisi, avec la prime pour ce groupe et cette difficulté.
+func _update_contract(sel: Array) -> void:
+	if contract_index < 0:
+		_contract_info.text = "[color=#9a9aa8]Aucun contrat : le groupe explore librement, sans prime. Les contrats du tableau sont renouvelés après chaque expédition.[/color]"
+		return
+	var c: Dictionary = Session.guild.contracts[contract_index]
+	var party: Array = []
+	for uid in sel:
+		party.append(Session.guild.hero(uid))
+	var pr: int = Session.contract_prime(c, party, difficulty) if not party.is_empty() else 0
+	_contract_info.text = Contracts.describe(c, pr).replace("\n", "\n[color=#ffd75e]") + "[/color]"
 
 
 func _start() -> void:
 	var sel := selected()
 	if not sel.is_empty():
 		Session.last_difficulty = difficulty
-		start_requested.emit(sel, difficulty)
+		start_requested.emit(sel, difficulty, contract_index)
 
 
 ## Profondeur du premier étage pour ce groupe (même règle que GameState.build_floor).
