@@ -259,6 +259,18 @@ func is_undead() -> bool:
 	return traits.has("undead")
 
 
+## Famille de créature visée par une arme unique : undead, construct ou dragon.
+func is_family(fam: String) -> bool:
+	match fam:
+		"undead":
+			return is_undead()
+		"construct":
+			return traits.has("construct")
+		"dragon":
+			return mtype.contains("dragon")
+	return false
+
+
 ## Recharge les capacités « par repos » (repos long, départ en expédition).
 func restore_features() -> void:
 	second_wind_ready = true
@@ -350,8 +362,9 @@ func attacks() -> Array:
 			# Style Archerie du rôdeur : +2 au toucher à distance.
 			var style := 2 if cls == "rodeur" and level >= 2 and rng_sq > 1 else 0
 			out.append({
-				"name": GameData.item_name(it), "to_hit": prof() + m + bonus + style, "dice": w["dice"],
+				"name": GameData.item_name(it), "to_hit": prof() + m + bonus + style + int(w.get("to_hit", 0)), "dice": w["dice"],
 				"dmg_mod": m + bonus, "range": rng_sq, "finesse": ab == "finesse" or rng_sq > 1,
+				"item": it["id"], "close_shot": w.get("close_shot", false),
 			})
 		if equipment.get("arme") == null:
 			# mains nues : 1 + FOR

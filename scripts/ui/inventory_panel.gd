@@ -158,6 +158,8 @@ func refresh() -> void:
 		bag_list.set_item_tooltip(idx, GameData.item_tooltip(it))
 		if h != null and h.cannot_equip_reason(it) != "":
 			bag_list.set_item_custom_fg_color(idx, Color(0.55, 0.55, 0.6))
+		elif GameData.is_unique(it):
+			bag_list.set_item_custom_fg_color(idx, Color(GameData.UNIQUE_COLOR))
 	_scroll_ids.clear()
 	for sid in GameData.scroll_ids():
 		var n := int(s.scrolls.get(sid, 0))
@@ -206,6 +208,8 @@ func _refresh_hero() -> void:
 		lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if it != null:
 			lab.text = "[color=#9a9aa8]%s[/color]  [b]%s[/b] — %s" % [GameData.SLOT_NAMES[slot], GameData.item_name(it), GameData.item_stats(it)]
+			if GameData.is_unique(it):
+				lab.text = lab.text.replace("[b]%s[/b]" % GameData.item_name(it), "[b][color=%s]%s[/color][/b]" % [GameData.UNIQUE_COLOR, GameData.item_name(it)])
 			lab.tooltip_text = GameData.item_tooltip(it)
 			icon.tooltip_text = lab.tooltip_text
 		else:
