@@ -23,6 +23,8 @@ var confirm: ConfirmationDialog
 var selected_uid := -1
 var _hero_uids: Array = []
 var _shop_ids: Array = []
+## Parchemins listés dans le coffre, après l'équipement (index de la liste - taille du coffre).
+var _stash_scrolls: Array = []
 
 
 func _ready() -> void:
@@ -313,7 +315,17 @@ func _refresh_stash() -> void:
 		var idx := stash_list.add_item("%s — %s" % [GameData.item_name(it), GameData.item_stats(it)], UiAssets.item_icon(it["id"]))
 		if not usable:
 			stash_list.set_item_custom_fg_color(idx, Color(0.55, 0.55, 0.6))
-	if Session.guild.stash.is_empty():
+	_stash_scrolls.clear()
+	for sid in GameData.scroll_ids():
+		var n := int(Session.guild.scrolls.get(sid, 0))
+		if n <= 0:
+			continue
+		_stash_scrolls.append(sid)
+		var sidx := stash_list.add_item("%s × %d" % [GameData.ITEMS[sid]["name"], n], UiAssets.item_icon(sid))
+		stash_list.set_item_tooltip(sidx, "Lisible par : %s." % ", ".join(GameData.scroll_classes(sid)))
+		if h == null or not GameData.can_use(h.cls, sid):
+			stash_list.set_item_custom_fg_color(sidx, Color(0.55, 0.55, 0.6))
+	if Session.guild.stash.is_empty() and _stash_scrolls.is_empty():
 		stash_info.text = "[color=#9a9aa8]Le coffre est vide. Le butin de vos expéditions victorieuses arrive ici.[/color]"
 
 
@@ -342,14 +354,23 @@ func _refresh_buttons() -> void:
 	equip_btn.disabled = not has_sel or h == null or h.dead
 	sell_btn.disabled = not has_sel
 	sell_btn.text = "Vendre"
-	if has_sel:
+	if has_sel and sel[0] >= Session.guild.stash.size():
+		# Parchemin : il ne s'équipe pas, il part avec le groupe.
+		var sid: String = _stash_scrolls[sel[0] - Session.guild.stash.size()]
+		equip_btn.disabled = true
+		sell_btn.text = "Vendre 1 (%d po)" % (GameData.item_value({"id": sid, "bonus": 0}) / 2)
+		var who := "Lisible par : %s." % ", ".join(GameData.scroll_classes(sid))
+		var readers: Array = Session.guild.living().filter(func(x): return GameData.can_use(x.cls, sid)).map(func(x): return x.name)
+		var dispo := ("Dans la guilde : %s." % ", ".join(readers)) if not readers.is_empty() else "[color=#ff8080]Aucun héros de la guilde ne sait le lire.[/color]"
+		stash_info.text = "%s %s\nLes parchemins ne s'équipent pas : ils partent tous avec le groupe et se lisent pendant l'expédition." % [who, dispo]
+	elif has_sel:
 		var it: Dictionary = Session.guild.stash[sel[0]]
 		sell_btn.text = "Vendre (%d po)" % (GameData.item_value(it) / 2)
 		if h != null:
 			var ok := GameData.can_use(h.cls, it["id"])
 			stash_info.text = ("[color=#8ef08e]%s peut l'utiliser.[/color]" % h.name) if ok else ("[color=#ff8080]Un %s ne sait pas utiliser cet objet.[/color]" % GameData.CLASSES[h.cls]["name"].to_lower())
 			equip_btn.disabled = equip_btn.disabled or not ok
-	elif not Session.guild.stash.is_empty():
+	elif not Session.guild.stash.is_empty() or not _stash_scrolls.is_empty():
 		stash_info.text = "[color=#9a9aa8]Sélectionnez un objet. En gris : inutilisable par le héros choisi.[/color]"
 	var ssel := shop_list.get_selected_items()
 	buy_btn.disabled = ssel.is_empty()
@@ -394,7 +415,7 @@ func _on_unequip(slot: String) -> void:
 func _on_equip() -> void:
 	var sel := stash_list.get_selected_items()
 	var h := _hero()
-	if sel.is_empty() or h == null:
+	if sel.is_empty() or h == null or sel[0] >= Session.guild.stash.size():
 		return
 	var item_label := GameData.item_name(Session.guild.stash[sel[0]])
 	var err := Session.guild.equip(h.uid, sel[0])
@@ -410,6 +431,14 @@ func _on_equip() -> void:
 func _on_sell() -> void:
 	var sel := stash_list.get_selected_items()
 	if sel.is_empty():
+		return
+	if sel[0] >= Session.guild.stash.size():
+		var sid: String = _stash_scrolls[sel[0] - Session.guild.stash.size()]
+		var gain := Session.guild.sell_scroll(sid)
+		_save()
+		Sons.play("pieces")
+		_say("Vendu : %s pour %d po." % [GameData.ITEMS[sid]["name"], gain])
+		refresh()
 		return
 	var item_label := GameData.item_name(Session.guild.stash[sel[0]])
 	var value := Session.guild.sell(sel[0])

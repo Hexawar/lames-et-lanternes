@@ -158,6 +158,23 @@ func _run() -> void:
 	gs.shop_list.select(0)
 	gs._on_buy()
 	check(session.guild.potions == Guild.START_POTIONS + 1, "achat d'une potion")
+	# parchemins : listés dans le coffre après l'équipement, ne s'équipent pas, se revendent
+	gs.shop_list.select(gs._shop_ids.find("parchemin_soins"))
+	gs._on_buy()
+	gs.shop_list.select(gs._shop_ids.find("parchemin_soins"))
+	gs._on_buy()
+	var sc_idx: int = session.guild.stash.size()
+	check(gs.stash_list.item_count == sc_idx + 1 and gs.stash_list.get_item_text(sc_idx).begins_with("Parchemin de soins × 2"),
+		"les parchemins de la guilde sont listés dans le coffre (%d lignes)" % gs.stash_list.item_count)
+	gs.stash_list.select(sc_idx)
+	gs._refresh_buttons()
+	check(gs.equip_btn.disabled and "Lisible par" in gs.stash_info.text, "un parchemin ne s'équipe pas, le coffre dit qui sait le lire")
+	var gold_sc: int = session.guild.gold
+	gs._on_sell()
+	check(int(session.guild.scrolls.get("parchemin_soins", 0)) == 1 and session.guild.gold == gold_sc + 30, "vente d'un parchemin (moitié prix)")
+	gs.stash_list.select(sc_idx)
+	gs._on_sell()
+	check(not session.guild.scrolls.has("parchemin_soins") and gs.stash_list.item_count == sc_idx, "plus de ligne quand le dernier parchemin est vendu")
 	gs.back_requested.emit()
 	await _frames(2)
 
