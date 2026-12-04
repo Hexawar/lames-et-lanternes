@@ -235,6 +235,10 @@ func _run() -> void:
 	game0._open_spell_menu(mage, mage.spells())
 	await _frames(2)
 	check(game0._spell_menu.item_count == mage.spells().size() and game0._spell_menu.visible, "menu des sorts ouvert (%d sorts)" % game0._spell_menu.item_count)
+	var menu_txt := ""
+	for i in game0._spell_menu.item_count:
+		menu_txt += game0._spell_menu.get_item_text(i) + "\n"
+	check(menu_txt.contains("coût ") and not menu_txt.contains("emplacement"), "menu des sorts : coût des sorts, sans « emplacement »")
 	game0._spell_menu.hide()
 	check(game0.actions_scroll.custom_minimum_size.y <= game0.ACTIONS_MAX_H, "zone des actions limitée en hauteur")
 	check(game0.log_box.size.y >= game0.LOG_MIN_H - 1, "journal visible (%d px)" % game0.log_box.size.y)

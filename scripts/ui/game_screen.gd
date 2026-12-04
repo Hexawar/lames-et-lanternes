@@ -1089,6 +1089,8 @@ func _refresh_turn(s: GameState) -> void:
 		if c.attacks_left > 0:
 			act = "[color=#8ef08e]encore %d attaque(s)[/color]" % c.attacks_left
 		t += "Tour de [b]%s[/b] : déplacement %d/%d · action %s · action bonus %s" % [c.name, c.moves_left, c.speed, act, _yes(not c.bonus_used)]
+		if c.slots_max > 0:
+			t += " · réserve de sorts [b]%d/%d[/b]" % [c.slots, c.slots_max]
 		if not c.conditions.is_empty():
 			t += "\n%s : %s" % [c.name, GameData.cond_bbcode(c.conditions)]
 			var fear := s.fear_source(c)
@@ -1263,14 +1265,14 @@ func _fill_actions(s: GameState) -> void:
 		if not spells.is_empty():
 			var n_ready := spells.filter(func(id): return _can_cast_now(c, id)).size()
 			_btn("Sorts (%d) [1-9] ▾" % n_ready, _open_spell_menu.bind(c, spells), n_ready > 0,
-				"Ouvre la liste des sorts de %s : %d sort(s) lançable(s) maintenant, %d emplacement(s) restant(s), DD des sorts %d.\nLes touches 1 à 9 et 0 lancent directement un sort." % [
-					c.name, n_ready, c.slots, c.spell_dc()],
-				"plus assez d'emplacements, ou action déjà utilisée ce tour-ci.")
+				"Ouvre la liste des sorts de %s : %d sort(s) lançable(s) maintenant, réserve de sorts %d/%d, DD des sorts %d.\nLes touches 1 à 9 et 0 lancent directement un sort." % [
+					c.name, n_ready, c.slots, c.slots_max, c.spell_dc()],
+				"réserve de sorts insuffisante, ou action déjà utilisée ce tour-ci.")
 		var magic_items := _item_entries(c)
 		if not magic_items.is_empty():
 			var n_items := magic_items.filter(func(id): return _can_cast_now(c, id)).size()
 			_btn("Objets magiques (%d) ▾" % n_items, _open_spell_menu.bind(c, magic_items), n_items > 0,
-				"Baguette et parchemins que %s peut utiliser : une action chacun, sans emplacement de sort.\nParchemins du groupe : %s." % [
+				"Baguette et parchemins que %s peut utiliser : une action chacun, sans rien coûter sur la réserve de sorts.\nParchemins du groupe : %s." % [
 					c.name, Guild.scrolls_text(s.scrolls)],
 				"baguette vide, ou action déjà utilisée ce tour-ci.")
 		if c.cls == "guerrier":
@@ -1302,8 +1304,8 @@ func _fill_actions(s: GameState) -> void:
 				"réserve épuisée : reposez-vous." if c.uses_left("lay") <= 0 else action_why)
 			if c.level >= 2:
 				_btn("Châtiment divin [C]", _class_key_c, not c.smite_armed and c.slots >= 1,
-					"Sans coût immédiat : le prochain coup au contact dépense 1 emplacement de sort pour +2d8 dégâts radiants (+1d8 contre un mort-vivant, doublés sur un critique).",
-					"le châtiment est déjà armé." if c.smite_armed else "plus d'emplacement de sort : reposez-vous.")
+					"Sans coût immédiat : le prochain coup au contact coûte 1 sur la réserve de sorts pour +2d8 dégâts radiants (+1d8 contre un mort-vivant, doublés sur un critique).",
+					"le châtiment est déjà armé." if c.smite_armed else "réserve de sorts vide : reposez-vous.")
 		elif c.cls == "clerc" and c.uses.has("channel"):
 			var destroy := GameData.destroy_undead_xp(c.level) > 0
 			_btn("Renvoi des morts-vivants [T]", func(): Session.submit({"type": "turn_undead"}),
@@ -1352,7 +1354,7 @@ func _fill_actions(s: GameState) -> void:
 		"Le héros le plus habile du groupe tente de désamorcer le piège repéré au contact (jet de Dextérité, expertise du roublard avec ses outils de voleur). Raté de 5 ou plus : le piège se déclenche.",
 		"aucun piège repéré au contact du groupe.")
 	_btn("Repos long [R]", func(): Session.submit({"type": "rest"}), not s.rested_this_floor,
-		"Tout le groupe récupère ses PV, ses emplacements de sorts et ses capacités (second souffle, fougue, renvoi...).\nUne fois par étage, avec 30 % de risque d'être surpris par des monstres errants.",
+		"Tout le groupe récupère ses PV, ses réserves de sorts et ses capacités (second souffle, fougue, renvoi...).\nUne fois par étage, avec 30 % de risque d'être surpris par des monstres errants.",
 		"le groupe s'est déjà reposé à cet étage.")
 	_btn("Potion (%d) [P]" % s.potions, _potion, s.potions > 0 and someone_hurt,
 		"Fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné (clic sur lui), sinon au héros le plus blessé au contact du chef (chef compris).",
@@ -1368,8 +1370,8 @@ func _fill_actions(s: GameState) -> void:
 			var n_ready := useful.filter(func(id): return _can_cast_now(h, id)).size()
 			var names: Array = useful.map(func(id): return GameData.ITEMS[id]["name"] if GameData.ITEMS.has(id) else GameData.SPELLS[id]["name"])
 			_btn("Sorts de %s (%d) ▾" % [h.name, n_ready], _open_spell_menu.bind(h, useful), n_ready > 0,
-				"Sorts utiles maintenant (%s). %s a %d emplacement(s) de sort." % [", ".join(names), h.name, h.slots],
-				"plus assez d'emplacements de sort : reposez-vous.")
+				"Sorts utiles maintenant (%s). Réserve de sorts de %s : %d/%d." % [", ".join(names), h.name, h.slots, h.slots_max],
+				"réserve de sorts insuffisante : reposez-vous.")
 		if h.cls == "paladin" and h.uses_left("lay") > 0 and s.living_heroes().any(func(x): return x.hp < x.max_hp):
 			_btn("%s : Imposition des mains" % h.name, _lay_on_hands.bind(h), true,
 				"Rend des PV à l'allié sélectionné, sinon au héros le plus blessé (réserve : %d PV, rechargée au repos)." % h.uses_left("lay"))
@@ -1444,11 +1446,11 @@ func _open_spell_menu(c: Creature, spells: Array) -> void:
 		elif entry != sp_id:
 			label = GameData.ITEMS[entry]["name"]
 			details.append("× %d" % int(Session.state.scrolls.get(entry, 0)))
-			details.append("sans emplacement")
+			details.append("gratuit")
 			tip = "Parchemin à usage unique (DD des sorts de %s).\n\n%s : %s" % [c.name, sp["name"], sp["desc"]]
 		else:
 			var cost := c.spell_cost(entry)
-			details.append("tour de magie" if cost == 0 else "%d emplacement%s" % [cost, "s" if cost > 1 else ""])
+			details.append("tour de magie, gratuit" if cost == 0 else "coût %d" % cost)
 			if GameData.is_arcanum(entry):
 				details.append("une fois par repos")
 		if sp.get("bonus", false):

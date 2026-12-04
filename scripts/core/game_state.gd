@@ -1071,7 +1071,7 @@ func _drink_fountain() -> void:
 				_heal(h, amount, h.name)
 		return
 	var xp := 25 * depth if r == 6 else 0
-	say("[color=%s]Une eau miraculeuse ! PV et emplacements de sorts restaurés%s.[/color]" % [C_GOOD, (", et chaque héros gagne %d PX" % xp) if xp > 0 else ""])
+	say("[color=%s]Une eau miraculeuse ! PV et réserves de sorts restaurés%s.[/color]" % [C_GOOD, (", et chaque héros gagne %d PX" % xp) if xp > 0 else ""])
 	for h in hs:
 		var amount: int = h.max_hp - maxi(h.hp, 0)
 		if amount > 0:
@@ -1629,7 +1629,7 @@ func _act_smite(peer: int) -> bool:
 	if c == null or c.cls != "paladin" or c.level < 2 or c.smite_armed:
 		return false
 	if c.slots < 1:
-		say("%s n'a plus d'emplacement de sort pour le châtiment divin." % c.name)
+		say("%s n'a plus de réserve de sorts pour le châtiment divin." % c.name)
 		return false
 	c.smite_armed = true
 	say("%s appelle le châtiment divin sur son prochain coup au contact." % c.name)
@@ -2464,7 +2464,7 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 		say("%s a déjà lancé %s depuis le dernier repos." % [c.name, sp["name"]])
 		return false
 	if c.slots < cost:
-		say("%s n'a plus assez d'emplacements de sort (%d nécessaires ; reposez-vous)." % [c.name, cost])
+		say("%s n'a plus assez de réserve de sorts (coût %d ; reposez-vous)." % [c.name, cost])
 		return false
 	var is_bonus: bool = sp.get("bonus", false)
 	if mode == COMBAT:
@@ -2955,7 +2955,7 @@ func _act_rest() -> bool:
 		h.hp = h.max_hp
 		h.slots = h.slots_max
 		h.restore_features()
-	say("[color=%s]Le groupe dresse le camp et se repose. PV, emplacements de sorts et capacités sont restaurés.[/color]" % C_GOOD)
+	say("[color=%s]Le groupe dresse le camp et se repose. PV, réserves de sorts et capacités sont restaurés.[/color]" % C_GOOD)
 	return true
 
 

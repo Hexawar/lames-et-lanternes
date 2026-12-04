@@ -208,7 +208,7 @@ func _refresh() -> void:
 		h.max_hp, h.ac(), _gear_text(h), h.speed, GameState.BASE_VISION + h.vision]
 	t += "\n[b]Attaques[/b] : " + h.attack_summary()
 	if not h.spells().is_empty():
-		t += "\n[b]Sorts[/b] (%d emplacements, DD %d) :" % [h.slots_max, h.spell_dc()]
+		t += "\n[b]Sorts[/b] (réserve %d, DD %d) :" % [h.slots_max, h.spell_dc()]
 		for sp_id in h.spells():
 			var sp: Dictionary = GameData.SPELLS[sp_id]
 			t += "\n  • [b]%s[/b] — %s" % [sp["name"], sp["desc"]]

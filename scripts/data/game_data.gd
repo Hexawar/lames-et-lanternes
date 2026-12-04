@@ -124,7 +124,7 @@ const CLASSES := {
 			2: "Sculpteur de sorts : ses sorts de zone épargnent ses alliés.",
 			10: "Évocation renforcée : ajoute son modificateur d'Intelligence aux dégâts de ses sorts.",
 			11: "Arcanes supérieurs : sorts de niveau 6 à 9, chacun une fois par repos.",
-			18: "Maîtrise des sorts : Projectile magique et Rayon ardent ne coûtent plus d'emplacement.",
+			18: "Maîtrise des sorts : Projectile magique et Rayon ardent ne coûtent plus rien.",
 		},
 		"desc": "Fragile, mais redoutable à distance grâce à ses sorts.",
 	},
@@ -183,7 +183,7 @@ const CLASSES := {
 		"learn": {"soins": 2, "restauration_partielle": 5, "retour_a_la_vie": 9},
 		"features": {
 			1: "Imposition des mains : en action, rend des PV à un allié au contact (ou à lui-même), puisés dans une réserve de 5 × niveau PV rechargée à chaque repos.",
-			2: "Sorts basés sur le Charisme (demi-lanceur). Châtiment divin : une fois armé, son prochain coup au contact dépense 1 emplacement pour +2d8 dégâts radiants (+1d8 contre les morts-vivants). Style Défense : +1 CA en armure.",
+			2: "Sorts basés sur le Charisme (demi-lanceur). Châtiment divin : une fois armé, son prochain coup au contact coûte 1 sur la réserve de sorts pour +2d8 dégâts radiants (+1d8 contre les morts-vivants). Style Défense : +1 CA en armure.",
 			5: "Attaque supplémentaire : deux attaques par action.",
 			6: "Aura de protection : les alliés à 2 cases ou moins (lui compris) ajoutent son modificateur de Charisme (+1 au moins) à leurs jets de sauvegarde (6 cases au niveau 18).",
 			10: "Aura de courage : ces mêmes alliés ne peuvent pas être effrayés.",
