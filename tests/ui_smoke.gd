@@ -50,7 +50,8 @@ func _run() -> void:
 	News.mark_seen("2026.12.03.0")
 	check(News.sections_at_startup(true).size() == real.filter(func(s): return Upd.is_newer(s["version"], "2026.12.03.0") and not Upd.is_newer(s["version"], cur)).size() and News.last_seen() == cur, "toutes les versions parues depuis la dernière vue")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(News.seen_path))
-	check(News.sections_at_startup(true, "2026.12.03.1").size() == 1, "joueur sans fichier venant d'une mise à jour : versions depuis --depuis")
+	var since_031 := real.filter(func(s): return Upd.is_newer(s["version"], "2026.12.03.1") and not Upd.is_newer(s["version"], cur)).size()
+	check(since_031 >= 1 and News.sections_at_startup(true, "2026.12.03.1").size() == since_031, "joueur sans fichier venant d'une mise à jour : versions depuis --depuis")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(News.seen_path))
 	var session = root.get_node("Session")
 	session.save_dir = "user://sauvegardes_test/"
