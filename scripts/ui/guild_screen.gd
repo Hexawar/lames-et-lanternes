@@ -259,7 +259,7 @@ func _refresh_sheet() -> void:
 		var names: Array = []
 		for sp in h.spells():
 			names.append(GameData.SPELLS[sp]["name"])
-		t += "\n[b]Sorts[/b] (%d emplacements, DD %d) : %s" % [h.slots_max, h.spell_dc(), ", ".join(names)]
+		t += "\n[b]Sorts[/b] (réserve %d, DD %d) : %s" % [h.slots_max, h.spell_dc(), ", ".join(names)]
 	var feats: Array = []
 	for f in GameData.features_for(h.cls, h.level):
 		feats.append(str(f).get_slice(" :", 0))

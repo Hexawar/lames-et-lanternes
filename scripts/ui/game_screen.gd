@@ -56,6 +56,9 @@ var _spell_menu: PopupMenu
 var _spell_menu_ids: Array = []
 var _spell_menu_caster: Creature = null
 var _help_dialog: AcceptDialog
+## Bandeau « Combat — round N », en haut au milieu de la carte, semi-transparent.
+var round_banner: Label
+const BANNER_BG := Color(0.06, 0.06, 0.08, 0.35)
 var overlay: Control
 var overlay_label: Label
 var overlay_summary: Label
@@ -89,6 +92,26 @@ func _ready() -> void:
 	map_view.tile_clicked.connect(_on_tile_clicked)
 	map_view.tile_hovered.connect(_on_tile_hovered)
 	root.add_child(map_view)
+	round_banner = Label.new()
+	round_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	round_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	round_banner.add_theme_font_size_override("font_size", 26)
+	round_banner.add_theme_color_override("font_color", Color("#ff9a50"))
+	round_banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	round_banner.add_theme_constant_override("outline_size", 6)
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = BANNER_BG
+	bsb.set_corner_radius_all(8)
+	bsb.content_margin_left = 22
+	bsb.content_margin_right = 22
+	bsb.content_margin_top = 4
+	bsb.content_margin_bottom = 6
+	round_banner.add_theme_stylebox_override("normal", bsb)
+	round_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	round_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	round_banner.position.y = 12
+	round_banner.visible = false
+	map_view.add_child(round_banner)
 
 	var side := PanelContainer.new()
 	side.custom_minimum_size = Vector2(480, 0)
@@ -1048,7 +1071,11 @@ func _refresh_party(s: GameState) -> void:
 			st.text = "   États : " + GameData.cond_bbcode(h.conditions)
 			st.tooltip_text = _wrap(GameData.cond_help(h.conditions))
 			box.add_child(st)
-		if not extras.is_empty():
+		if not extras.is_empty() and s.mode == GameState.COMBAT:
+			# En combat, place aux actions : la ligne de détails passe dans la bulle des PV.
+			hp_text.tooltip_text = " · ".join(extras)
+			hp_text.mouse_filter = Control.MOUSE_FILTER_PASS
+		elif not extras.is_empty():
 			var ex := Label.new()
 			ex.clip_text = true
 			ex.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1064,27 +1091,54 @@ func _yes(b: bool) -> String:
 	return "[color=#8ef08e]disponible[/color]" if b else "[color=#9a9a9a]utilisée[/color]"
 
 
+## Ordre d'initiative sur une seule ligne, à partir du combattant dont c'est le tour : ceux qui
+## ne tiennent pas dans la largeur du panneau sont résumés par « +N ».
+func _initiative_line(s: GameState) -> String:
+	var entries: Array = []   # [bbcode, texte brut]
+	var n := s.order.size()
+	for k in n:
+		var i := (s.turn_index + k) % n
+		var o := s.get_creature(s.order[i])
+		if o == null or o.dead:
+			continue
+		var nm := ("[b][u]%s[/u][/b]" % o.name) if i == s.turn_index else o.name
+		entries.append(["[color=%s]%s[/color]" % [o.color, nm], o.name])
+	var font := turn_label.get_theme_font("normal_font")
+	var fsize := turn_label.get_theme_font_size("normal_font_size")
+	var width: float = (turn_label.size.x if turn_label.size.x > 50.0 else 456.0) - 12.0
+	var plain := "Initiative : "
+	var shown: Array = []
+	for j in entries.size():
+		var cand: String = plain + ("" if j == 0 else " › ") + entries[j][1]
+		var rest: int = entries.size() - j - 1
+		var suffix := (" › +%d" % rest) if rest > 0 else ""
+		if j > 0 and font.get_string_size(cand + suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x > width:
+			break
+		plain = cand
+		shown.append(entries[j][0])
+	var line := "Initiative : " + " › ".join(shown)
+	var hidden := entries.size() - shown.size()
+	if hidden > 0:
+		line += " › [color=#9a9aa8]+%d[/color]" % hidden
+	return line
+
+
 func _refresh_turn(s: GameState) -> void:
 	var c := s.current_actor()
+	round_banner.visible = s.mode == GameState.COMBAT and not s.game_over and not s.victory
+	round_banner.text = "Combat — round %d" % s.round_num
 	if s.mode == GameState.EXPLORE:
 		var lead_name: String = c.name if c != null else "?"
 		turn_label.text = "[b]Exploration[/b] — %s mène le groupe. Ouvrez les coffres et trouvez l'escalier qui descend.%s" % [lead_name, _bless_text(s)]
 		return
-	var names: Array = []
-	for i in s.order.size():
-		var o := s.get_creature(s.order[i])
-		if o == null or o.dead:
-			continue
-		var nm := o.name
-		if i == s.turn_index:
-			nm = "[b][u]%s[/u][/b]" % nm
-		names.append("[color=%s]%s[/color]" % [o.color, nm])
-	var t := "[b][color=#ff9a50]Combat — round %d[/color][/b]\nInitiative : %s\n" % [s.round_num, " › ".join(names)]
+	var t := _initiative_line(s) + "\n"
 	if c != null and c.is_hero:
 		var act := _yes(not c.action_used)
 		if c.attacks_left > 0:
 			act = "[color=#8ef08e]encore %d attaque(s)[/color]" % c.attacks_left
 		t += "Tour de [b]%s[/b] : déplacement %d/%d · action %s · action bonus %s" % [c.name, c.moves_left, c.speed, act, _yes(not c.bonus_used)]
+		if c.slots_max > 0:
+			t += " · réserve de sorts [b]%d/%d[/b]" % [c.slots, c.slots_max]
 		if not c.conditions.is_empty():
 			t += "\n%s : %s" % [c.name, GameData.cond_bbcode(c.conditions)]
 			var fear := s.fear_source(c)
@@ -1231,6 +1285,10 @@ func _fit_side() -> void:
 	var content := actions_box.get_combined_minimum_size().y
 	var row := 38.0   # une rangée de boutons
 	var act_h := clampf(room - LOG_FLOOR_H, minf(content, row), minf(content, ACTIONS_MAX_H))
+	if act_h < content - 0.5:
+		# Zone qui défile : des rangées entières (une rangée = bouton + espacement de 6 px).
+		var sep := float(actions_box.get_theme_constant("v_separation"))
+		act_h = maxf(row - sep, floorf((act_h + sep) / row) * row - sep)
 	actions_scroll.custom_minimum_size.y = act_h
 	actions_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if content > act_h + 0.5 else ScrollContainer.SCROLL_MODE_DISABLED
 	log_box.custom_minimum_size.y = clampf(room - act_h, 60.0, LOG_MIN_H)
@@ -1255,14 +1313,14 @@ func _fill_actions(s: GameState) -> void:
 		if not spells.is_empty():
 			var n_ready := spells.filter(func(id): return _can_cast_now(c, id)).size()
 			_btn("Sorts (%d) [1-9] ▾" % n_ready, _open_spell_menu.bind(c, spells), n_ready > 0,
-				"Ouvre la liste des sorts de %s : %d sort(s) lançable(s) maintenant, %d emplacement(s) restant(s), DD des sorts %d.\nLes touches 1 à 9 et 0 lancent directement un sort." % [
-					c.name, n_ready, c.slots, c.spell_dc()],
-				"plus assez d'emplacements, ou action déjà utilisée ce tour-ci.")
+				"Ouvre la liste des sorts de %s : %d sort(s) lançable(s) maintenant, réserve de sorts %d/%d, DD des sorts %d.\nLes touches 1 à 9 et 0 lancent directement un sort." % [
+					c.name, n_ready, c.slots, c.slots_max, c.spell_dc()],
+				"réserve de sorts insuffisante, ou action déjà utilisée ce tour-ci.")
 		var magic_items := _item_entries(c)
 		if not magic_items.is_empty():
 			var n_items := magic_items.filter(func(id): return _can_cast_now(c, id)).size()
 			_btn("Objets magiques (%d) ▾" % n_items, _open_spell_menu.bind(c, magic_items), n_items > 0,
-				"Baguette et parchemins que %s peut utiliser : une action chacun, sans emplacement de sort.\nParchemins du groupe : %s." % [
+				"Baguette et parchemins que %s peut utiliser : une action chacun, sans rien coûter sur la réserve de sorts.\nParchemins du groupe : %s." % [
 					c.name, Guild.scrolls_text(s.scrolls)],
 				"baguette vide, ou action déjà utilisée ce tour-ci.")
 		if c.cls == "guerrier":
@@ -1294,8 +1352,8 @@ func _fill_actions(s: GameState) -> void:
 				"réserve épuisée : reposez-vous." if c.uses_left("lay") <= 0 else action_why)
 			if c.level >= 2:
 				_btn("Châtiment divin [C]", _class_key_c, not c.smite_armed and c.slots >= 1,
-					"Sans coût immédiat : le prochain coup au contact dépense 1 emplacement de sort pour +2d8 dégâts radiants (+1d8 contre un mort-vivant, doublés sur un critique).",
-					"le châtiment est déjà armé." if c.smite_armed else "plus d'emplacement de sort : reposez-vous.")
+					"Sans coût immédiat : le prochain coup au contact coûte 1 sur la réserve de sorts pour +2d8 dégâts radiants (+1d8 contre un mort-vivant, doublés sur un critique).",
+					"le châtiment est déjà armé." if c.smite_armed else "réserve de sorts vide : reposez-vous.")
 		elif c.cls == "clerc" and c.uses.has("channel"):
 			var destroy := GameData.destroy_undead_xp(c.level) > 0
 			_btn("Renvoi des morts-vivants [T]", func(): Session.submit({"type": "turn_undead"}),
@@ -1344,7 +1402,7 @@ func _fill_actions(s: GameState) -> void:
 		"Le héros le plus habile du groupe tente de désamorcer le piège repéré au contact (jet de Dextérité, expertise du roublard avec ses outils de voleur). Raté de 5 ou plus : le piège se déclenche.",
 		"aucun piège repéré au contact du groupe.")
 	_btn("Repos long [R]", func(): Session.submit({"type": "rest"}), not s.rested_this_floor,
-		"Tout le groupe récupère ses PV, ses emplacements de sorts et ses capacités (second souffle, fougue, renvoi...).\nUne fois par étage, avec 30 % de risque d'être surpris par des monstres errants.",
+		"Tout le groupe récupère ses PV, ses réserves de sorts et ses capacités (second souffle, fougue, renvoi...).\nUne fois par étage, avec 30 % de risque d'être surpris par des monstres errants.",
 		"le groupe s'est déjà reposé à cet étage.")
 	_btn("Potion (%d) [P]" % s.potions, _potion, s.potions > 0 and someone_hurt,
 		"Fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné (clic sur lui), sinon au héros le plus blessé au contact du chef (chef compris).",
@@ -1360,8 +1418,8 @@ func _fill_actions(s: GameState) -> void:
 			var n_ready := useful.filter(func(id): return _can_cast_now(h, id)).size()
 			var names: Array = useful.map(func(id): return GameData.ITEMS[id]["name"] if GameData.ITEMS.has(id) else GameData.SPELLS[id]["name"])
 			_btn("Sorts de %s (%d) ▾" % [h.name, n_ready], _open_spell_menu.bind(h, useful), n_ready > 0,
-				"Sorts utiles maintenant (%s). %s a %d emplacement(s) de sort." % [", ".join(names), h.name, h.slots],
-				"plus assez d'emplacements de sort : reposez-vous.")
+				"Sorts utiles maintenant (%s). Réserve de sorts de %s : %d/%d." % [", ".join(names), h.name, h.slots, h.slots_max],
+				"réserve de sorts insuffisante : reposez-vous.")
 		if h.cls == "paladin" and h.uses_left("lay") > 0 and s.living_heroes().any(func(x): return x.hp < x.max_hp):
 			_btn("%s : Imposition des mains" % h.name, _lay_on_hands.bind(h), true,
 				"Rend des PV à l'allié sélectionné, sinon au héros le plus blessé (réserve : %d PV, rechargée au repos)." % h.uses_left("lay"))
@@ -1436,11 +1494,11 @@ func _open_spell_menu(c: Creature, spells: Array) -> void:
 		elif entry != sp_id:
 			label = GameData.ITEMS[entry]["name"]
 			details.append("× %d" % int(Session.state.scrolls.get(entry, 0)))
-			details.append("sans emplacement")
+			details.append("gratuit")
 			tip = "Parchemin à usage unique (DD des sorts de %s).\n\n%s : %s" % [c.name, sp["name"], sp["desc"]]
 		else:
 			var cost := c.spell_cost(entry)
-			details.append("tour de magie" if cost == 0 else "%d emplacement%s" % [cost, "s" if cost > 1 else ""])
+			details.append("tour de magie, gratuit" if cost == 0 else "coût %d" % cost)
 			if GameData.is_arcanum(entry):
 				details.append("une fois par repos")
 		if sp.get("bonus", false):

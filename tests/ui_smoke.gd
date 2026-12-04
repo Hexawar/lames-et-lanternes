@@ -235,6 +235,10 @@ func _run() -> void:
 	game0._open_spell_menu(mage, mage.spells())
 	await _frames(2)
 	check(game0._spell_menu.item_count == mage.spells().size() and game0._spell_menu.visible, "menu des sorts ouvert (%d sorts)" % game0._spell_menu.item_count)
+	var menu_txt := ""
+	for i in game0._spell_menu.item_count:
+		menu_txt += game0._spell_menu.get_item_text(i) + "\n"
+	check(menu_txt.contains("coût ") and not menu_txt.contains("emplacement"), "menu des sorts : coût des sorts, sans « emplacement »")
 	game0._spell_menu.hide()
 	check(game0.actions_scroll.custom_minimum_size.y <= game0.ACTIONS_MAX_H, "zone des actions limitée en hauteur")
 	check(game0.log_box.size.y >= game0.LOG_MIN_H - 1, "journal visible (%d px)" % game0.log_box.size.y)
@@ -299,6 +303,13 @@ func _run() -> void:
 	var clead := fcs.leader()
 	var kob := fcs._spawn("kobold", fcs._cells_near(clead.pos, 30).filter(func(p): return fcs.creature_at(p) == null and GameData.dist(p, clead.pos) >= 3)[0])
 	kob.awake = true
+	# beaucoup de monstres : l'ordre d'initiative doit tenir sur une ligne
+	var crowd: Array = []
+	for i in 8:
+		var cell: Array = fcs._cells_near(clead.pos, 120).filter(func(p): return fcs.creature_at(p) == null and GameData.dist(p, clead.pos) >= 2)
+		var extra := fcs._spawn("necrophage" if i % 2 == 0 else "kobold", cell[0])
+		extra.awake = true
+		crowd.append(extra)
 	fcs.start_combat()
 	fcs.turn_index = fcs.order.find(clead.id)
 	clead.moves_left = 0
@@ -325,11 +336,42 @@ func _run() -> void:
 	check(game0.actions_scroll.size.y < 40, "répartition périmée simulée (actions %d px)" % game0.actions_scroll.size.y)
 	game0.turn_label.resized.emit()
 	await _frames(3)
+	var init_line: String = game0.turn_label.get_parsed_text().split("\n")[0]
+	var tfont: Font = game0.turn_label.get_theme_font("normal_font")
+	var init_w: float = tfont.get_string_size(init_line, HORIZONTAL_ALIGNMENT_LEFT, -1, game0.turn_label.get_theme_font_size("normal_font_size")).x
+	check(init_line.begins_with("Initiative : " + clead.name) and init_line.contains("+") and init_w <= game0.turn_label.size.x,
+		"%d combattants : initiative sur une ligne, à partir du héros actif (%s ; %d / %d px)" % [fcs.order.size(), init_line, init_w, game0.turn_label.size.x])
+	var ban: Label = game0.round_banner
+	var map_r: Rect2 = game0.map_view.get_global_rect()
+	var ban_r: Rect2 = ban.get_global_rect()
+	check(ban.is_visible_in_tree() and ban.text == "Combat — round %d" % fcs.round_num and not game0.turn_label.text.contains("round"),
+		"bandeau du round sur la carte, plus dans le panneau (%s)" % ban.text)
+	check(absf(ban_r.get_center().x - map_r.get_center().x) < 2.0 and ban_r.position.y - map_r.position.y < 40.0,
+		"bandeau en haut au milieu de la carte (%s dans %s)" % [ban_r, map_r])
 	var act_content: float = game0.actions_box.get_combined_minimum_size().y
 	var act_shown: float = game0.actions_scroll.size.y
 	check(act_shown >= minf(act_content, game0.ACTIONS_MAX_H) - 0.5 or game0.log_box.size.y <= game0.LOG_FLOOR_H + 1,
 		"combat en petite fenêtre : actions visibles en entier avant de réserver le journal (actions %d / %d px, journal %d px)" % [act_shown, act_content, game0.log_box.size.y])
 	check(act_shown >= minf(act_content, 3 * 38.0) - 0.5, "au moins trois rangées d'actions visibles (%d px)" % act_shown)
+	# En combat, pas de ligne de détails sous chaque héros (PX, sorts…) : elle passe dans la bulle des PV.
+	var detail_lines := 0
+	var detail_tips := 0
+	for lab in game0.party_box.find_children("*", "Label", true, false):
+		if lab.text.begins_with("   ") and lab.text.contains("PX"):
+			detail_lines += 1
+		if lab.tooltip_text.contains("PX"):
+			detail_tips += 1
+	check(detail_lines == 0 and detail_tips == fcs.heroes().size(), "combat : détails des héros dans la bulle des PV (%d lignes, %d bulles)" % [detail_lines, detail_tips])
+	# Zone d'actions trop petite : rangées entières, pas de rangée coupée.
+	# On ajoute des lignes jusqu'à ce que les actions doivent défiler (la hauteur des textes dépend des polices du système).
+	var cut_h: float = game0.actions_scroll.size.y
+	for _i in 8:
+		game0.turn_label.text += "\nLigne".repeat(10)
+		await _frames(5)
+		cut_h = game0.actions_scroll.size.y
+		if cut_h < act_content - 0.5:
+			break
+	check(cut_h < act_content - 0.5 and is_zero_approx(fmod(cut_h + 6.0, 38.0)), "actions qui défilent : rangées entières (%.1f px sur %.1f ; fenêtre %d px, texte du tour %d px)" % [cut_h, act_content, game0.size.y, game0.turn_label.size.y])
 	clead.moves_left = 0
 	clead.action_used = true
 	clead.attacks_left = 0
@@ -347,8 +389,12 @@ func _run() -> void:
 		check(inside, "Fin du tour visible sans faire défiler (bouton %s, fenêtre %d px)" % [er, game0.size.y])
 		check(not eb.disabled and eb.text.contains("plus rien à faire"), "Fin du tour possible, signalé quand il ne reste rien à faire (%s)" % eb.text)
 	fcs.creatures.erase(kob)
+	for extra in crowd:
+		fcs.creatures.erase(extra)
 	fcs.mode = GameState.EXPLORE
 	fcs.order.clear()
+	game0._refresh()
+	check(not game0.round_banner.visible, "pas de bandeau de round en exploration")
 	root.size = old_size2
 	# --- attaquer une cible hors d'atteinte : le héros s'approche (en enjambant un allié), puis frappe
 	var acs: GameState = session.state
