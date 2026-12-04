@@ -115,6 +115,36 @@
     color: var(--doux);
   }
   footer { padding: 28px 0 40px; color: var(--doux); font-size: 0.85rem; border-top: 1px solid var(--bord); }
+
+  /* Nouveautés : une version par bloc dépliable, la plus récente ouverte */
+  details.version {
+    background: var(--panneau);
+    border: 1px solid var(--bord);
+    border-radius: 8px;
+    padding: 0 18px;
+    margin-bottom: 12px;
+  }
+  details.version summary {
+    cursor: pointer;
+    padding: 14px 0;
+    font-weight: 600;
+    color: var(--or);
+    list-style-position: outside;
+  }
+  details.version summary .date { color: var(--doux); font-weight: 400; margin-left: 8px; }
+  details.version summary .actuelle {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #1b1608;
+    background: var(--or);
+    border-radius: 4px;
+    padding: 1px 7px;
+    margin-left: 8px;
+  }
+  details.version .corps { padding-bottom: 14px; }
+  details.version .corps p { margin: 0 0 10px; }
+  details.version .corps ul { margin: 0 0 10px; padding-left: 22px; }
+  details.version .corps a { font-size: 0.9rem; }
 </style>
 </head>
 <body>
@@ -126,7 +156,7 @@
     <p class="accroche">Un jeu de rôle en donjon, au tour par tour, inspiré des règles du SRD 5.1.</p>
     <a class="bouton" href="https://github.com/Hexawar/lames-et-lanternes/releases/latest">Télécharger pour Windows</a>
     <a class="bouton secondaire" href="https://github.com/Hexawar/lames-et-lanternes">Code source</a>
-    <p class="petit">Gratuit et libre (GPL v3) · Windows 10/11, 64 bits · aucune installation : on décompresse et on joue · mises à jour automatiques</p>
+    <p class="petit">Gratuit et libre (GPL v3) · Windows 10/11, 64 bits · aucune installation : on décompresse et on joue · mises à jour automatiques · <a href="#nouveautes">nouveautés</a></p>
   </div>
 </header>
 
@@ -159,7 +189,15 @@
       </div>
       <div class="carte">
         <h3>Des règles fidèles</h3>
-        <p>d20 contre la CA, critiques, avantage et désavantage, jets de sauvegarde, jets contre la mort, tactique de meute, régénération du troll.</p>
+        <p>d20 contre la CA, critiques, avantage et désavantage, jets de sauvegarde, jets contre la mort, attaques d'opportunité, tactique de meute, régénération du troll.</p>
+      </div>
+      <div class="carte">
+        <h3>États et sorts</h3>
+        <p>Empoisonné, paralysé, effrayé, à terre, entravé, aveuglé : des états infligés par les sorts et les monstres, de la morsure du loup aux griffes de la goule.</p>
+      </div>
+      <div class="carte">
+        <h3>Des combats vivants</h3>
+        <p>Les figurines glissent de case en case, chaque coup affiche ses dégâts ou ses soins, un éclair salue les critiques, et une bulle détaille la créature survolée.</p>
       </div>
       <div class="carte">
         <h3>Guilde et marchand</h3>
@@ -202,6 +240,13 @@
     </table>
   </section>
 
+  <section id="nouveautes">
+    <h2>Nouveautés et mises à jour</h2>
+    <p>Le jeu se met à jour tout seul au lancement. Voici ce qu'apporte chaque version, de la plus récente à la plus ancienne.</p>
+    <div id="versions"><p class="petit">Chargement des notes de version…</p></div>
+    <noscript><p class="note">Les notes de version s'affichent avec JavaScript. Elles sont aussi sur la <a href="https://github.com/Hexawar/lames-et-lanternes/releases">page des versions</a>.</p></noscript>
+  </section>
+
   <section>
     <h2>Installer et jouer</h2>
     <ol>
@@ -226,6 +271,75 @@
     © Hexawar — code sous licence GPL v3.
   </div>
 </footer>
+
+<script>
+// Notes de version : lues dans data/versions.md, le fichier qu'affiche la fenêtre « Nouveautés » du jeu.
+(function () {
+  var SOURCE = "https://raw.githubusercontent.com/Hexawar/lames-et-lanternes/main/data/versions.md";
+  var RELEASE = "https://github.com/Hexawar/lames-et-lanternes/releases/tag/";
+  var MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
+              "septembre", "octobre", "novembre", "décembre"];
+  var zone = document.getElementById("versions");
+
+  function echapper(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  // Même mise en forme que dans le jeu : **gras** et `code`.
+  function enLigne(s) {
+    return echapper(s)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>");
+  }
+  // Corps d'une version : paragraphes et listes « - ».
+  function corps(lignes) {
+    var html = "", liste = false, para = [];
+    function finirPara() {
+      if (para.length) { html += "<p>" + enLigne(para.join(" ")) + "</p>"; para = []; }
+    }
+    lignes.forEach(function (l) {
+      var t = l.trim();
+      if (t.indexOf("- ") === 0) {
+        finirPara();
+        if (!liste) { html += "<ul>"; liste = true; }
+        html += "<li>" + enLigne(t.slice(2)) + "</li>";
+      } else {
+        if (liste) { html += "</ul>"; liste = false; }
+        if (t === "") finirPara(); else para.push(t);
+      }
+    });
+    finirPara();
+    if (liste) html += "</ul>";
+    return html;
+  }
+  // « 2026.12.03.2 » -> « 3 décembre 2026 »
+  function dateDe(v) {
+    var m = /^(\d{4})\.(\d{2})\.(\d{2})/.exec(v);
+    return m ? parseInt(m[3], 10) + " " + MOIS[parseInt(m[2], 10) - 1] + " " + m[1] : "";
+  }
+  function echec() {
+    zone.innerHTML = '<p class="note">Impossible de charger les notes de version pour le moment. ' +
+      'Elles sont aussi sur la <a href="https://github.com/Hexawar/lames-et-lanternes/releases">page des versions</a>.</p>';
+  }
+
+  fetch(SOURCE, { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(function (texte) {
+      // Seules les sections « ## AAAA.MM.JJ.x » sont des versions (le préambule est pour les développeurs).
+      var sections = texte.replace(/\r/g, "").split(/^## /m).slice(1)
+        .filter(function (s) { return /^\d{4}\.\d{2}\.\d{2}\.\d+\s*$/.test(s.split("\n")[0]); });
+      if (!sections.length) { echec(); return; }
+      zone.innerHTML = sections.map(function (s, i) {
+        var lignes = s.split("\n");
+        var v = lignes[0].trim();
+        return '<details class="version"' + (i === 0 ? " open" : "") + "><summary>Version " + echapper(v) +
+          '<span class="date">' + dateDe(v) + "</span>" + (i === 0 ? '<span class="actuelle">actuelle</span>' : "") +
+          '</summary><div class="corps">' + corps(lignes.slice(1)) +
+          '<a href="' + RELEASE + encodeURIComponent(v) + '">Page de la version sur GitHub</a></div></details>';
+      }).join("");
+    })
+    .catch(echec);
+})();
+</script>
 
 </body>
 </html>
