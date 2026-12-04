@@ -33,6 +33,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 | C10 | **Nouveaux objets** : parchemins, baguettes, anneaux, capes | 2 | ✅ Validé | 4 parchemins (Sommeil, Soins, Boule de feu, Retour à la vie), 3 baguettes, 3 anneaux, 2 capes ; 12 images validées |
 | C11 | **Objets uniques** avec un effet propre (pas seulement +1/+2/+3) | 3 | ⬜ À faire | |
 | C12 | **Longueur de donjon variable** : de 2 à 10 étages au lieu de 5 | 4 | ⬜ À faire | À voir : choix libre à chaque expédition, ou seulement dans les quêtes et campagnes (P2) |
+| C13 | **Tours de magie utilitaires** : Épargner les mourants, Assistance, Résistance (clerc) ; Poigne électrique, Rayon de givre (magicien) | 2 | ⬜ À faire | Aujourd'hui un seul tour de magie par classe, d'attaque (Flamme sacrée, Trait de feu) ; Poigne électrique prive la cible de réaction (fuir sans attaque d'opportunité), Rayon de givre ralentit |
 
 ## 2. Progression à long terme
 
