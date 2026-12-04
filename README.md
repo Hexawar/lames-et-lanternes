@@ -33,7 +33,7 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
    **Contrats** : la guilde propose 3 contrats de types différents, renouvelés après chaque expédition. On en choisit un au départ (ou aucun : expédition libre). La prime est versée si le groupe revient victorieux avec l'objectif rempli ; elle vaut le taux du contrat × la profondeur du dernier étage, +10 % par point de renommée (jusqu'à +100 %). Chaque contrat réussi donne 1 point de renommée ; à partir de 3, un contrat du tableau (★) promet aussi un objet unique, s'il en reste à trouver. L'avancement s'affiche en jeu sous l'en-tête.
 
    | Contrat | Objectif | Taux |
-|---|---|---|
+   |---|---|---|
    | Purge | Thème imposé ; vaincre le seigneur sans perdre aucun héros (un héros ramené à la vie compte comme vivant) | 60 po |
    | Chasse | Crypte : abattre 15 morts-vivants (jusqu'au niveau de guilde 10) ; forteresse naine : 4 créatures artificielles (jusqu'au niveau 12) | 50 po |
    | Sauvetage | Un prisonnier attend à l'étage 2 à 4 : le libérer avant de quitter l'étage | 50 po |
@@ -43,10 +43,11 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
    **Bâtiments de la guilde** (onglet « Bâtiments ») : construits une fois pour toutes, ils donnent un usage à l'or accumulé.
 
    | Bâtiment | Construction | Effet |
-|---|---|---|
+   |---|---|---|
    | Forge | 500 po | Améliore une arme, une armure ou un bouclier du coffre d'un point de bonus, jusqu'à +3 : 500 po pour +1, 1000 po pour +2, 1500 po pour +3. Ni anneau, ni cape, ni objet unique. |
    | Temple | 750 po | Ramène à la vie un héros mort, pour 200 po par niveau du héros. L'équipement perdu dans le donjon ne revient pas. |
    | Bibliothèque | 500 po | Un héros étudie et gagne un niveau : 1 po pour 2 PX manquants, sans dépasser le niveau du meilleur héros vivant de la guilde moins 1. Une recrue rattrape ainsi les vétérans. |
+   **Succès et statistiques** (onglet « Succès ») : la guilde cumule les statistiques de toutes ses expéditions (victoires, défaites, monstres et seigneurs vaincus, dragons, plus grande profondeur, héros tombés à 0 PV et héros morts, or rapporté, contrats réussis) et débloque 16 succès, annoncés au bilan de l'expédition ou dans la guilde : première victoire, 10 victoires, 100 puis 1 000 monstres, un dragon, profondeur 10 puis 20, victoire sans qu'aucun héros ne tombe, victoire sans repos, 10 000 po rapportées, 5 contrats, un héros au niveau 10 puis 20, 3 puis 9 objets uniques, les 3 bâtiments. Les succès à venir montrent leur avancement.
 
 2. **Nouvelle expédition** : choisissez 1 à 4 héros vivants, la difficulté et, si vous le voulez, un **contrat** (voir plus bas). Les potions et les parchemins de la guilde partent avec eux. Le donjon s'adapte au niveau du groupe : sa **profondeur** (1 à 20) vaut le plus grand de l'étage et du niveau de référence du groupe, et fixe les monstres rencontrés, le seigneur du donjon, l'or et la qualité du butin (+1, +2 dès la profondeur 4, +3 dès 11). On choisit la **difficulté** au départ :
 
@@ -219,6 +220,7 @@ scripts/
   core/dungeon.gd       génération des étages, ligne de vue, champ de vision
   core/guild.gd         la guilde : héros permanents, coffre commun, or, potions, marchand, bâtiments, contrats
   core/contracts.gd     contrats de la guilde : tableau, objectifs, primes
+  core/achievements.gd  succès de la guilde et statistiques suivies
   core/game_state.gd    état autoritaire : apply_action(), combat, IA des monstres, sauvegarde
   core/auto_player.gd   joueur automatique (tests et démo)
   net/game_session.gd   autoload « Session » : seul point d'entrée de l'interface vers l'état
