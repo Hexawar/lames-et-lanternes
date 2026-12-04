@@ -30,6 +30,14 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
 ## Principe
 
 1. **La guilde** (menu « Héros et équipement ») : vos héros sont permanents. Recrutez-en jusqu'à 12 : race (humain, elfe, nain, halfelin), classe (guerrier, roublard, magicien, clerc, barbare, paladin, rôdeur), caractéristiques au **4d6 en gardant les 3 meilleurs** ou au tableau standard. Chaque recrue arrive avec l'équipement de base de sa classe. La fiche de chaque héros montre sa figurine, ses statistiques et son équipement (arme, arme à distance, armure, bouclier, amulette, anneau, cape, baguette), que l'on change depuis le **coffre commun**. Le **marchand** vend armes, armures, potions et parchemins aux prix du SRD et rachète à moitié prix (parchemins compris : le coffre les liste après l'équipement, avec les classes qui savent les lire). Les maîtrises de classe sont respectées (un magicien ne porte ni armure ni bouclier, une arme à deux mains exclut le bouclier).
+   **Bâtiments de la guilde** (onglet « Bâtiments ») : construits une fois pour toutes, ils donnent un usage à l'or accumulé.
+
+   | Bâtiment | Construction | Effet |
+|---|---|---|
+   | Forge | 500 po | Améliore une arme, une armure ou un bouclier du coffre d'un point de bonus, jusqu'à +3 : 500 po pour +1, 1000 po pour +2, 1500 po pour +3. Ni anneau, ni cape, ni objet unique. |
+   | Temple | 750 po | Ramène à la vie un héros mort, pour 200 po par niveau du héros. L'équipement perdu dans le donjon ne revient pas. |
+   | Bibliothèque | 500 po | Un héros étudie et gagne un niveau : 1 po pour 2 PX manquants, sans dépasser le niveau du meilleur héros vivant de la guilde moins 1. Une recrue rattrape ainsi les vétérans. |
+
 2. **Nouvelle expédition** : choisissez 1 à 4 héros vivants. Les potions et les parchemins de la guilde partent avec eux. Le donjon s'adapte au niveau du groupe : sa **profondeur** (1 à 20) vaut le plus grand de l'étage et du niveau de référence du groupe, et fixe les monstres rencontrés, le seigneur du donjon, l'or et la qualité du butin (+1, +2 dès la profondeur 4, +3 dès 11). On choisit la **difficulté** au départ :
 
    | | Facile | Normal | Difficile |
@@ -199,7 +207,7 @@ scripts/
   core/dice.gd          dés à graine reproductible ("2d6+3", critiques, 4d6)
   core/creature.gd      héros et monstres (données pures, sérialisables)
   core/dungeon.gd       génération des étages, ligne de vue, champ de vision
-  core/guild.gd         la guilde : héros permanents, coffre commun, or, potions, marchand
+  core/guild.gd         la guilde : héros permanents, coffre commun, or, potions, marchand, bâtiments
   core/game_state.gd    état autoritaire : apply_action(), combat, IA des monstres, sauvegarde
   core/auto_player.gd   joueur automatique (tests et démo)
   net/game_session.gd   autoload « Session » : seul point d'entrée de l'interface vers l'état

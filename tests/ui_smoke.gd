@@ -190,6 +190,36 @@ func _run() -> void:
 	gs.stash_list.select(sc_idx)
 	gs._on_sell()
 	check(not session.guild.scrolls.has("parchemin_soins") and gs.stash_list.item_count == sc_idx, "plus de ligne quand le dernier parchemin est vendu")
+	# bâtiments : construire, forger, ressusciter ; étude impossible entre héros de niveau 1
+	var gold_keep: int = session.guild.gold
+	session.guild.gold = 5000
+	gs.refresh()
+	check(not gs.forge_btn.visible and gs.bld_build["forge"].visible and not gs.bld_action["temple"].visible, "bâtiments à construire, pas de bouton de forge")
+	gs._on_build("forge")
+	check(session.guild.has_building("forge") and session.guild.gold == 4500 and gs.forge_btn.visible and not gs.bld_build["forge"].visible,
+		"forge construite : bouton de forge sous le coffre")
+	session.guild.stash.append(GameData.new_item("epee_longue"))
+	gs.refresh()
+	var forge_idx: int = session.guild.stash.size() - 1
+	gs.stash_list.select(forge_idx)
+	gs._refresh_buttons()
+	check(not gs.forge_btn.disabled and "+1 (500 po)" in gs.forge_btn.text, "forge : bouton prêt (%s)" % gs.forge_btn.text)
+	gs._on_forge()
+	check(int(session.guild.stash[forge_idx]["bonus"]) == 1 and session.guild.gold == 4000 and gs.stash_list.get_item_text(forge_idx).begins_with("Épée longue +1"),
+		"forge : épée longue +1 dans le coffre (%s)" % gs.stash_list.get_item_text(forge_idx))
+	session.guild.stash.remove_at(forge_idx)
+	gs._on_build("temple")
+	wizard.dead = true
+	gs.selected_uid = wizard.uid
+	gs.refresh()
+	check(gs.bld_action["temple"].visible and not gs.bld_action["temple"].disabled and "Ressusciter" in gs.bld_action["temple"].text, "temple : résurrection proposée pour un mort")
+	gs._on_raise()
+	check(not wizard.dead and session.guild.gold == 4000 - 750 - 200, "temple : magicien ressuscité (%d po)" % session.guild.gold)
+	gs._on_build("bibliotheque")
+	check(gs.bld_action["bibliotheque"].disabled and "meilleur héros" in gs.bld_info["bibliotheque"].text, "bibliothèque : rien à apprendre entre héros de niveau 1")
+	session.guild.gold = gold_keep
+	session.guild.buildings.clear()
+	gs.refresh()
 	gs.back_requested.emit()
 	await _frames(2)
 

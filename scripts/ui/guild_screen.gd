@@ -1,5 +1,5 @@
 extends Control
-## Gestion de la guilde : héros (fiche, équipement), coffre commun et marchand.
+## Gestion de la guilde : héros (fiche, équipement), coffre commun, marchand et bâtiments.
 
 signal back_requested
 signal recruit_requested
@@ -13,12 +13,18 @@ var stash_list: ItemList
 var stash_info: RichTextLabel
 var equip_btn: Button
 var sell_btn: Button
+var forge_btn: Button
 var shop_list: ItemList
 var shop_info: RichTextLabel
 var buy_btn: Button
 var gold_label: Label
 var message: Label
 var confirm: ConfirmationDialog
+## Bâtiments : texte, bouton de construction et bouton d'action (temple, bibliothèque) par clé.
+var bld_info: Dictionary = {}
+var bld_build: Dictionary = {}
+var bld_action: Dictionary = {}
+var tabs: TabContainer
 
 var selected_uid := -1
 var _hero_uids: Array = []
@@ -105,7 +111,7 @@ func _ready() -> void:
 
 	# --- colonne 3 : coffre et marchand
 	var c3 := _column(cols, 470)
-	var tabs := TabContainer.new()
+	tabs = TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	c3.add_child(tabs)
 	var stash_tab := VBoxContainer.new()
@@ -127,6 +133,9 @@ func _ready() -> void:
 	sell_btn = Button.new()
 	sell_btn.pressed.connect(_on_sell)
 	srow.add_child(sell_btn)
+	forge_btn = Button.new()
+	forge_btn.pressed.connect(_on_forge)
+	stash_tab.add_child(forge_btn)
 	var shop_tab := VBoxContainer.new()
 	shop_tab.name = "Marchand"
 	shop_tab.add_theme_constant_override("separation", 8)
@@ -140,6 +149,34 @@ func _ready() -> void:
 	buy_btn = Button.new()
 	buy_btn.pressed.connect(_on_buy)
 	shop_tab.add_child(buy_btn)
+	var bld_scroll := ScrollContainer.new()
+	bld_scroll.name = "Bâtiments"
+	bld_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(bld_scroll)
+	var bld_tab := VBoxContainer.new()
+	bld_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bld_tab.add_theme_constant_override("separation", 10)
+	bld_scroll.add_child(bld_tab)
+	for id in Guild.BUILDINGS:
+		var box := PanelContainer.new()
+		box.add_theme_stylebox_override("panel", UiAssets.panel_box(Color(0.16, 0.16, 0.2)))
+		bld_tab.add_child(box)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 6)
+		box.add_child(v)
+		bld_info[id] = _info_label(v)
+		var row := HBoxContainer.new()
+		v.add_child(row)
+		var b := Button.new()
+		b.pressed.connect(_on_build.bind(id))
+		row.add_child(b)
+		bld_build[id] = b
+		if id != "forge":
+			var a := Button.new()
+			a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			a.pressed.connect(_on_raise if id == "temple" else _on_study)
+			row.add_child(a)
+			bld_action[id] = a
 
 	message = Label.new()
 	message.add_theme_color_override("font_color", Color("#8fd3ff"))
@@ -215,6 +252,47 @@ func refresh() -> void:
 	_refresh_sheet()
 	_refresh_stash()
 	_refresh_buttons()
+	_refresh_buildings()
+
+
+## Bâtiments : état, prix, et action sur le héros choisi (temple, bibliothèque).
+func _refresh_buildings() -> void:
+	var g: Guild = Session.guild
+	var h := _hero()
+	for id in Guild.BUILDINGS:
+		var bd: Dictionary = Guild.BUILDINGS[id]
+		var built := g.has_building(id)
+		var state := "[color=#8ef08e]construite[/color]" if built else "[color=#9a9aa8]à construire : %d po[/color]" % int(bd["price"])
+		if id == "temple":
+			state = state.replace("construite", "construit")
+		var t := "[b]%s[/b] — %s\n%s" % [bd["name"], state, bd["desc"]]
+		var b: Button = bld_build[id]
+		b.visible = not built
+		b.text = "Construire (%d po)" % int(bd["price"])
+		b.disabled = g.gold < int(bd["price"])
+		if bld_action.has(id):
+			var a: Button = bld_action[id]
+			a.visible = built
+			if id == "temple":
+				if h != null and h.dead:
+					a.text = "Ressusciter %s (%d po)" % [h.name, Guild.raise_cost(h)]
+					a.disabled = g.gold < Guild.raise_cost(h)
+				else:
+					a.text = "Ressusciter (choisir un héros mort)"
+					a.disabled = true
+			else:
+				var why: String = g.study_reason(h) if h != null else "Choisissez un héros."
+				if h != null and why == "":
+					a.text = "Faire étudier %s : niveau %d (%d po)" % [h.name, h.level + 1, Guild.study_cost(h)]
+					a.disabled = g.gold < Guild.study_cost(h)
+				else:
+					a.text = "Faire étudier (niveau suivant)"
+					a.disabled = true
+					if built:
+						t += "\n[color=#ff8080]%s[/color]" % why
+		elif built:
+			t += "\n[color=#9a9aa8]Choisissez une arme, une armure ou un bouclier dans le coffre.[/color]"
+		bld_info[id].text = t
 
 
 ## Prochaine capacité ou prochain sort à débloquer.
@@ -380,6 +458,7 @@ func _refresh_buttons() -> void:
 			equip_btn.disabled = equip_btn.disabled or not ok
 	elif not Session.guild.stash.is_empty() or not _stash_scrolls.is_empty():
 		stash_info.text = "[color=#9a9aa8]Sélectionnez un objet. En gris : inutilisable par le héros choisi.[/color]"
+	_refresh_forge(sel)
 	var ssel := shop_list.get_selected_items()
 	buy_btn.disabled = ssel.is_empty()
 	buy_btn.text = "Acheter"
@@ -400,6 +479,26 @@ func _refresh_buttons() -> void:
 		shop_info.text = "[color=#9a9aa8]Prix du SRD. Le marchand rachète vos objets à moitié prix.[/color]"
 
 
+## Bouton de la forge, sous le coffre : visible une fois la forge construite.
+func _refresh_forge(sel: PackedInt32Array) -> void:
+	var g: Guild = Session.guild
+	forge_btn.visible = g.has_building("forge")
+	forge_btn.tooltip_text = ""
+	if sel.is_empty() or sel[0] >= g.stash.size():
+		forge_btn.text = "Forger (choisir une arme, une armure ou un bouclier)"
+		forge_btn.disabled = true
+		return
+	var it: Dictionary = g.stash[sel[0]]
+	var why := Guild.forge_reason(it)
+	if why != "":
+		forge_btn.text = "Forger : impossible"
+		forge_btn.tooltip_text = why
+		forge_btn.disabled = true
+		return
+	forge_btn.text = "Forger : %s +%d (%d po)" % [GameData.ITEMS[it["id"]]["name"], int(it.get("bonus", 0)) + 1, Guild.forge_cost(it)]
+	forge_btn.disabled = g.gold < Guild.forge_cost(it)
+
+
 # ---------------------------------------------------------------- actions
 
 func _on_hero_selected(idx: int) -> void:
@@ -407,6 +506,7 @@ func _on_hero_selected(idx: int) -> void:
 	_refresh_sheet()
 	_refresh_stash()
 	_refresh_buttons()
+	_refresh_buildings()
 
 
 func _on_unequip(slot: String) -> void:
@@ -468,6 +568,63 @@ func _on_buy() -> void:
 	_save()
 	Sons.play("pieces")
 	_say("Acheté : %s." % ("Potion de soins" if id == "potion" else GameData.ITEMS[id]["name"]))
+	refresh()
+
+
+func _on_build(id: String) -> void:
+	var err := Session.guild.build(id)
+	if err != "":
+		_say(err, false)
+		return
+	_save()
+	Sons.play("pieces")
+	_say("%s construite pour la guilde !" % Guild.BUILDINGS[id]["name"] if id != "temple" else "Temple construit pour la guilde !")
+	refresh()
+
+
+func _on_forge() -> void:
+	var sel := stash_list.get_selected_items()
+	if sel.is_empty() or sel[0] >= Session.guild.stash.size():
+		return
+	var index := sel[0]
+	var err := Session.guild.forge(index)
+	if err != "":
+		_say(err, false)
+		return
+	_save()
+	Sons.play("equiper")
+	var it: Dictionary = Session.guild.stash[index]
+	_say("La forge rend son œuvre : %s." % GameData.item_name(it))
+	refresh()
+	stash_list.select(index)
+	_refresh_buttons()
+
+
+func _on_raise() -> void:
+	var h := _hero()
+	if h == null:
+		return
+	var err := Session.guild.raise_dead(h.uid)
+	if err != "":
+		_say(err, false)
+		return
+	_save()
+	Sons.play("soin")
+	_say("Les prêtres du temple ramènent %s à la vie !" % h.name)
+	refresh()
+
+
+func _on_study() -> void:
+	var h := _hero()
+	if h == null:
+		return
+	var err := Session.guild.study(h.uid)
+	if err != "":
+		_say(err, false)
+		return
+	_save()
+	Sons.play("niveau")
+	_say("Après de longues heures à la bibliothèque, %s passe au niveau %d." % [h.name, h.level])
 	refresh()
 
 
