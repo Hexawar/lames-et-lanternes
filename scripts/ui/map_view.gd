@@ -263,6 +263,15 @@ func _deco(key: String) -> Texture2D:
 	return _decor[key]
 
 
+## Texture du thème du donjon (sol_crypte…), sinon celle du donjon classique.
+func _theme_deco(key: String) -> Texture2D:
+	if state.theme != "donjon":
+		var tex := _deco("%s_%s" % [key, state.theme])
+		if tex != null:
+			return tex
+	return _deco(key)
+
+
 ## Dessine une texture de case avec une orientation pseudo-aléatoire (fixe pour une case donnée),
 ## pour casser la répétition du motif.
 func _tile_tex(tex: Texture2D, r: Rect2, p: Vector2i, mod: Color) -> void:
@@ -305,8 +314,8 @@ func _draw() -> void:
 	var d := state.dungeon
 	var font := get_theme_default_font()
 	var view := Rect2(Vector2.ZERO, size).grow(tile)
-	var tex_floor := _deco("sol")
-	var tex_wall := _deco("mur")
+	var tex_floor := _theme_deco("sol")
+	var tex_wall := _theme_deco("mur")
 	var tex_stairs := _deco("escalier")
 	for y in d.height:
 		for x in d.width:

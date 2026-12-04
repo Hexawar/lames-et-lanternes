@@ -82,8 +82,9 @@ static func format_meta(meta: Dictionary) -> String:
 		date = "%s/%s/%s %s" % [date.substr(8, 2), date.substr(5, 2), date.substr(0, 4), date.substr(11, 5)]
 	var party: Array = meta.get("party", [])
 	var diff: String = GameData.DIFFICULTIES.get(meta.get("difficulty", "normal"), GameData.DIFFICULTIES["normal"])["name"]
-	return "%s\nÉtage %d/%d · %s · niveau %d · %d po · %s" % [
-		", ".join(party), int(meta.get("floor", 1)), GameData.FLOORS, diff, int(meta.get("level", 1)), int(meta.get("gold", 0)), date]
+	var theme: String = GameData.THEMES.get(meta.get("theme", "donjon"), GameData.THEMES["donjon"])["name"]
+	return "%s\n%s, étage %d/%d · %s · niveau %d · %d po · %s" % [
+		", ".join(party), theme, int(meta.get("floor", 1)), GameData.FLOORS, diff, int(meta.get("level", 1)), int(meta.get("gold", 0)), date]
 
 
 func _rebuild() -> void:

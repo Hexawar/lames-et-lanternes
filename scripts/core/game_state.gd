@@ -56,6 +56,8 @@ var depth: int = 1
 var settled: bool = false
 ## Difficulté de l'expédition : clé de GameData.DIFFICULTIES.
 var difficulty: String = "normal"
+## Thème du donjon (GameData.THEMES), tiré au sort au début de l'expédition.
+var theme: String = "donjon"
 ## Bruitages déclenchés depuis le dernier passage de la session (non sauvegardé ; la session les joue puis vide la liste).
 var sounds: Array = []
 ## Effets visuels depuis le dernier passage de la session (non sauvegardés) :
@@ -65,9 +67,10 @@ var fx: Array = []
 
 # ---------------------------------------------------------------- mise en place
 
-func setup_new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, diff: String = "normal") -> void:
+func setup_new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, diff: String = "normal", theme_id: String = "") -> void:
 	dice = Dice.new(seed_value)
 	difficulty = diff if GameData.DIFFICULTIES.has(diff) else "normal"
+	theme = theme_id if GameData.THEMES.has(theme_id) else GameData.THEME_ORDER[dice.rng.randi_range(0, GameData.THEME_ORDER.size() - 1)]
 	creatures.clear()
 	hero_ids.clear()
 	next_id = 1
@@ -84,14 +87,14 @@ func setup_new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, 
 	game_over = false
 	victory = false
 	boss_killed = false
-	say("[b]Votre groupe pénètre dans le donjon.[/b] Trouvez l'escalier (>) de chaque étage et terrassez le seigneur du donjon au niveau %d." % GameData.FLOORS)
+	say("[b]%s[/b] Trouvez l'escalier (>) de chaque étage et terrassez le seigneur du donjon au niveau %d." % [GameData.THEMES[theme]["intro"], GameData.FLOORS])
 	build_floor()
 
 
 func build_floor() -> void:
 	creatures = creatures.filter(func(c): return c.is_hero)
 	dungeon = Dungeon.new()
-	dungeon.generate(dice.rng, MAP_W, MAP_H, floor_num >= GameData.FLOORS)
+	dungeon.generate(dice.rng, MAP_W, MAP_H, floor_num >= GameData.FLOORS, theme)
 	chests.clear()
 	mode = EXPLORE
 	order.clear()
@@ -109,7 +112,7 @@ func build_floor() -> void:
 	if floor_num >= GameData.FLOORS:
 		say("[color=%s][b]Étage %d[/b] — Un grondement résonne : le seigneur du donjon vous attend quelque part ici.[/color]" % [C_FIGHT, floor_num])
 	else:
-		say("[color=%s][b]Étage %d[/b][/color] — L'obscurité vous entoure." % [C_INFO, floor_num])
+		say("[color=%s][b]Étage %d[/b][/color] — %s" % [C_INFO, floor_num, GameData.THEMES[theme]["floor"]])
 	update_visibility()
 	check_threats()
 
@@ -198,6 +201,16 @@ func _spawn(kind: String, p: Vector2i) -> Creature:
 	return m
 
 
+## Monstres favoris du thème à cette profondeur.
+func theme_monsters(at_depth: int) -> Array:
+	var out: Array = []
+	var fav: Dictionary = GameData.THEMES[theme]["monsters"]
+	for k in fav:
+		if at_depth >= int(fav[k][0]) and at_depth <= int(fav[k][1]):
+			out.append(k)
+	return out
+
+
 func _spawn_encounter(cells: Array, budget: int) -> Array:
 	# Budget en PX « ajusté » façon 5e : plus il y a de monstres, plus la rencontre coûte.
 	var spawned: Array = []
@@ -213,6 +226,11 @@ func _spawn_encounter(cells: Array, budget: int) -> Array:
 		if fits:
 			pool = p
 			break
+	var favored := theme_monsters(depth)
+	pool = pool.duplicate()
+	for k in favored:
+		if not pool.has(k):
+			pool.append(k)
 	var total := 0
 	while spawned.size() < 6 and not cells.is_empty():
 		var affordable: Array = []
@@ -228,6 +246,10 @@ func _spawn_encounter(cells: Array, budget: int) -> Array:
 				if GameData.MONSTERS[k]["xp"] < GameData.MONSTERS[cheapest]["xp"]:
 					cheapest = k
 			affordable = [cheapest]
+		# Les monstres du thème sortent trois fois plus souvent.
+		for k in affordable.duplicate():
+			if favored.has(k):
+				affordable.append_array([k, k])
 		var kind: String = affordable[dice.rng.randi_range(0, affordable.size() - 1)]
 		var m := _spawn(kind, cells.pop_back())
 		spawned.append(m)
@@ -2486,6 +2508,7 @@ func to_dict() -> Dictionary:
 		"rested_this_floor": rested_this_floor, "game_over": game_over,
 		"victory": victory, "boss_killed": boss_killed,
 		"loot": loot.duplicate(true), "depth": depth, "settled": settled, "difficulty": difficulty,
+		"theme": theme,
 	}
 
 
@@ -2520,5 +2543,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.depth = d.get("depth", s.floor_num)
 	s.settled = d.get("settled", false)
 	s.difficulty = d.get("difficulty", "normal")
+	s.theme = d.get("theme", "donjon")
+	if not GameData.THEMES.has(s.theme):
+		s.theme = "donjon"
 	s.update_visibility()
 	return s

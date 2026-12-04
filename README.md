@@ -41,7 +41,16 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
    | Bonus maximum des objets | selon la profondeur | selon la profondeur | un cran de plus (jusqu'à +3) |
 
    Exemple avec un héros de niveau 6 et un de niveau 1 : profondeur 1 en facile, 4 en normal, 6 en difficile. La difficulté est enregistrée avec la partie (les anciennes sauvegardes sont en normal).
-3. **Exploration** d'un donjon de 5 étages générés aléatoirement : brouillard de guerre, coffres (or, potions, parchemins, armes et protections enchantées, objets magiques), escalier vers l'étage suivant, **repos long** une fois par étage (risque d'embuscade). Les objets trouvés vont dans le **sac du groupe** (touche I) : on peut les équiper aussitôt sur un héros, hors combat ; l'objet remplacé retourne dans le sac.
+3. **Exploration** d'un donjon de 5 étages générés aléatoirement, dont le **thème** est tiré au sort à chaque expédition (affiché en haut du panneau et dans les sauvegardes) :
+
+   | Thème | Étages | Monstres favoris |
+   |---|---|---|
+   | Donjon | Salles rectangulaires et couloirs | Ceux de la profondeur |
+   | Crypte oubliée | Nombreuses petites salles à piliers | Morts-vivants : squelettes, zombies, goules, nécrophages, et deux monstres propres, le **spectre** et la **momie** (son poing effraie) |
+   | Cavernes | Grottes aux formes irrégulières, boyaux sinueux | Bêtes : rats, loups, ours-hiboux, trolls, hydres, vers pourpres, et l'**araignée géante** (morsure empoisonnée) et l'**otyugh** (ses tentacules entravent) |
+   | Forteresse naine | Grandes salles à colonnes, larges couloirs | Automates et envahisseurs : orcs, golems, géants du feu, et l'**armure animée**, la **gargouille** et le **golem de chair** |
+
+   Chaque thème a ses textures de sol et de mur ; ses monstres favoris s'ajoutent à ceux de la profondeur et sortent trois fois plus souvent. Brouillard de guerre, coffres (or, potions, parchemins, armes et protections enchantées, objets magiques), escalier vers l'étage suivant, **repos long** une fois par étage (risque d'embuscade). Les objets trouvés vont dans le **sac du groupe** (touche I) : on peut les équiper aussitôt sur un héros, hors combat ; l'objet remplacé retourne dans le sac.
    **Objets magiques** (trouvés dans les coffres, de plus en plus puissants avec la profondeur ; une image chacun) :
 
    | Objet | Effet |
@@ -79,7 +88,7 @@ Simplifications : grille où les diagonales coûtent 1 case, on peut traverser l
 | Étourdi | Ne peut ni bouger ni agir ; rate d'office ses JS de Force et de Dextérité ; attaques contre lui avec l'avantage. |
 | Ralenti | Déplacement divisé par deux, -2 à la CA et aux JS de Dextérité, pas de réaction (ni attaque d'opportunité), une seule attaque par tour. |
 
-- **Sources** : morsure du **loup** (JS FOR DD 11 ou à terre), griffes de la **goule** (JS CON DD 10 ou paralysé ; les elfes y sont insensibles), **Présence terrifiante** du dragon rouge adulte (JS SAG DD 19 ou effrayé), et les sorts Rayon empoisonné, Toile d'araignée, Immobilisation de personne / de monstre, Explosion solaire (aveugle).
+- **Sources** : morsure du **loup** (JS FOR DD 11 ou à terre), griffes de la **goule** (JS CON DD 10 ou paralysé ; les elfes y sont insensibles), **Présence terrifiante** du dragon rouge adulte (JS SAG DD 19 ou effrayé), poing de la **momie** (JS SAG DD 11 ou effrayé), morsure de l'**araignée géante** (JS CON DD 11 ou empoisonné), tentacules de l'**otyugh** (JS FOR DD 13 ou entravé), et les sorts Rayon empoisonné, Toile d'araignée, Immobilisation de personne / de monstre, Explosion solaire (aveugle).
 - **Sorts de contrôle** : **Sommeil** (sans JS : 5d8 PV d'ennemis endormis autour de la cible, du plus faible au plus fort), **Injonction** (JS SAG ou à terre, et perd son prochain tour), **Terreur** (JS SAG ou effrayé : les ennemis à 3 cases fuient au lieu d'agir), **Lenteur** (JS SAG ou ralentis, 6 ennemis au plus), **Mot de pouvoir étourdissant** (sans JS, une cible de 150 PV au plus, puis JS CON à chaque tour).
 - **Durée** : la victime retente son jet de sauvegarde à la fin de chacun de ses tours (10 rounds au plus) ; tous les états prennent fin avec le combat. Le clerc les soigne avec **Restauration partielle** (empoisonné, paralysé, aveuglé).
 - **Jets de sauvegarde des héros** : maîtrise dans ceux de leur classe (guerrier FOR/CON, roublard DEX/INT, magicien INT/SAG, clerc SAG/CHA). Les halfelins ont l'avantage contre la peur, les nains contre le poison. Les seigneurs du donjon ont l'avantage contre les états.

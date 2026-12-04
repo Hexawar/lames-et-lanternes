@@ -19,6 +19,7 @@ func _initialize() -> void:
 	_test_control_spells()
 	_test_magic_items()
 	_test_dragon_breath()
+	_test_themes()
 	_test_opportunity()
 	_test_new_classes()
 	for diff in GameData.DIFFICULTY_ORDER:
@@ -429,6 +430,67 @@ func _test_magic_items() -> void:
 	check(g.buy("parchemin_sommeil") == "" and int(g.scrolls.get("parchemin_sommeil", 0)) == 1 and g.stash.is_empty(), "achat d'un parchemin")
 	check(int(Guild.from_dict(g.to_dict()).scrolls.get("parchemin_sommeil", 0)) == 1, "parchemins de la guilde sauvegardés")
 	check(Guild.scrolls_text(g.scrolls) == "1 × Parchemin de sommeil", "texte des parchemins")
+
+
+func _test_themes() -> void:
+	print("- Thèmes de donjon")
+	for k in GameData.MONSTERS:
+		check(ResourceLoader.exists("res://assets/minis/%s.png" % k), "figurine du monstre %s" % k)
+	for th in GameData.THEME_ORDER:
+		check(Dungeon.STYLES.has(th) and GameData.THEMES[th].has("intro"), "thème %s complet" % th)
+		for k in GameData.THEMES[th]["monsters"]:
+			check(GameData.MONSTERS.has(k), "monstre du thème %s inconnu : %s" % [th, k])
+		if th != "donjon":
+			check(ResourceLoader.exists("res://assets/decor/sol_%s.png" % th), "texture de sol du thème %s" % th)
+		# Étages : tout le sol est accessible depuis le départ, escalier compris
+		for sd in 6:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 100 + sd
+			var d := Dungeon.new()
+			d.generate(rng, 48, 32, sd == 5, th)
+			var reach := d.bfs_distances(d.start)
+			var floor_cells := 0
+			var cut := 0
+			for y in d.height:
+				for x in d.width:
+					if d.is_floor(Vector2i(x, y)):
+						floor_cells += 1
+						if not reach.has(Vector2i(x, y)):
+							cut += 1
+			check(d.rooms.size() >= 6 and cut == 0 and floor_cells > 250, "étage %s n° %d : %d salles, %d cases de sol, %d hors d'atteinte" % [th, sd, d.rooms.size(), floor_cells, cut])
+			check(sd == 5 or reach.has(d.stairs), "escalier accessible (%s n° %d)" % [th, sd])
+			check(d.rooms.all(func(r): return not d.room_cells(r).is_empty()), "aucune salle vide (%s n° %d)" % [th, sd])
+	# Tirage du thème à chaque expédition
+	var seen := {}
+	for sd in 40:
+		var t := GameState.new()
+		t.setup_new_game(_party(1), sd + 1)
+		seen[t.theme] = true
+	check(seen.size() == GameData.THEME_ORDER.size(), "les %d thèmes sont tirés au sort (%d vus)" % [GameData.THEME_ORDER.size(), seen.size()])
+	# Monstres favoris : la crypte grouille de morts-vivants, spectres et momies n'apparaissent que là
+	var share := {}
+	for th in ["donjon", "crypte"]:
+		var s := GameState.new()
+		s.setup_new_game(_leveled_party(6), 21, 3, "normal", th)
+		check(s.theme == th, "thème imposé : %s" % th)
+		var undead := 0
+		var total := 0
+		var own := 0
+		for i in 15:
+			s.build_floor()
+			for m in s.monsters():
+				total += 1
+				if m.traits.has("undead"):
+					undead += 1
+				if m.mtype == "spectre" or m.mtype == "momie":
+					own += 1
+		share[th] = float(undead) / maxi(1, total)
+		check(own > 0 if th == "crypte" else own == 0, "spectres et momies : %d (%s)" % [own, th])
+		check(GameState.from_dict(s.to_dict()).theme == th, "thème sauvegardé (%s)" % th)
+	check(share["crypte"] > share["donjon"] + 0.15, "plus de morts-vivants dans la crypte (%.0f %% contre %.0f %%)" % [share["crypte"] * 100, share["donjon"] * 100])
+	var cr := GameState.new()
+	cr.setup_new_game(_party(1), 3, 3, "normal", "crypte")
+	check(cr.theme_monsters(6).has("momie") and cr.theme_monsters(6).has("spectre") and not cr.theme_monsters(1).has("momie"), "monstres de la crypte selon la profondeur")
 
 
 func _test_dragon_breath() -> void:

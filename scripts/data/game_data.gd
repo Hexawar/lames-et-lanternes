@@ -665,6 +665,43 @@ const MONSTERS := {
 			{"name": "Fouet de feu", "to_hit": 14, "dice": "2d6", "dmg": 8, "range": 6},
 		],
 	},
+	# Monstres propres aux thèmes de donjon (THEMES) : ils n'apparaissent que dans leur thème.
+	"spectre": {
+		"name": "Spectre", "letter": "S", "color": "#b8c8e8", "ac": 12, "hp": "5d8", "speed": 8, "dex": 14, "xp": 200,
+		"attacks": [{"name": "Absorption de vie", "to_hit": 4, "dice": "3d6", "dmg": 0, "range": 1}], "traits": ["undead"],
+	},
+	"momie": {
+		"name": "Momie", "letter": "m", "color": "#c8b47a", "ac": 11, "hp": "9d8+27", "speed": 4, "dex": 8, "xp": 700,
+		"save": 2, "traits": ["undead"],
+		"attacks": [{"name": "Poing pourrissant", "to_hit": 5, "dice": "4d6", "dmg": 3, "range": 1,
+			"cond": {"id": "effraye", "save": "wis", "dc": 11, "rounds": 3, "repeat": true}}],
+	},
+	"araignee_geante": {
+		"name": "Araignée géante", "letter": "a", "color": "#6a5a7a", "ac": 14, "hp": "4d10+4", "speed": 6, "dex": 16, "xp": 200,
+		"attacks": [{"name": "Morsure", "to_hit": 5, "dice": "1d8", "dmg": 3, "range": 1,
+			"cond": {"id": "empoisonne", "save": "con", "dc": 11, "rounds": 3, "repeat": true}}],
+	},
+	"otyugh": {
+		"name": "Otyugh", "letter": "Q", "color": "#8a7a4a", "ac": 14, "hp": "12d10+36", "speed": 6, "dex": 11, "xp": 1800,
+		"multi": 3, "save": 1,
+		"attacks": [{"name": "Tentacules et morsure", "to_hit": 6, "dice": "1d8", "dmg": 5, "range": 1,
+			"cond": {"id": "entrave", "save": "str", "dc": 13, "rounds": 3, "repeat": true}}],
+	},
+	"armure_animee": {
+		"name": "Armure animée", "letter": "A", "color": "#a8b0c0", "ac": 18, "hp": "6d8+6", "speed": 5, "dex": 11, "xp": 200,
+		"multi": 2, "traits": ["construct"],
+		"attacks": [{"name": "Coup", "to_hit": 4, "dice": "1d6", "dmg": 2, "range": 1}],
+	},
+	"gargouille": {
+		"name": "Gargouille", "letter": "q", "color": "#7a8088", "ac": 15, "hp": "7d8+21", "speed": 8, "dex": 11, "xp": 450,
+		"multi": 2,
+		"attacks": [{"name": "Morsure et griffes", "to_hit": 4, "dice": "1d6", "dmg": 2, "range": 1}],
+	},
+	"golem_chair": {
+		"name": "Golem de chair", "letter": "C", "color": "#b08a80", "ac": 9, "hp": "11d8+44", "speed": 6, "dex": 9, "xp": 1800,
+		"multi": 2, "save": 1, "traits": ["construct"],
+		"attacks": [{"name": "Coup", "to_hit": 7, "dice": "2d8", "dmg": 4, "range": 1}],
+	},
 }
 
 ## Monstres rencontrés selon la profondeur (1 à MAX_DEPTH).
@@ -696,6 +733,35 @@ const DEPTH_BOSS := {
 	9: "troll", 10: "geant_collines", 11: "geant_givre", 12: "hydre", 13: "geant_feu", 14: "golem_pierre",
 	15: "jeune_dragon_rouge", 16: "geant_tempetes", 17: "ver_pourpre", 18: "golem_fer",
 	19: "dragon_rouge_adulte", 20: "balor",
+}
+
+## Thèmes de donjon, tirés au sort à chaque expédition : forme des étages (Dungeon.STYLES),
+## textures (sol_<thème>, mur_<thème> dans assets/decor, sinon celles du donjon) et monstres
+## favoris : [profondeur min, max] où chacun s'ajoute aux monstres de la profondeur, trois fois
+## plus souvent choisi que les autres.
+const THEME_ORDER := ["donjon", "crypte", "caverne", "forteresse"]
+const THEMES := {
+	"donjon": {
+		"name": "Donjon", "intro": "Votre groupe pénètre dans le donjon.",
+		"floor": "L'obscurité vous entoure.", "monsters": {},
+	},
+	"crypte": {
+		"name": "Crypte oubliée", "intro": "Votre groupe descend dans une crypte oubliée, où les morts ne reposent pas en paix.",
+		"floor": "Une odeur de poussière et de mort flotte entre les piliers.",
+		"monsters": {"squelette": [1, 6], "zombie": [2, 7], "spectre": [2, 6], "goule": [3, 9], "momie": [5, 10], "necrophage": [6, 13]},
+	},
+	"caverne": {
+		"name": "Cavernes", "intro": "Votre groupe s'enfonce dans des cavernes naturelles, repaire de bêtes affamées.",
+		"floor": "L'eau goutte de la voûte ; l'écho porte loin.",
+		"monsters": {"rat": [1, 3], "loup": [1, 5], "araignee_geante": [2, 6], "ours_hibou": [5, 10], "otyugh": [7, 12],
+			"troll": [9, 15], "hydre": [13, 18], "ver_pourpre": [16, 20]},
+	},
+	"forteresse": {
+		"name": "Forteresse naine", "intro": "Votre groupe franchit les portes d'une forteresse naine abandonnée, gardée par d'anciens automates.",
+		"floor": "De grandes salles à colonnes s'ouvrent devant vous.",
+		"monsters": {"orc": [2, 7], "armure_animee": [2, 6], "gargouille": [3, 8], "golem_chair": [7, 12],
+			"golem_pierre": [13, 20], "geant_feu": [14, 19], "golem_fer": [17, 20]},
+	},
 }
 
 const NAMES := {
