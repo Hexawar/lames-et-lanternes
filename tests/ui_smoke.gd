@@ -130,9 +130,16 @@ func _run() -> void:
 	gs.selected_uid = fighter.uid
 	gs._on_unequip("bouclier")
 	check(fighter.ac() == 16 and session.guild.stash.size() == 1, "bouclier retiré vers le coffre (CA 16)")
+	check(gs.stash_list.get_item_tooltip(0).contains("CA +2 : classe d'armure"), "bulle du bouclier dans le coffre : CA expliquée")
 	gs.stash_list.select(0)
 	gs._on_equip()
 	check(fighter.ac() == 18 and session.guild.stash.is_empty(), "bouclier rééquipé")
+	await _frames(1)
+	var slot_tips: Array = gs.slots_box.find_children("*", "RichTextLabel", true, false).map(func(l): return l.tooltip_text)
+	check(slot_tips.any(func(t): return t.contains("CA (classe d'armure) : ")), "bulle de l'armure portée : CA expliquée")
+	var cape_tip := GameData.item_tooltip(GameData.new_item("cape_protection"))
+	check(cape_tip.contains("CA +1 : classe d'armure") and cape_tip.contains("JS +1 : bonus à tous les jets de sauvegarde"), "bulle de la cape de protection : CA et JS expliqués")
+	check(GameData.item_tooltip(GameData.new_item("baguette_toile")).contains("DD (degré de difficulté)"), "bulle d'une baguette : DD expliqué")
 	session.guild.gold = 1000
 	var shop_idx: int = gs._shop_ids.find("epee_deux_mains")
 	gs.shop_list.select(shop_idx)
