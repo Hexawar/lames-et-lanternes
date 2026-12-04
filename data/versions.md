@@ -4,6 +4,20 @@ Notes de chaque version publiée, de la plus récente à la plus ancienne. **Ell
 
 **Pour publier une version** : dans la pull request de version, passer `application/config/version` (project.godot) au nouveau numéro `AAAA.MM.JJ.x` et ajouter ici sa section `## AAAA.MM.JJ.x` (liste des changements pour les joueurs). À la fusion, une fois les tests passés sur `main`, le workflow « Publier » exporte le jeu, construit le zip et crée la release : son texte est l'en-tête d'installation, puis cette section, puis l'empreinte SHA-256 du zip.
 
+## 2026.12.05.0
+
+**Nouveau : la guilde prend de l'ampleur.** Des bâtiments à construire, des contrats à remplir, des succès à débloquer et neuf objets uniques à découvrir.
+
+- **Objets uniques** : neuf objets légendaires, chacun en un seul exemplaire, avec un effet qui leur est propre (Langue de feu, Masse de l'aube, Fléau des dragons, Brise-rouages, Arc de la sentinelle, Harnois d'adamantium, Amulette de cicatrisation, Anneau de vigilance, Cape des braises). On les trouve dès la profondeur 3, dans le coffre d'une salle secrète ou le trésor du seigneur du donjon. Leur nom s'affiche en doré.
+- **Bâtiments de la guilde** (nouvel onglet « Bâtiments ») : la **forge** (500 po) améliore une arme, une armure ou un bouclier du coffre jusqu'à +3 ; le **temple** (750 po) ramène un héros mort à la vie, contre 200 po par niveau ; la **bibliothèque** (500 po) fait gagner un niveau à un héros resté en retrait, sans dépasser le meilleur héros moins un niveau.
+- **Contrats** : au départ d'une expédition, la guilde propose trois contrats (purge, chasse, sauvetage, relique, marche forcée). Rempli, un contrat rapporte une **prime** en or et un point de **renommée** (sauf en difficulté facile). La renommée augmente les primes, et à partir de 3 points un contrat promet aussi un objet unique. L'avancement du contrat s'affiche en jeu.
+- **Succès et statistiques** (nouvel onglet « Succès ») : les exploits de la guilde sont comptés (expéditions, monstres vaincus, profondeur atteinte, or rapporté…) et 16 succès sont à débloquer ; ils sont annoncés au retour d'expédition.
+- **Jouer à la souris** : le **trajet** s'affiche au survol, avec le nombre de cases ; en combat, il passe au rouge au-delà du déplacement restant, et un « ! » orange prévient d'une attaque d'opportunité.
+- Les **sorts se visent à la souris** : la zone touchée s'affiche au survol, un clic lance le sort, clic droit ou Échap annule.
+- Le **clic droit** ouvre un menu : attaquer, lancer un sort, donner une potion, soigner, désamorcer un piège, descendre, aller ici, examiner.
+- Le **curseur** change selon la case survolée, un **double-clic** sur un ennemi l'attaque, et le **bouton du milieu** fait glisser la carte.
+- Les caractéristiques abrégées des objets (CA, JS, DD, dégâts) sont expliquées dans une **bulle au survol**, dans la guilde comme dans le sac du groupe.
+
 ## 2026.12.04.2
 
 **Un panneau de combat plus lisible.**
