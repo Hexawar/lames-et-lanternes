@@ -17,6 +17,15 @@ func check(cond: bool, msg: String) -> void:
 		fails += 1
 
 
+func _find_buttons(node: Node, prefix: String) -> Array:
+	var out: Array = []
+	for ch in node.get_children():
+		if ch is Button and ch.text.begins_with(prefix) and not ch.is_queued_for_deletion():
+			out.append(ch)
+		out.append_array(_find_buttons(ch, prefix))
+	return out
+
+
 func _frames(n: int) -> void:
 	for i in n:
 		await process_frame
@@ -218,6 +227,38 @@ func _run() -> void:
 	await _frames(3)
 	check(game0.log_box.size.y >= game0.LOG_MIN_H - 1, "le journal retrouve sa place (%d px)" % game0.log_box.size.y)
 	root.size = old_size
+	await _frames(2)
+
+	# --- combat dans une petite fenêtre : « Fin du tour » toujours visible, même si les actions défilent
+	var fcs: GameState = session.state
+	var old_size2 := root.size
+	root.size = Vector2i(1280, 640)
+	var clead := fcs.leader()
+	var kob := fcs._spawn("kobold", fcs._cells_near(clead.pos, 30).filter(func(p): return fcs.creature_at(p) == null and GameData.dist(p, clead.pos) >= 3)[0])
+	kob.awake = true
+	fcs.start_combat()
+	fcs.turn_index = fcs.order.find(clead.id)
+	clead.moves_left = 0
+	clead.action_used = true
+	clead.attacks_left = 0
+	game0._refresh()
+	await _frames(4)
+	var ends: Array = _find_buttons(game0, "Fin du tour")
+	check(ends.size() == 1, "un bouton Fin du tour en combat (%d)" % ends.size())
+	if ends.size() == 1:
+		var eb: Button = ends[0]
+		var er := eb.get_global_rect()
+		var inside: bool = er.end.y <= game0.size.y + 0.5 and eb.is_visible_in_tree()
+		if game0.actions_scroll.is_ancestor_of(eb):
+			var sr: Rect2 = game0.actions_scroll.get_global_rect()
+			inside = inside and er.position.y >= sr.position.y - 0.5 and er.end.y <= sr.end.y + 0.5
+		check(inside, "Fin du tour visible sans faire défiler (bouton %s, fenêtre %d px)" % [er, game0.size.y])
+		check(not eb.disabled and eb.text.contains("plus rien à faire"), "Fin du tour possible, signalé quand il ne reste rien à faire (%s)" % eb.text)
+	fcs.creatures.erase(kob)
+	fcs.mode = GameState.EXPLORE
+	fcs.order.clear()
+	root.size = old_size2
+	game0._refresh()
 	await _frames(2)
 
 	# --- sauvegarde / chargement (fenêtre)

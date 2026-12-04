@@ -700,6 +700,20 @@ func _test_follow() -> void:
 	for h in hs:
 		cells[h.pos] = true
 	check(cells.size() == 4, "jamais deux héros sur la même case")
+	# En combat, un allié inconscient dans un couloir ne bloque pas le passage : on échange de place.
+	s = _corridor_state()
+	hs = s.heroes()
+	for i in hs.size():
+		hs[i].pos = Vector2i(8 - i, 5)
+	hs[1].hp = 0
+	var foe := s._spawn("kobold", Vector2i(20, 5))
+	foe.awake = true
+	s.start_combat()
+	s.turn_index = s.order.find(hs[2].id)
+	hs[2].moves_left = 6
+	var down_pos: Vector2i = hs[1].pos
+	check(s.find_path(hs[2].pos, Vector2i(10, 5), false, true, hs[2].team).size() == 4, "le chemin traverse l'allié inconscient")
+	check(s.apply_action({"type": "move", "dir": Vector2i(1, 0)}) and hs[2].pos == down_pos and hs[1].pos == Vector2i(6, 5), "on enjambe un allié inconscient (échange de place)")
 
 
 func _test_dragon_breath() -> void:
