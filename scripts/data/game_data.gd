@@ -1001,6 +1001,47 @@ static func item_stats(it: Dictionary) -> String:
 			return t
 
 
+## Bulle d'un objet : ce que veulent dire ses caractéristiques (CA, JS, DD…), en toutes lettres.
+static func item_tooltip(it: Dictionary) -> String:
+	var d: Dictionary = ITEMS[it["id"]]
+	var b: int = it.get("bonus", 0)
+	var lines: Array = [item_name(it)]
+	match d["slot"]:
+		"arme", "distance":
+			var ab: String = d["ability"]
+			var mod_txt: String = "Force ou de Dextérité, le meilleur des deux (finesse)" if ab == "finesse" else ABILITY_LONG[ab]
+			lines.append("Dégâts : %s + modificateur de %s." % [d["dice"], mod_txt])
+			if b > 0:
+				lines.append("Arme magique +%d : +%d aux jets d'attaque et aux dégâts." % [b, b])
+			if d.get("two_handed", false):
+				lines.append("À deux mains : pas de bouclier en même temps.")
+			if int(d["range"]) > 1:
+				lines.append("Portée : %d cases." % int(d["range"]))
+		"armure":
+			var dm: int = d["dex_max"]
+			var dex := " + modificateur de Dextérité" if dm < 0 else ("" if dm == 0 else " + modificateur de Dextérité (%d au plus)" % dm)
+			lines.append("CA (classe d'armure) : %d%s." % [int(d["base"]) + b, dex])
+			if b > 0:
+				lines.append("Armure magique : +%d compris." % b)
+			lines.append("Plus la CA est haute, plus le porteur est difficile à toucher.")
+		"baguette":
+			lines.append(d["desc"])
+			lines.append("Charges restantes : %d sur %d." % [int(it.get("charges", d["charges"])), int(d["charges"])])
+			if d.has("dc"):
+				lines.append("DD (degré de difficulté) : le score que la cible doit atteindre à son jet de sauvegarde pour résister.")
+		"parchemin":
+			lines.append("Lance %s une seule fois, sans puiser dans la réserve de sorts." % SPELLS[d["spell"]]["name"])
+			lines.append("Lisible par : %s." % ", ".join(scroll_classes(it["id"])))
+		_:
+			if d.has("ac"):
+				lines.append("CA +%d : classe d'armure ; plus elle est haute, plus le porteur est difficile à toucher." % (int(d["ac"]) + b))
+				if d.has("save"):
+					lines.append("JS +%d : bonus à tous les jets de sauvegarde, pour résister aux sorts, poisons, souffles…" % (int(d["save"]) + b))
+			elif d.has("desc"):
+				lines.append(d["desc"])
+	return "\n".join(lines)
+
+
 ## Nouvel objet (charges pleines pour une baguette).
 static func new_item(item_id: String, bonus: int = 0) -> Dictionary:
 	var it := {"id": item_id, "bonus": bonus}

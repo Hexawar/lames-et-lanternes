@@ -291,6 +291,8 @@ func _refresh_sheet() -> void:
 		lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if it != null:
 			lab.text = "[color=#9a9aa8]%s[/color]\n[b]%s[/b] — %s" % [GameData.SLOT_NAMES[slot], GameData.item_name(it), GameData.item_stats(it)]
+			lab.tooltip_text = GameData.item_tooltip(it)
+			icon.tooltip_text = lab.tooltip_text
 		else:
 			var empty := "vide"
 			if slot == "armure" and h.cls == "magicien":
@@ -313,6 +315,7 @@ func _refresh_stash() -> void:
 	for it in Session.guild.stash:
 		var usable := h != null and GameData.can_use(h.cls, it["id"])
 		var idx := stash_list.add_item("%s — %s" % [GameData.item_name(it), GameData.item_stats(it)], UiAssets.item_icon(it["id"]))
+		stash_list.set_item_tooltip(idx, GameData.item_tooltip(it))
 		if not usable:
 			stash_list.set_item_custom_fg_color(idx, Color(0.55, 0.55, 0.6))
 	_stash_scrolls.clear()
@@ -343,6 +346,7 @@ func _build_shop() -> void:
 			continue
 		var it := {"id": id, "bonus": 0}
 		shop_list.add_item("%s — %s — %d po" % [d["name"], GameData.item_stats(it), d["price"]], UiAssets.item_icon(id))
+		shop_list.set_item_tooltip(shop_list.item_count - 1, GameData.item_tooltip(it))
 		_shop_ids.append(id)
 
 
