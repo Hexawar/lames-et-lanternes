@@ -547,6 +547,46 @@ func _cure_target(c: Creature, sp: Dictionary) -> int:
 	return a.id if a != null and a.is_hero else c.id
 
 
+## Allié à stabiliser : l'allié sélectionné s'il est inconscient, sinon le premier inconscient à portée.
+func _stabilize_target(c: Creature, max_range: int) -> int:
+	var s: GameState = Session.state
+	var a := s.get_creature(ally_id)
+	if a != null and a.is_down() and not a.stable:
+		return a.id
+	for h in s.heroes():
+		if h.is_down() and not h.stable and GameData.dist(c.pos, h.pos) <= max_range:
+			return h.id
+	return a.id if a != null and a.is_hero else c.id
+
+
+## Allié à qui donner un effet bénéfique : l'allié sélectionné s'il ne l'a pas encore, sinon le
+## premier allié conscient à portée qui ne l'a pas.
+func _buff_target(c: Creature, sp: Dictionary) -> int:
+	var s: GameState = Session.state
+	var bid: String = sp["buff"]
+	var a := s.get_creature(ally_id)
+	if a != null and a.is_hero and a.is_conscious() and not a.has_cond(bid):
+		return a.id
+	for h in s.conscious_heroes():
+		if not h.has_cond(bid) and GameData.dist(c.pos, h.pos) <= int(sp["range"]):
+			return h.id
+	return c.id
+
+
+## Ce sort de soutien sert-il sur cet allié en ce moment ?
+static func ally_spell_useful(sp: Dictionary, c: Creature) -> bool:
+	match sp["kind"]:
+		"heal":
+			return c.hp < c.max_hp and not c.dead
+		"cure":
+			return (sp["cures"] as Array).any(func(cid): return c.has_cond(cid))
+		"stabilize":
+			return c.is_down() and not c.stable
+		"buff":
+			return c.is_conscious() and not c.has_cond(sp["buff"])
+	return false
+
+
 ## Sorts proposés au héros dans la situation actuelle (en combat : sans les sorts trop longs).
 func _usable_spells(c: Creature) -> Array:
 	var out: Array = []
@@ -615,6 +655,10 @@ func _cast_id(entry: String, c: Creature, forced_tid: int = -2) -> void:
 			tid = -1
 		"cure":
 			tid = _cure_target(c, sp)
+		"stabilize":
+			tid = _stabilize_target(c, int(sp["range"]))
+		"buff":
+			tid = _buff_target(c, sp)
 		"revive":
 			var a := s.get_creature(ally_id)
 			if a == null or not a.dead:
@@ -1066,7 +1110,7 @@ func _refresh_party(s: GameState) -> void:
 			hp_text.text = "MORT"
 			hp_text.add_theme_color_override("font_color", Color("#ff6b6b"))
 		elif h.hp <= 0:
-			hp_text.text = "INCONSCIENT (%d✓ %d✗)" % [h.death_successes, h.death_failures]
+			hp_text.text = "INCONSCIENT (stabilisé)" if h.stable else "INCONSCIENT (%d✓ %d✗)" % [h.death_successes, h.death_failures]
 			hp_text.add_theme_color_override("font_color", Color("#ff9a50"))
 		else:
 			hp_text.text = "PV %d / %d · CA %d" % [h.hp, h.max_hp, h.ac()]
@@ -1456,7 +1500,8 @@ func _fill_actions(s: GameState) -> void:
 	if s.living_heroes().size() > 1:
 		_btn("Changer de chef [Tab]", func(): Session.submit({"type": "cycle_leader"}), true,
 			"Le héros suivant prend la tête du groupe : c'est lui que l'on dirige, les autres le suivent en file.")
-	# Sorts utiles hors combat (soins seulement si quelqu'un est blessé, Retour à la vie si un héros est mort).
+	# Sorts utiles hors combat (soins seulement si quelqu'un est blessé, Retour à la vie si un héros est mort,
+	# Assistance et Résistance tant qu'un allié ne les a pas).
 	for h in s.living_heroes():
 		var useful := _explore_spells(s, h)
 		useful.append_array(_item_entries(h, true))
@@ -1488,7 +1533,9 @@ func _explore_spells(s: GameState, h: Creature) -> Array:
 			out.append(sp_id)
 		elif kind == "revive" and dead:
 			out.append(sp_id)
-		elif kind == "cure" and s.living_heroes().any(func(x): return not x.conditions.is_empty()):
+		elif kind == "cure" and s.living_heroes().any(func(x): return ally_spell_useful(GameData.SPELLS[sp_id], x)):
+			out.append(sp_id)
+		elif kind == "buff" and s.conscious_heroes().any(func(x): return ally_spell_useful(GameData.SPELLS[sp_id], x)):
 			out.append(sp_id)
 	return out
 
@@ -1575,7 +1622,7 @@ func _on_spell_menu(id: int) -> void:
 ## lanceur, confirmée d'un clic), "none" (lancé tout de suite : soins de groupe, retour à la vie).
 static func aim_side(sp: Dictionary) -> String:
 	match sp["kind"]:
-		"heal", "cure":
+		"heal", "cure", "stabilize", "buff":
 			return "ally"
 		"area":
 			return "self"
@@ -1847,7 +1894,7 @@ func context_items(tile: Vector2i) -> Array:
 				var sp: Dictionary = GameData.SPELLS[_entry_spell(h, entry)]
 				if aim_side(sp) != "ally" or not _can_cast_now(h, entry):
 					continue
-				var useful: bool = c.hp < c.max_hp if sp["kind"] == "heal" else (sp["cures"] as Array).any(func(cid): return c.has_cond(cid))
+				var useful := ally_spell_useful(sp, c)
 				var in_range := GameData.dist(h.pos, c.pos) <= int(sp["range"])
 				if not useful:
 					continue

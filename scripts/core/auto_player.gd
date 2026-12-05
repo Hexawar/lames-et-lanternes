@@ -130,7 +130,7 @@ static func _combat_action(s: GameState) -> Dictionary:
 		for sp_id in spells:
 			var sp: Dictionary = GameData.SPELLS[sp_id]
 			var kind: String = sp["kind"]
-			if kind in ["heal", "heal_all", "revive", "cure"] or not _can_cast(c, sp_id):
+			if kind in ["heal", "heal_all", "revive", "cure", "stabilize", "buff"] or not _can_cast(c, sp_id):
 				continue
 			# Sorts sans dégâts (Immobilisation, Toile) : seulement sur une cible coriace et sensible.
 			if not sp.has("dice") and not _control_worth_it(s, sp, t):
