@@ -356,6 +356,13 @@ func _run() -> void:
 	# Visée : zone autour du lanceur (Mains brûlantes), annulée au clic droit ; zone sur l'ennemi survolé
 	check(game0.aim_side(GameData.SPELLS["boule_de_feu"]) == "enemy" and game0.aim_side(GameData.SPELLS["soins"]) == "ally"
 		and game0.aim_side(GameData.SPELLS["mains_brulantes"]) == "self" and game0.aim_side(GameData.SPELLS["retour_a_la_vie"]) == "none", "camp visé selon le sort")
+	check(game0.aim_side(GameData.SPELLS["epargner_les_mourants"]) == "ally" and game0.aim_side(GameData.SPELLS["assistance"]) == "ally"
+		and game0.aim_side(GameData.SPELLS["poigne_electrique"]) == "enemy", "tours de magie : Épargner les mourants et Assistance visent un allié")
+	var assist: Dictionary = GameData.SPELLS["assistance"]
+	check(game0.ally_spell_useful(assist, mlead) and not game0.ally_spell_useful(GameData.SPELLS["epargner_les_mourants"], mlead), "Assistance utile sur un allié debout, Épargner les mourants non")
+	mlead.conditions["assistance"] = {"rounds": 10, "src": -1}
+	check(not game0.ally_spell_useful(assist, mlead), "Assistance inutile sur un allié qui l'a déjà")
+	mlead.conditions.erase("assistance")
 	game0._start_aim("mains_brulantes", mage2)
 	game0._on_tile_hovered(far)
 	check(not game0._aim.is_empty() and mv.aim_cells.has(mage2.pos) and mv.mouse_default_cursor_shape == Control.CURSOR_CROSS, "Mains brûlantes : zone affichée autour du magicien")

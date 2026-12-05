@@ -803,7 +803,7 @@ func _search_roll(hs: Array, p: Vector2i, dc: int) -> Dictionary:
 		if GameData.dist(h.pos, p) > 5 or not dungeon.line_clear(h.pos, p):
 			continue
 		in_range = true
-		if int(_d20(h, false, false)["nat"]) + perception(h) >= dc:
+		if int(_d20(h, false, false)["nat"]) + perception(h) + _assist(h) >= dc:
 			return {"in_range": true, "hero": h}
 	return {"in_range": in_range, "hero": null}
 
@@ -834,8 +834,11 @@ func _act_disarm() -> bool:
 			best = h
 	var tname: String = GameData.TRAPS[trap["kind"]]["name"].to_lower()
 	var r := _d20(best, false, false)
-	var total: int = int(r["nat"]) + disarm_bonus(best)
+	var help := _assist(best)
+	var total: int = int(r["nat"]) + disarm_bonus(best) + help
 	var dc: int = trap["dc"]
+	if help > 0:
+		say("%s bénéficie de l'assistance : +%d." % [best.name, help])
 	if total >= dc:
 		trap["spent"] = true
 		trap["disarmed"] = true
@@ -1144,9 +1147,11 @@ func _act_event(choice: String) -> bool:
 func _event_roll(ev: Dictionary, opt: String) -> Dictionary:
 	var h := event_hero(opt)
 	var r := _d20(h, false, false)
-	var total: int = int(r["nat"]) + event_bonus(h, opt)
+	var help := _assist(h)
+	var total: int = int(r["nat"]) + event_bonus(h, opt) + help
 	var dc := event_dc(ev, opt)
-	return {"hero": h, "ok": total >= dc, "text": "%s%s = %d contre DD %d" % [r["text"], GameData.signed(event_bonus(h, opt)), total, dc]}
+	var extra := " + %d (assistance)" % help if help > 0 else ""
+	return {"hero": h, "ok": total >= dc, "text": "%s%s%s = %d contre DD %d" % [r["text"], GameData.signed(event_bonus(h, opt)), extra, total, dc]}
 
 
 func _bless(intro: String) -> void:
@@ -1267,19 +1272,33 @@ func start_combat() -> void:
 	for m in monsters():
 		if m.awake:
 			fighters.append(m)
+	var assisted: Array = []
 	for f in fighters:
 		f.initiative = _roll_initiative(f)
+		var help := _assist(f)
+		if help > 0:
+			f.initiative += help
+			assisted.append(f.id)
 	fighters.sort_custom(_by_initiative)
 	var parts: Array = []
 	for f in fighters:
 		order.append(f.id)
-		parts.append("%s %d" % [f.name, f.initiative])
+		parts.append("%s %d%s" % [f.name, f.initiative, " (assistance)" if assisted.has(f.id) else ""])
 	say("[color=%s][b]Combat ![/b][/color] Initiative (d20 + DEX) : %s" % [C_FIGHT, ", ".join(parts)])
 	turn_index = 0
 	var first := current_actor()
 	_reset_turn(first)
 	_start_of_turn(first)
 	_announce_turn(first)
+
+
+## Assistance (tour de magie du clerc) : 1d4 à ajouter au prochain test de caractéristique de c,
+## puis l'effet prend fin (0 sans assistance).
+func _assist(c: Creature) -> int:
+	if c == null or not c.has_cond("assistance"):
+		return 0
+	c.conditions.erase("assistance")
+	return dice.d(4)
 
 
 ## d20 + DEX ; Instinct sauvage du barbare (niveau 7) : avec l'avantage.
@@ -1312,6 +1331,8 @@ func _reset_turn(c: Creature) -> void:
 	if c.has_cond("ralenti"):
 		c.moves_left = maxi(1, c.speed / 2)
 		c.reaction_used = true   # ralenti : pas de réaction
+	if c.has_cond("transi"):
+		c.moves_left = maxi(0, c.moves_left - 2)
 	if c.has_cond("entrave") or c.is_incapacitated():
 		c.moves_left = 0
 
@@ -1414,8 +1435,9 @@ func _end_combat() -> void:
 	turn_index = 0
 	say("[color=%s]Le combat est terminé.[/color]" % C_GOOD)
 	# Simplification : les états prennent fin avec le combat.
-	if living_heroes().any(func(h): return not h.conditions.is_empty()):
-		say("Les héros se remettent de leurs états (%s)." % _cond_names_of(living_heroes()))
+	var suffered := _cond_names_of(living_heroes())
+	if suffered != "":
+		say("Les héros se remettent de leurs états (%s)." % suffered)
 	for c in creatures:
 		c.conditions.clear()
 		c.raging = false
@@ -1925,6 +1947,12 @@ func saving_throw(t: Creature, ab: String, dc: int, cond_id: String = "") -> Dic
 	if t.is_hero and blessed:
 		total += dice.d(4)
 		how += " (béni)"
+	# Résistance (tour de magie du clerc) : +1d4 au prochain jet de sauvegarde.
+	if t.has_cond("resistance"):
+		var rb := dice.d(4)
+		t.conditions.erase("resistance")
+		total += rb
+		how += " (résistance +%d)" % rb
 	return {"total": total, "text": "JS %s %d%s" % [short, total, how], "ok": total >= dc}
 
 
@@ -1986,7 +2014,10 @@ func _end_of_turn(c: Creature) -> void:
 		st["rounds"] = int(st.get("rounds", 0)) - 1
 		if int(st["rounds"]) <= 0:
 			c.conditions.erase(cid)
-			say("%s n'est plus %s." % [c.name, cname])
+			if GameData.CONDITIONS[cid].get("good", false):
+				say("%s : l'effet de %s prend fin." % [c.name, GameData.CONDITIONS[cid]["name"]])
+			else:
+				say("%s n'est plus %s." % [c.name, cname])
 
 
 ## Avantage / désavantage d'une attaque de att contre tgt (à d cases) dus à leurs états.
@@ -2105,6 +2136,8 @@ func _cond_names_of(list: Array) -> String:
 	var names: Array = []
 	for c in list:
 		for cid in c.conditions:
+			if GameData.CONDITIONS[cid].get("good", false):
+				continue
 			var n: String = GameData.CONDITIONS[cid]["name"].to_lower()
 			if not names.has(n):
 				names.append(n)
@@ -2635,7 +2668,7 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 	var c: Creature = _turn_hero(peer) if mode == COMBAT else _explore_actor(actor_id)
 	if c == null or (source == "" and not c.spells().has(spell_id)):
 		return false
-	var supportive := kind == "heal" or kind == "heal_all" or kind == "revive" or kind == "cure"
+	var supportive := kind in ["heal", "heal_all", "revive", "cure", "stabilize", "buff"]
 	if mode == EXPLORE and not supportive:
 		say("Aucun ennemi en vue.")
 		return false
@@ -2716,6 +2749,35 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 				say("%s n'est ni empoisonné, ni paralysé, ni aveuglé." % t.name)
 				return false
 			say("[color=%s]%s sur %s : n'est plus %s ![/color]" % [C_GOOD, head, t.name, ", ".join(cured)])
+		"stabilize":
+			if t == null or not t.is_down():
+				say("Choisissez un allié inconscient (0 PV) à stabiliser.")
+				return false
+			if GameData.dist(c.pos, t.pos) > max_range:
+				say("%s doit être au contact de %s pour %s." % [c.name, t.name, sp["name"]])
+				return false
+			if t.stable:
+				say("%s est déjà stabilisé." % t.name)
+				return false
+			t.stable = true
+			say("[color=%s]%s sur %s : stabilisé, il ne fait plus de jets contre la mort.[/color]" % [C_GOOD, head, t.name])
+		"buff":
+			if t == null or not t.is_hero or not t.is_conscious():
+				say("Choisissez un allié conscient.")
+				return false
+			if GameData.dist(c.pos, t.pos) > max_range:
+				say("%s doit être au contact de %s pour %s." % [c.name, t.name, sp["name"]])
+				return false
+			var bid: String = sp["buff"]
+			if t.has_cond(bid):
+				say("%s bénéficie déjà de %s." % [t.name, sp["name"]])
+				return false
+			# Un seul allié à la fois : l'effet quitte l'allié qui le tenait de ce lanceur.
+			for h in heroes():
+				if h.has_cond(bid) and int(h.conditions[bid].get("src", -1)) == c.id:
+					h.conditions.erase(bid)
+			_set_cond(t, {"id": bid, "rounds": 10}, 0, "", c)
+			say("[color=%s]%s sur %s : %s[/color]" % [C_GOOD, head, t.name, GameData.CONDITIONS[bid]["desc"]])
 		"attack":
 			if not _valid_enemy_target(c, t, max_range):
 				return false
@@ -2914,7 +2976,8 @@ func _area_spell(c: Creature, t: Creature, sp: Dictionary, kind: String, head: S
 func _spell_attack(c: Creature, t: Creature, head: String, dice_expr: String, dmg_bonus: int, sp: Dictionary = {}) -> void:
 	var d := GameData.dist(c.pos, t.pos)
 	var cm := _cond_modifiers(c, t, d)
-	var r := _d20(c, cm["adv"], cm["dis"] or _enemy_adjacent(c))
+	# Une attaque de sort à distance a le désavantage au contact d'un ennemi (pas Poigne électrique).
+	var r := _d20(c, cm["adv"], cm["dis"] or (int(sp.get("range", 99)) > 1 and _enemy_adjacent(c)))
 	var nat: int = r["nat"]
 	var to_hit := c.prof() + c.spell_mod()
 	var total := nat + to_hit
@@ -2930,6 +2993,12 @@ func _spell_attack(c: Creature, t: Creature, head: String, dice_expr: String, dm
 	var cond: Dictionary = sp.get("cond", {})
 	if not cond.is_empty() and t.is_conscious():
 		inflict(t, cond, _spell_dc(c), str(cond["save"]), c)
+	if sp.get("no_reaction", false) and t.is_conscious():
+		t.reaction_used = true
+		say("  %s ne peut plus réagir jusqu'à son prochain tour." % t.name)
+	if int(sp.get("chill", 0)) > 0 and t.is_conscious():
+		_set_cond(t, {"id": "transi", "rounds": 1}, 0, "", c)
+		say("  %s est transi : %d cases de déplacement en moins à son prochain tour." % [t.name, int(sp["chill"])])
 
 
 ## Ennemi visible le plus proche à portée (rayons suivants quand la cible est tombée).

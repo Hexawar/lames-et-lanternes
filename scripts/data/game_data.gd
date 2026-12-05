@@ -116,7 +116,7 @@ const CLASSES := {
 		"weapon_prof": ["dague", "baton", "arbalete"],
 		"unarmored": 13,
 		"saves": ["int", "wis"],
-		"spell_ability": "int", "spells": ["trait_de_feu", "projectile_magique", "rayon_empoisonne", "mains_brulantes", "sommeil", "rayon_ardent",
+		"spell_ability": "int", "spells": ["trait_de_feu", "rayon_de_givre", "poigne_electrique", "projectile_magique", "rayon_empoisonne", "mains_brulantes", "sommeil", "rayon_ardent",
 			"toile_d_araignee", "immobilisation_de_personne", "terreur", "lenteur", "boule_de_feu", "fletrissement", "cone_de_froid",
 			"immobilisation_de_monstre", "desintegration", "doigt_de_mort", "mot_de_pouvoir_etourdissant", "explosion_solaire", "nuee_de_meteores"],
 		"features": {
@@ -136,7 +136,7 @@ const CLASSES := {
 		"weapon_prof": ["simple"],
 		"unarmored": 10,
 		"saves": ["wis", "cha"],
-		"spell_ability": "wis", "spells": ["flamme_sacree", "injonction", "soins", "mot_de_guerison", "priere_de_guerison",
+		"spell_ability": "wis", "spells": ["flamme_sacree", "epargner_les_mourants", "assistance", "resistance", "injonction", "soins", "mot_de_guerison", "priere_de_guerison",
 			"immobilisation_de_personne", "restauration_partielle", "esprits_gardiens",
 			"retour_a_la_vie", "mot_de_guerison_de_groupe", "soins_de_groupe", "colonne_de_flamme", "guerison", "mise_a_mal",
 			"tempete_de_feu", "explosion_solaire", "guerison_de_groupe"],
@@ -354,6 +354,19 @@ const CONDITIONS := {
 		"name": "Ralenti", "icon": "R", "color": "#7fd6d6",
 		"desc": "Déplacement divisé par deux, -2 à la CA et aux jets de sauvegarde de Dextérité, pas de réaction, une seule attaque par tour.",
 	},
+	"transi": {
+		"name": "Transi", "icon": "G", "color": "#a8e4ff",
+		"desc": "Engourdi par le froid : 2 cases de déplacement en moins.",
+	},
+	# Effets bénéfiques (good) : tours de magie du clerc, une fois utilisés ils prennent fin.
+	"assistance": {
+		"name": "Assistance", "icon": "+", "color": "#9ee6a0", "good": true,
+		"desc": "+1d4 à son prochain test de caractéristique : initiative, fouille, désamorçage d'un piège ou épreuve d'un événement.",
+	},
+	"resistance": {
+		"name": "Résistance", "icon": "+", "color": "#e6d49e", "good": true,
+		"desc": "+1d4 à son prochain jet de sauvegarde.",
+	},
 }
 ## États qui donnent le désavantage aux attaques de la créature qui les subit.
 const COND_ATTACK_DIS := ["empoisonne", "effraye", "a_terre", "entrave", "aveugle"]
@@ -367,7 +380,11 @@ const COND_MELEE_CRIT := ["paralyse", "endormi"]
 ##        sauvegarde, une cible), area (zone autour du lanceur), blast (zone autour de la cible),
 ##        sleep (endort les ennemis autour de la cible, des plus faibles aux plus forts, dans la
 ##        limite d'une réserve de PV « dice »), heal (soin d'un allié), heal_all (soin des alliés à
-##        portée), revive (relève un héros mort), cure (met fin aux états « cures » d'un allié).
+##        portée), revive (relève un héros mort), cure (met fin aux états « cures » d'un allié),
+##        stabilize (stabilise un allié à 0 PV), buff (effet bénéfique « buff » sur un allié : un
+##        seul allié à la fois par lanceur, 10 rounds au plus en combat, fin avec le combat).
+## no_reaction : la cible touchée ne peut plus réagir jusqu'à son prochain tour.
+## chill : la cible touchée perd autant de cases de déplacement à son prochain tour (état Transi).
 ## cond : état infligé si la cible rate son JS (ou est touchée, pour « attack ») :
 ##        id, save (JS pour s'en libérer à la fin de chacun de ses tours si repeat), rounds (durée max),
 ##        flee (effrayé : fuit au lieu d'agir), skip (à terre : perd son prochain tour).
@@ -382,6 +399,14 @@ const SPELLS := {
 	"trait_de_feu": {
 		"name": "Trait de feu", "kind": "attack", "cost": 0, "learn": 1, "range": 24, "dice": "1d10",
 		"desc": "Tour de magie. Attaque de sort à distance : 1d10 dégâts de feu (+1d10 aux niveaux 5, 11 et 17).",
+	},
+	"rayon_de_givre": {
+		"name": "Rayon de givre", "kind": "attack", "cost": 0, "learn": 1, "range": 12, "dice": "1d8", "chill": 2,
+		"desc": "Tour de magie. Attaque de sort à distance : 1d8 dégâts de froid (+1d8 aux niveaux 5, 11 et 17). La cible touchée est transie : 2 cases de déplacement en moins à son prochain tour.",
+	},
+	"poigne_electrique": {
+		"name": "Poigne électrique", "kind": "attack", "cost": 0, "learn": 1, "range": 1, "dice": "1d8", "no_reaction": true,
+		"desc": "Tour de magie. Attaque de sort au contact, sans désavantage : 1d8 dégâts de foudre (+1d8 aux niveaux 5, 11 et 17). La cible touchée ne peut plus réagir jusqu'à son prochain tour : on peut s'éloigner d'elle sans subir d'attaque d'opportunité.",
 	},
 	"projectile_magique": {
 		"name": "Projectile magique", "kind": "auto", "cost": 1, "learn": 1, "range": 24, "darts": 3, "dice": "1d4+1",
@@ -468,6 +493,18 @@ const SPELLS := {
 	"flamme_sacree": {
 		"name": "Flamme sacrée", "kind": "save", "cost": 0, "learn": 1, "range": 12, "save": "dex", "dice": "1d8",
 		"desc": "Tour de magie. JS de Dextérité ou 1d8 dégâts radiants (+1d8 aux niveaux 5, 11 et 17).",
+	},
+	"epargner_les_mourants": {
+		"name": "Épargner les mourants", "kind": "stabilize", "cost": 0, "learn": 1, "range": 1,
+		"desc": "Tour de magie. Au contact : un allié inconscient (0 PV) est stabilisé et ne fait plus de jets contre la mort.",
+	},
+	"assistance": {
+		"name": "Assistance", "kind": "buff", "buff": "assistance", "cost": 0, "learn": 1, "range": 1,
+		"desc": "Tour de magie. Au contact : l'allié ajoute 1d4 à son prochain test de caractéristique (initiative, fouille, désamorçage d'un piège, épreuve d'un événement). Un seul allié à la fois ; l'effet prend fin avec le combat.",
+	},
+	"resistance": {
+		"name": "Résistance", "kind": "buff", "buff": "resistance", "cost": 0, "learn": 4, "range": 1,
+		"desc": "Tour de magie. Au contact : l'allié ajoute 1d4 à son prochain jet de sauvegarde (10 rounds au plus en combat). Un seul allié à la fois ; l'effet prend fin avec le combat.",
 	},
 	"injonction": {
 		"name": "Injonction", "kind": "save", "cost": 1, "learn": 1, "range": 12, "save": "wis", "only": "not_undead",

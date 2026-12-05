@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_test_difficulty()
 	_test_conditions()
 	_test_control_spells()
+	_test_cantrips()
 	_test_magic_items()
 	_test_unique_items()
 	_test_guild_buildings()
@@ -1463,6 +1464,125 @@ func _oa_count(s: GameState) -> int:
 	return s.log_lines.filter(func(l): return str(l).contains("attaque d'opportunité !")).size()
 
 
+## Lance un tour de magie d'attaque jusqu'à toucher (un 1 naturel rate toujours). Vrai s'il a touché.
+func _cantrip_until_hit(s: GameState, c: Creature, spell_id: String, t: Creature) -> bool:
+	for i in 20:
+		_caster_turn(s, c)
+		var hp := t.hp
+		if not s.apply_action({"type": "spell", "spell": spell_id, "target": t.id, "actor": c.id}):
+			return false
+		if t.hp < hp:
+			return true
+		t.hp = hp
+	return false
+
+
+func _test_cantrips() -> void:
+	print("- Tours de magie utilitaires")
+	var low := _party(4)
+	check(["trait_de_feu", "rayon_de_givre", "poigne_electrique"].all(func(id): return low[3].spells().has(id)),
+		"magicien de niveau 1 : Trait de feu, Rayon de givre, Poigne électrique")
+	check(["flamme_sacree", "epargner_les_mourants", "assistance"].all(func(id): return low[1].spells().has(id)) and not low[1].spells().has("resistance"),
+		"clerc de niveau 1 : Flamme sacrée, Épargner les mourants, Assistance ; Résistance au niveau 4")
+	var party := _leveled_party(5)
+	var fighter: Creature = party[0]
+	var cleric: Creature = party[1]
+	var rogue: Creature = party[2]
+	var wizard: Creature = party[3]
+	check(cleric.spells().has("resistance") and wizard.spell_cost("poigne_electrique") == 0 and cleric.spell_cost("assistance") == 0,
+		"Résistance au niveau 5 ; les tours de magie sont gratuits")
+	var s := GameState.new()
+	s.setup_new_game(party, 31)
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	var cells: Array = s._cells_near(wizard.pos, 4)
+	wizard.pos = cells[0]
+	var near := _free_cells(s, wizard.pos, 1)
+	cleric.pos = near[0]
+	fighter.pos = near[1]
+	rogue.pos = near[2]
+	wizard.abilities["int"] = 40
+
+	# Poigne électrique : au contact, la cible touchée ne peut plus réagir
+	var spot := _free_cells(s, wizard.pos, 1)
+	var orc := s._spawn("orc", spot[0])
+	orc.awake = true
+	orc.hp = 500
+	_caster_turn(s, wizard)
+	check(s.threatening(wizard, wizard.pos).has(orc), "l'orc au contact menace le magicien")
+	var far := s._spawn("orc", _free_cells(s, wizard.pos, 4).filter(func(p): return GameData.dist(p, wizard.pos) >= 3)[0])
+	far.awake = true
+	check(not s.apply_action({"type": "spell", "spell": "poigne_electrique", "target": far.id, "actor": wizard.id}), "Poigne électrique : seulement au contact")
+	s.creatures.erase(far)
+	check(_cantrip_until_hit(s, wizard, "poigne_electrique", orc), "Poigne électrique touche l'orc")
+	check(orc.reaction_used and not s.threatening(wizard, wizard.pos).has(orc), "Poigne électrique : plus de réaction, on peut fuir sans attaque d'opportunité")
+	s._reset_turn(orc)
+	check(not orc.reaction_used, "l'orc retrouve sa réaction à son tour")
+
+	# Rayon de givre : la cible touchée perd 2 cases de déplacement à son prochain tour
+	orc.pos = _free_cells(s, wizard.pos, 6).filter(func(p): return GameData.dist(p, wizard.pos) >= 3)[0]
+	check(_cantrip_until_hit(s, wizard, "rayon_de_givre", orc), "Rayon de givre touche l'orc")
+	check(orc.has_cond("transi"), "Rayon de givre : l'orc est transi")
+	s._reset_turn(orc)
+	check(orc.moves_left == orc.speed - 2, "transi : 2 cases de déplacement en moins (%d/%d)" % [orc.moves_left, orc.speed])
+	s._end_of_turn(orc)
+	check(not orc.has_cond("transi"), "transi : l'effet prend fin après son tour")
+	s.creatures.erase(orc)
+
+	# Épargner les mourants : stabilise un allié à 0 PV au contact (un ennemi reste en vue : le combat continue)
+	var watcher := s._spawn("orc", _free_cells(s, cleric.pos, 8).filter(func(p): return GameData.dist(p, cleric.pos) >= 5)[0])
+	watcher.awake = true
+	fighter.hp = 0
+	fighter.death_failures = 1
+	_caster_turn(s, cleric)
+	fighter.pos = _free_cells(s, cleric.pos, 6).filter(func(p): return GameData.dist(p, cleric.pos) >= 3)[0]
+	check(not s.apply_action({"type": "spell", "spell": "epargner_les_mourants", "target": fighter.id, "actor": cleric.id}), "Épargner les mourants : seulement au contact")
+	fighter.pos = _free_cells(s, cleric.pos, 1)[0]
+	check(not s.apply_action({"type": "spell", "spell": "epargner_les_mourants", "target": rogue.id, "actor": cleric.id}), "Épargner les mourants : sans effet sur un allié debout")
+	check(s.apply_action({"type": "spell", "spell": "epargner_les_mourants", "target": fighter.id, "actor": cleric.id}) and fighter.stable,
+		"Épargner les mourants : le guerrier est stabilisé")
+	s._death_save(fighter)
+	check(fighter.death_failures == 1 and not fighter.dead, "stabilisé : plus de jets contre la mort")
+	fighter.hp = fighter.max_hp
+	fighter.stable = false
+	fighter.death_failures = 0
+	s.creatures.erase(watcher)
+
+	# Assistance : +1d4 au prochain test de caractéristique, un seul allié à la fois
+	s._end_combat()
+	fighter.pos = _free_cells(s, cleric.pos, 1)[0]
+	rogue.pos = _free_cells(s, cleric.pos, 1)[0]
+	check(s.apply_action({"type": "spell", "spell": "assistance", "target": fighter.id, "actor": cleric.id}) and fighter.has_cond("assistance"),
+		"Assistance lancée hors combat sur le guerrier")
+	check(not s.apply_action({"type": "spell", "spell": "assistance", "target": fighter.id, "actor": cleric.id}), "le guerrier a déjà l'assistance")
+	check(s.apply_action({"type": "spell", "spell": "assistance", "target": rogue.id, "actor": cleric.id}) and rogue.has_cond("assistance") and not fighter.has_cond("assistance"),
+		"Assistance passe au roublard : un seul allié à la fois")
+	var help := s._assist(rogue)
+	check(help >= 1 and help <= 4 and not rogue.has_cond("assistance"), "assistance : +%d, puis l'effet prend fin" % help)
+	check(s.apply_action({"type": "spell", "spell": "assistance", "target": fighter.id, "actor": cleric.id}), "Assistance sur le guerrier avant le combat")
+	var orc2 := s._spawn("orc", _free_cells(s, fighter.pos, 6).filter(func(p): return GameData.dist(p, fighter.pos) >= 3)[0])
+	orc2.awake = true
+	s.start_combat()
+	check(not fighter.has_cond("assistance") and s.log_lines.any(func(l): return "%s %d (assistance)" % [fighter.name, fighter.initiative] in l),
+		"assistance ajoutée à l'initiative du guerrier")
+
+	# Résistance : +1d4 au prochain jet de sauvegarde ; un effet bénéfique n'est pas un état à soigner
+	_caster_turn(s, cleric)
+	wizard.pos = _free_cells(s, cleric.pos, 1)[0]
+	check(s.apply_action({"type": "spell", "spell": "resistance", "target": wizard.id, "actor": cleric.id}) and wizard.has_cond("resistance"),
+		"Résistance lancée sur le magicien")
+	check(cleric.action_used, "Résistance : une action en combat")
+	var sv := s.saving_throw(wizard, "dex", 10)
+	check("résistance +" in str(sv["text"]) and not wizard.has_cond("resistance"), "Résistance ajoutée au JS puis terminée (%s)" % sv["text"])
+	_caster_turn(s, cleric)
+	s.apply_action({"type": "spell", "spell": "resistance", "target": wizard.id, "actor": cleric.id})
+	var n_log := s.log_total
+	s._end_combat()
+	check(not wizard.has_cond("resistance"), "les effets bénéfiques prennent fin avec le combat")
+	check(not s.log_lines.slice(s.log_lines.size() - (s.log_total - n_log)).any(func(l): return "se remettent" in l), "pas d'« état » à soigner pour une résistance")
+	var restored := GameState.from_dict(str_to_var(var_to_str(s.to_dict())))
+	check(restored != null, "partie sauvegardée et rechargée")
+
+
 func _test_opportunity() -> void:
 	print("- Attaques d'opportunité")
 	var party := _leveled_party(5)
@@ -1724,7 +1844,7 @@ func _test_high_levels() -> void:
 	var cleric: Creature = party[1]
 	var rogue: Creature = party[2]
 	var wizard: Creature = party[3]
-	check(wizard.level == 20 and wizard.spells().size() == 19, "le magicien 20 connaît 19 sorts (%d)" % wizard.spells().size())
+	check(wizard.level == 20 and wizard.spells().size() == 21, "le magicien 20 connaît 21 sorts (%d)" % wizard.spells().size())
 	check(wizard.spell_cost("projectile_magique") == 0 and wizard.spell_cost("boule_de_feu") == 3, "Maîtrise des sorts")
 	check(GameData.cantrip_dice("1d10", 20) == "4d10" and GameData.cantrip_dice("1d8", 5) == "2d8", "tours de magie renforcés")
 	check(wizard.slots_max == 45, "45 emplacements au niveau 20")
