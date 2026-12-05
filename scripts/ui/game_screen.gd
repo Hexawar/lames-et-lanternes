@@ -242,7 +242,7 @@ func tutorial_facts(s: GameState) -> Dictionary:
 	var heroes := s.heroes()
 	var combat := s.mode == GameState.COMBAT
 	if not combat:
-		f["exploration"] = {"etages": GameData.FLOORS}
+		f["exploration"] = {"etages": s.floors}
 		if not s.contract.is_empty():
 			f["contrat"] = {}
 		for ch in s.chests:
@@ -319,6 +319,9 @@ func _build_overlay() -> void:
 	overlay_summary = Label.new()
 	overlay_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	overlay_summary.add_theme_font_size_override("font_size", 18)
+	# Les longues lignes du bilan (dénouement d'un chapitre de campagne) passent à la ligne.
+	overlay_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	overlay_summary.custom_minimum_size = Vector2(760, 0)
 	box.add_child(overlay_summary)
 	var b := Button.new()
 	b.text = "Retour à la guilde"
@@ -1187,7 +1190,7 @@ func _refresh() -> void:
 		_last_floor = s.floor_num
 		if Session.save_game("auto"):
 			_note("Nouvel étage : sauvegarde automatique.")
-	header.text = "%s  ·  étage %d / %d  ·  prof. %d\n%s · %d po · Potions : %d · Parchemins : %d" % [GameData.THEMES[s.theme]["name"], s.floor_num, GameData.FLOORS,
+	header.text = "%s  ·  étage %d / %d  ·  prof. %d\n%s · %d po · Potions : %d · Parchemins : %d" % [GameData.THEMES[s.theme]["name"], s.floor_num, s.floors,
 		s.depth, GameData.DIFFICULTIES[s.difficulty]["name"], s.gold, s.potions, s.scrolls.values().reduce(func(acc, n): return acc + int(n), 0)]
 	header.tooltip_text = _wrap("%s.\n\nProfondeur : niveau de danger de l'étage (monstres, or, objets).\n\n%s" % [GameData.THEMES[s.theme]["intro"].trim_suffix("."), GameData.DIFFICULTIES[s.difficulty]["desc"]])
 	if not s.contract.is_empty():
@@ -1651,7 +1654,7 @@ func _fill_actions(s: GameState) -> void:
 	_btn("Sac du groupe (%d) [I]" % s.loot.size(), _open_inventory, true,
 		"Butin de l'expédition (%d objet(s)) : équiper un objet trouvé sur un héros, ou ranger un objet porté. Ce qui reste dans le sac rejoint le coffre de la guilde en cas de victoire." % s.loot.size())
 	_btn("Descendre [Entrée]", func(): Session.submit({"type": "descend"}), s.party_on_stairs(),
-		"Le groupe descend à l'étage %d. L'étage %d abrite le seigneur du donjon. Sauvegarde automatique à l'arrivée." % [s.floor_num + 1, GameData.FLOORS],
+		"Le groupe descend à l'étage %d. L'étage %d abrite le seigneur du donjon. Sauvegarde automatique à l'arrivée." % [s.floor_num + 1, s.floors],
 		"un héros doit se tenir sur l'escalier.")
 	_btn("Fouiller [X]", func(): Session.submit({"type": "search"}), true,
 		"Chaque héros fait un jet de Sagesse (Perception) pour repérer les pièges et les portes secrètes à 5 cases et en vue. Une même cachette ne se fouille qu'une fois.\nLes héros repèrent aussi d'eux-mêmes ce qui est à leur portée (Perception passive : 10 + bonus).")

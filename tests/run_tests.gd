@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_test_unique_items()
 	_test_guild_buildings()
 	_test_contracts()
+	_test_campaign()
 	_test_achievements()
 	_test_dragon_breath()
 	_test_themes()
@@ -38,6 +39,7 @@ func _initialize() -> void:
 	_simulate_high_levels(NEW_PARTY)
 	_simulate_many("normal", SRD_PARTY)
 	_simulate_high_levels(SRD_PACT_PARTY)
+	_simulate_campaign()
 	print("")
 	print("==== %s ====" % ("TOUS LES TESTS PASSENT" if failures == 0 else "%d ÉCHEC(S)" % failures))
 	quit(1 if failures > 0 else 0)
@@ -764,6 +766,69 @@ func _test_contracts() -> void:
 	var gb := Guild.from_dict(str_to_var(var_to_str(g.to_dict())))
 	check(gb.renown == 4 and gb.contracts == g.contracts, "renommée et tableau sauvegardés")
 	check(not Contracts.gives_renown("facile") and Contracts.gives_renown("normal") and Contracts.gives_renown("difficile"), "pas de renommée en difficulté facile")
+
+
+func _test_campaign() -> void:
+	print("- Campagne")
+	var chs := Campaign.chapters()
+	check(chs.size() >= 4 and Campaign.data()["name"] != "" and Campaign.data()["pitch"] != "", "campagne décrite, au moins 4 chapitres")
+	for i in chs.size():
+		var ch: Dictionary = chs[i]
+		var tag := "chapitre %d" % (i + 1)
+		check(GameData.THEMES.has(ch["theme"]) and GameData.MONSTERS.has(ch["boss"]) and Contracts.KINDS.has(ch["kind"]), "%s : thème, seigneur et objectif connus" % tag)
+		check(int(ch["floors"]) >= 2 and int(ch["floors"]) <= 10 and int(ch["min_depth"]) >= int(ch["floors"]) and int(ch["level"]) >= 1, "%s : de 2 à 10 étages, profondeur minimale cohérente" % tag)
+		for k in ["title", "boss_title", "goal", "intro", "outro"]:
+			check(str(ch[k]) != "", "%s : texte %s" % [tag, k])
+		if ch["kind"] in ["sauvetage", "relique"]:
+			check(int(ch["floor"]) >= 2 and int(ch["floor"]) < int(ch["floors"]), "%s : étage de l'objectif avant le dernier" % tag)
+		check(i == 0 or int(ch["level"]) > int(chs[i - 1]["level"]), "%s : niveau conseillé croissant" % tag)
+	var c1 := Campaign.chapter_contract(0)
+	check(c1["campaign"] == Campaign.DEFAULT and int(c1["chapter"]) == 0 and Contracts.title(c1) == "Chapitre 1 : La crypte profanée" and Contracts.goal(c1) == chs[0]["goal"], "contrat du chapitre 1")
+	check(Campaign.chapter_contract(chs.size()).is_empty() and Campaign.chapter_contract(-1).is_empty(), "pas de chapitre hors de la campagne")
+	check(Contracts.prime(c1, 3, 0) == int(chs[0]["rate"]) * 3 and Contracts.prime(c1, 3, 5) == roundi(int(chs[0]["rate"]) * 3 * 1.5), "prime du chapitre : son taux × profondeur, renommée comprise")
+	check(Campaign.final_depth(c1, 1) == 3 and Campaign.final_depth(c1, 7) == 7, "profondeur du dernier étage d'un chapitre")
+	# Chapitre 1 : crypte de 3 étages, Profanateur au dernier
+	var s := GameState.new()
+	s.setup_new_game(_leveled_party(1), 61, 3, "normal", "", c1)
+	check(s.floors == 3 and s.theme == "crypte" and s.depth == 1, "chapitre 1 : 3 étages, crypte, profondeur 1 au départ")
+	check(chs[0]["intro"] in "\n".join(s.log_lines) and "Chapitre 1" in s.contract_progress(), "chapitre 1 : texte d'ouverture et avancement")
+	check(not s.contract_done() and "vaincre le Profanateur" in s.contract_progress(), "chapitre 1 : seigneur à vaincre (%s)" % s.contract_progress())
+	s.floor_num = 3
+	s.build_floor()
+	var bosses: Array = s.creatures.filter(func(c): return c.boss)
+	check(s.depth == 3 and bosses.size() == 1 and bosses[0].mtype == "necrophage" and "le Profanateur de la crypte" in bosses[0].name, "chapitre 1 : le Profanateur au dernier étage, profondeur 3 (%s)" % (bosses[0].name if not bosses.is_empty() else "aucun"))
+	s.boss_killed = true
+	check(s.contract_done() and "seigneur vaincu" in s.contract_progress(), "chapitre 1 : objectif rempli, seigneur vaincu")
+	var back := GameState.from_dict(str_to_var(var_to_str(s.to_dict())))
+	check(back.floors == 3 and back.contract["campaign"] == Campaign.DEFAULT, "nombre d'étages et chapitre sauvegardés avec la partie")
+	# Groupe bien plus fort que conseillé : le seigneur ordinaire de la profondeur, s'il est plus redoutable
+	check(Campaign.boss_kind(c1, 3) == "necrophage" and Campaign.boss_kind(c1, 12) == GameData.DEPTH_BOSS[12], "seigneur du chapitre, ou plus redoutable selon la profondeur")
+	s = GameState.new()
+	s.setup_new_game(_leveled_party(12), 62, 3, "normal", "", c1)
+	s.floor_num = 3
+	s.build_floor()
+	bosses = s.creatures.filter(func(c): return c.boss)
+	check(bosses.size() == 1 and bosses[0].mtype == GameData.DEPTH_BOSS[s.depth] and "le Profanateur de la crypte" in bosses[0].name, "groupe de niveau 12 : seigneur de la profondeur %d, titre du chapitre" % s.depth)
+	# Chapitre 4 : profondeur minimale même pour un groupe faible
+	var c4 := Campaign.chapter_contract(3)
+	s = GameState.new()
+	s.setup_new_game(_leveled_party(2), 63, 3, "normal", "", c4)
+	check(s.floors == int(chs[3]["floors"]) and s.depth == int(chs[3]["min_depth"]) - int(chs[3]["floors"]) + 1, "chapitre 4 : premier étage à la profondeur minimale (%d)" % s.depth)
+	# Expédition libre : 5 étages
+	s = GameState.new()
+	s.setup_new_game(_leveled_party(2), 64)
+	check(s.floors == GameData.FLOORS, "expédition libre : %d étages" % GameData.FLOORS)
+	# Guilde : avancement sauvegardé, campagne terminée
+	var g := Guild.new()
+	check(Campaign.done(g) == 0 and Campaign.next_index(g) == 0, "guilde neuve : chapitre 1 à jouer")
+	g.campaign = {"id": Campaign.DEFAULT, "done": 2}
+	var gb := Guild.from_dict(str_to_var(var_to_str(g.to_dict())))
+	check(Campaign.done(gb) == 2 and Campaign.next_index(gb) == 2, "avancement de la campagne sauvegardé")
+	g.campaign["done"] = chs.size()
+	check(Campaign.next_index(g) == -1, "campagne terminée : plus de chapitre")
+	var old := g.to_dict()
+	old.erase("campaign")
+	check(Guild.from_dict(old).campaign.is_empty(), "guilde d'avant la campagne : aucun chapitre réussi")
 
 
 func _test_achievements() -> void:
@@ -2141,6 +2206,33 @@ func _simulate_many(diff: String = "normal", specs: Array = []) -> void:
 			check(c.hp <= c.max_hp, "PV > PV max (%s)" % c.name)
 	print("  40 parties : %d victoires, %d défaites, %d bloquées, étage moyen atteint %.1f" % [wins, losses, stuck, floors_total / 40.0])
 	check(stuck == 0, "aucune partie bloquée")
+
+
+## Chapitres de la campagne joués par AutoPlayer avec un groupe du niveau conseillé : aucune partie
+## bloquée, et un aperçu de l'équilibre (victoires, objectif rempli).
+func _simulate_campaign() -> void:
+	print("- Campagne simulée (groupe du niveau conseillé)")
+	var chs := Campaign.chapters()
+	for i in chs.size():
+		var lvl := int(chs[i]["level"])
+		var wins := 0
+		var goals := 0
+		var stuck := 0
+		var n := 16
+		for seed_value in range(1, n + 1):
+			var size := (seed_value % 2) + 3
+			var s := GameState.new()
+			s.setup_new_game(_leveled_party(lvl, size), 500 + seed_value, 3, "normal", "", Campaign.chapter_contract(i).merged({"prime": 100}))
+			var steps := _play(s, 30000)
+			if s.victory:
+				wins += 1
+				if s.contract_done():
+					goals += 1
+			elif not s.game_over:
+				stuck += 1
+				print("  partie bloquée : chapitre %d, graine %d, étage %d, mode %s, pas %d" % [i + 1, seed_value, s.floor_num, s.mode, steps])
+		print("  chapitre %d (niveau %d, %d étages) : %d victoires / %d, objectif rempli %d" % [i + 1, lvl, int(chs[i]["floors"]), wins, n, goals])
+		check(stuck == 0, "chapitre %d : aucune partie bloquée" % (i + 1))
 
 
 ## Équipement qu'un groupe aurait accumulé à ce niveau (marchand et butin) : meilleure armure,

@@ -38,6 +38,8 @@ var renown: int = 0
 var stats: Dictionary = {}
 ## Succès débloqués (identifiants d'Achievements.LIST), dans l'ordre.
 var achievements: Array = []
+## Avancement de la campagne (Campaign) : {"id", "done" (chapitres réussis)} ; vide au départ.
+var campaign: Dictionary = {}
 
 
 func hero(uid: int) -> Creature:
@@ -315,7 +317,7 @@ func _add_stat(key: String, n: int) -> void:
 
 ## Reporte une expédition terminée dans les statistiques ; prime : or du contrat versé.
 ## Retourne les lignes du bilan pour les succès débloqués.
-func record_expedition(st: GameState, prime: int = 0, contract_ok: bool = false) -> Array:
+func record_expedition(st: GameState, prime: int = 0, contract_ok: bool = false, chapter_ok: bool = false) -> Array:
 	var es: Dictionary = st.stats
 	_add_stat("expeditions", 1)
 	_add_stat("victories" if st.victory else "defeats", 1)
@@ -332,6 +334,8 @@ func record_expedition(st: GameState, prime: int = 0, contract_ok: bool = false)
 			_add_stat("no_rest", 1)
 	if contract_ok:
 		_add_stat("contracts", 1)
+	if chapter_ok:
+		_add_stat("chapters", 1)
 	var lines: Array = []
 	for a in unlock_achievements():
 		lines.append("Succès débloqué : %s — %s" % [a["name"], a["desc"]])
@@ -352,7 +356,7 @@ func to_dict() -> Dictionary:
 		hs.append(h.to_dict())
 	return {"heroes": hs, "stash": stash.duplicate(true), "gold": gold, "potions": potions, "scrolls": scrolls.duplicate(), "next_uid": next_uid,
 		"buildings": buildings.duplicate(), "contracts": contracts.duplicate(true), "renown": renown,
-		"stats": stats.duplicate(), "achievements": achievements.duplicate()}
+		"stats": stats.duplicate(), "achievements": achievements.duplicate(), "campaign": campaign.duplicate(true)}
 
 
 ## Parchemins en texte (« 2 × Parchemin de soins, 1 × ... »), "aucun" s'il n'y en a pas.
@@ -392,4 +396,5 @@ static func from_dict(d: Dictionary) -> Guild:
 	g.renown = int(d.get("renown", 0))
 	g.stats = (d.get("stats", {}) as Dictionary).duplicate()
 	g.achievements = (d.get("achievements", []) as Array).duplicate()
+	g.campaign = (d.get("campaign", {}) as Dictionary).duplicate(true)
 	return g

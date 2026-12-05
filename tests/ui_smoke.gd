@@ -695,7 +695,7 @@ func _run() -> void:
 	await _frames(2)
 	var pc = main._screen
 	var board_before: Array = session.guild.board().duplicate(true)
-	check(pc._contract_btns.size() == Contracts.BOARD_SIZE + 1 and pc.contract_index == -1, "tableau des contrats proposé, expédition libre par défaut")
+	check(pc._contract_btns.size() == Contracts.BOARD_SIZE + 2 and pc.contract_index == -1 and pc.campaign_btn != null, "tableau des contrats et campagne proposés, expédition libre par défaut")
 	pc._contract_btns[1].pressed.emit()
 	check(pc.contract_index == 0 and "Prime :" in pc._contract_info.text, "contrat choisi : objectif et prime affichés")
 	pc._start()
@@ -739,6 +739,49 @@ func _run() -> void:
 	check(main._screen.overlay_summary.text.contains("pas de renommée en difficulté facile"), "bilan : pas de renommée en facile")
 	session.last_difficulty = "normal"
 
+	# --- campagne : onglet de la guilde, chapitre préparé, réussi, puis chapitre raté
+	main.show_guild()
+	await _frames(2)
+	var gc = main._screen
+	check(gc.tabs.get_node_or_null("Campagne") != null and gc.campaign_text.text.contains(Campaign.data()["name"]) and gc.campaign_text.text.contains("Chapitre 1 : La crypte profanée"), "guilde : onglet Campagne, premier chapitre présenté")
+	check(gc.campaign_btn.visible and not gc.campaign_btn.disabled and gc.campaign_btn.text == "Préparer le chapitre 1", "guilde : bouton du premier chapitre")
+	check(gc.campaign_text.text.contains("Chapitre 2 : à découvrir"), "guilde : chapitres suivants cachés")
+	gc.campaign_btn.pressed.emit()
+	await _frames(2)
+	pc = main._screen
+	check(pc.contract_index == session.CAMPAIGN and pc.campaign_btn.button_pressed and pc._contract_info.text.contains("Niveau conseillé"), "écran du groupe : chapitre 1 présélectionné")
+	pc._start()
+	await _frames(10)
+	st = session.state
+	check(st.floors == 3 and st.theme == "crypte" and st.contract.get("campaign", "") == Campaign.DEFAULT and int(st.contract["prime"]) > 0, "chapitre 1 : crypte de 3 étages, prime fixée")
+	check(main._screen.header.text.contains("étage 1 / 3") and main._screen.header.text.contains("Chapitre 1"), "en jeu : 3 étages et avancement du chapitre")
+	prime = int(st.contract["prime"])
+	gold_c = session.guild.gold
+	var renown_c: int = session.guild.renown
+	st.boss_killed = true
+	st.victory = true
+	session.state_changed.emit()
+	await _frames(3)
+	check(Campaign.done(session.guild) == 1 and session.guild.gold == gold_c + prime and session.guild.renown == renown_c + 1, "chapitre 1 réussi : prime, renommée, chapitre suivant ouvert")
+	check(main._screen.overlay_summary.text.contains("Chapitre 1 : La crypte profanée réussi") and main._screen.overlay_summary.text.contains("sceau de la Lanterne noire"), "bilan : chapitre réussi et dénouement")
+	check(session.guild.stat("chapters") == 1, "statistique : chapitre réussi")
+	main.show_party(true)
+	await _frames(2)
+	pc = main._screen
+	check(pc.campaign_btn.button_pressed and pc.campaign_btn.text.contains("Chapitre 2"), "écran du groupe : chapitre 2 proposé")
+	pc._start()
+	await _frames(10)
+	st = session.state
+	check(st.floors == 4 and st.theme == "caverne" and st.contract["kind"] == "sauvetage", "chapitre 2 : cavernes de 4 étages, sauvetage")
+	st.boss_killed = true
+	st.victory = true
+	session.state_changed.emit()
+	await _frames(3)
+	check(Campaign.done(session.guild) == 1 and main._screen.overlay_summary.text.contains("non réussi"), "chapitre 2 raté (prisonnier non libéré) : à retenter")
+	main.show_guild()
+	await _frames(2)
+	check(main._screen.campaign_text.text.contains("✓") and main._screen.campaign_btn.text == "Préparer le chapitre 2", "guilde : chapitre 1 réussi, chapitre 2 à préparer")
+
 	# --- défaite : le groupe meurt, l'équipement est perdu
 	main.show_party()
 	await _frames(2)
@@ -753,7 +796,7 @@ func _run() -> void:
 	check(fighter.dead and wizard.dead, "défaite : les héros sont morts dans la guilde")
 	check(fighter.equipment.is_empty(), "défaite : l'équipement est perdu")
 	check(session.guild.living().is_empty(), "plus aucun héros disponible")
-	check(main._screen.overlay_summary.text.contains("Contrat non rempli") and session.guild.renown == 1, "défaite : contrat non rempli, pas de renommée")
+	check(main._screen.overlay_summary.text.contains("Contrat non rempli") and session.guild.renown == renown_c + 1, "défaite : contrat non rempli, pas de renommée")
 
 	# rechargement de la guilde depuis le disque
 	var g2 := Guild.from_dict(str_to_var(FileAccess.get_file_as_string(session.guild_path)))
@@ -775,7 +818,16 @@ func _run() -> void:
 	check(tcls == ["guerrier", "clerc", "magicien", "roublard"], "groupe conseillé recruté : guerrier, clerc, magicien, roublard")
 	check(tp.starter_btn == null and tp.tutorial_label != null and tp.selected().size() == 4, "écran reconstruit : 4 héros cochés, conseil de départ")
 	tp._contract_btns[1].pressed.emit()
-	tp._start()
+	# Départ comme par « Partir à l'aventure ! », mais sans monstre en vue au premier étage
+	# (donjon tiré au sort) : le premier conseil doit être celui de l'exploration.
+	session.start_expedition(tp.selected(), 0, tp.difficulty, tp.contract_index)
+	var st0: GameState = session.state
+	if st0.mode == GameState.COMBAT:
+		st0.creatures = st0.creatures.filter(func(c): return c.is_hero)
+		st0.mode = GameState.EXPLORE
+		st0.order.clear()
+		st0.turn_index = 0
+	main.show_game()
 	await _frames(10)
 	var tg = main._screen
 	st = session.state

@@ -6,11 +6,12 @@ extends RefCounted
 ## expeditions, victories, defeats, kills (monstres vaincus), bosses (seigneurs du donjon),
 ## dragons, downs (héros tombés à 0 PV), deaths (héros morts), max_depth (plus grande
 ## profondeur atteinte), gold (or rapporté, primes comprises), flawless (victoires sans qu'aucun
-## héros ne tombe), no_rest (victoires sans repos), contracts (contrats réussis).
+## héros ne tombe), no_rest (victoires sans repos), contracts (contrats réussis), chapters
+## (chapitres de campagne réussis).
 ## Valeurs calculées sur la guilde : max_level, uniques, buildings.
 
 const STATS := ["expeditions", "victories", "defeats", "kills", "bosses", "dragons", "downs", "deaths",
-	"max_depth", "gold", "flawless", "no_rest", "contracts"]
+	"max_depth", "gold", "flawless", "no_rest", "contracts", "chapters"]
 
 ## Statistiques affichées, dans l'ordre, avec leur libellé.
 const STAT_LABELS := [
@@ -18,6 +19,7 @@ const STAT_LABELS := [
 	["kills", "Monstres vaincus"], ["bosses", "Seigneurs du donjon vaincus"], ["dragons", "Dragons vaincus"],
 	["max_depth", "Plus grande profondeur"], ["downs", "Héros tombés à 0 PV"], ["deaths", "Héros morts"],
 	["gold", "Or rapporté (po)"], ["contracts", "Contrats réussis"],
+	["chapters", "Chapitres de campagne réussis"],
 ]
 
 const LIST := [

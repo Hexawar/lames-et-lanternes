@@ -14,6 +14,8 @@ const KINDS := {
 	"sauvetage": {"name": "Sauvetage", "rate": 50},
 	"relique": {"name": "Relique", "rate": 60},
 	"marche": {"name": "Marche forcée", "rate": 80},
+	# Objectif des chapitres de campagne (Campaign) : vaincre le seigneur ; jamais au tableau.
+	"seigneur": {"name": "Seigneur", "rate": 60},
 }
 const KIND_ORDER := ["purge", "chasse", "sauvetage", "relique", "marche"]
 ## Chasses : thème imposé, nombre de créatures à abattre, niveau de guilde au-delà duquel le
@@ -77,14 +79,17 @@ static func final_depth(party_level: int) -> int:
 	return clampi(maxi(GameData.FLOORS, party_level), 1, GameData.MAX_DEPTH)
 
 
-## Prime en or : taux du contrat × profondeur du dernier étage, + 10 % par point de renommée.
+## Prime en or : taux du contrat (ou du chapitre de campagne) × profondeur du dernier étage,
+## + 10 % par point de renommée.
 static func prime(c: Dictionary, depth: int, renown: int) -> int:
-	var rate: int = KINDS[c["kind"]]["rate"]
+	var rate: int = int(c.get("rate", KINDS[c["kind"]]["rate"]))
 	return roundi(rate * depth * (1.0 + RENOWN_BONUS * mini(renown, RENOWN_CAP)))
 
 
 ## Titre court : « Chasse — Crypte oubliée ».
 static func title(c: Dictionary) -> String:
+	if c.has("campaign"):
+		return Campaign.title(c)
 	var t: String = KINDS[c["kind"]]["name"]
 	if str(c.get("theme", "")) != "":
 		t += " — %s" % GameData.THEMES[c["theme"]]["name"]
@@ -93,6 +98,8 @@ static func title(c: Dictionary) -> String:
 
 ## Objectif en toutes lettres.
 static func goal(c: Dictionary) -> String:
+	if c.has("campaign"):
+		return Campaign.goal(c)
 	match c["kind"]:
 		"purge":
 			return "Vaincre le seigneur du donjon sans perdre aucun héros (un héros ramené à la vie compte comme vivant)."

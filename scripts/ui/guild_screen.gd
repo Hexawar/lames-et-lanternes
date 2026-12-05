@@ -1,9 +1,11 @@
 extends Control
 ## Gestion de la guilde : héros (fiche, équipement), coffre commun, marchand, bâtiments,
-## statistiques et succès.
+## campagne, statistiques et succès.
 
 signal back_requested
 signal recruit_requested
+## « Préparer le chapitre » : ouvrir l'écran du groupe avec le chapitre de campagne choisi.
+signal campaign_requested
 
 var hero_list: ItemList
 var sheet_mini: TextureRect
@@ -26,6 +28,9 @@ var bld_info: Dictionary = {}
 var bld_build: Dictionary = {}
 var bld_action: Dictionary = {}
 var tabs: TabContainer
+## Onglet Campagne : histoire et chapitres, bouton du prochain chapitre.
+var campaign_text: RichTextLabel
+var campaign_btn: Button
 ## Onglet Succès : statistiques de la guilde et liste des succès.
 var achievements_text: RichTextLabel
 ## Succès débloqués par la dernière action, annoncés avec son message.
@@ -120,7 +125,7 @@ func _ready() -> void:
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	c3.add_child(tabs)
 	var stash_tab := VBoxContainer.new()
-	stash_tab.name = "Coffre de la guilde"
+	stash_tab.name = "Coffre"
 	stash_tab.add_theme_constant_override("separation", 8)
 	tabs.add_child(stash_tab)
 	stash_list = ItemList.new()
@@ -182,6 +187,24 @@ func _ready() -> void:
 			a.pressed.connect(_on_raise if id == "temple" else _on_study)
 			row.add_child(a)
 			bld_action[id] = a
+	var camp_scroll := ScrollContainer.new()
+	camp_scroll.name = "Campagne"
+	camp_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(camp_scroll)
+	var camp_tab := VBoxContainer.new()
+	camp_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	camp_tab.add_theme_constant_override("separation", 10)
+	camp_scroll.add_child(camp_tab)
+	campaign_btn = Button.new()
+	campaign_btn.custom_minimum_size = Vector2(0, 40)
+	campaign_btn.pressed.connect(func(): campaign_requested.emit())
+	camp_tab.add_child(campaign_btn)
+	campaign_text = RichTextLabel.new()
+	campaign_text.bbcode_enabled = true
+	campaign_text.fit_content = true
+	campaign_text.scroll_active = false
+	campaign_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	camp_tab.add_child(campaign_text)
 	var ach_scroll := ScrollContainer.new()
 	ach_scroll.name = "Succès"
 	ach_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -290,7 +313,35 @@ func refresh() -> void:
 	_refresh_stash()
 	_refresh_buttons()
 	_refresh_buildings()
+	_refresh_campaign()
 	_refresh_achievements()
+
+
+## Onglet Campagne : chapitres réussis (avec leur dénouement), prochain chapitre, chapitres à venir.
+func _refresh_campaign() -> void:
+	var g: Guild = Session.guild
+	var cp := Campaign.data(str(g.campaign.get("id", Campaign.DEFAULT)))
+	var chs: Array = cp["chapters"]
+	var done := Campaign.done(g)
+	var nxt := Campaign.next_index(g)
+	var t := "[b][color=#ffd75e]%s[/color][/b]\n[color=#b8b8c4]%s[/color]\n" % [cp["name"], cp["pitch"]]
+	for i in chs.size():
+		var ch: Dictionary = chs[i]
+		var head := "Chapitre %d : %s" % [i + 1, ch["title"]]
+		if i < done:
+			t += "\n[color=#ffd75e]✓ [b]%s[/b][/color]\n[color=#9a9aa8][i]%s[/i][/color]\n" % [head, ch["outro"]]
+		elif i == nxt:
+			t += "\n[b]▶ %s[/b]\n[color=#9a9aa8]%s, %d étages · niveau conseillé %d[/color]\n%s\n[color=#ffd75e]Objectif : %s[/color]\n" % [
+				head, GameData.THEMES[ch["theme"]]["name"], int(ch["floors"]), int(ch["level"]), ch["intro"], ch["goal"]]
+		else:
+			t += "\n[color=#6a6a78]Chapitre %d : à découvrir[/color]\n" % (i + 1)
+	if nxt < 0:
+		t += "\n[color=#9a9aa8]Le dernier chapitre, face au Porte-Nuit, arrivera dans une prochaine version.[/color]"
+	campaign_text.text = t.strip_edges()
+	campaign_btn.visible = nxt >= 0
+	campaign_btn.text = "Préparer le chapitre %d" % (nxt + 1)
+	campaign_btn.disabled = g.living().is_empty()
+	campaign_btn.tooltip_text = "Recrutez au moins un héros pour partir." if g.living().is_empty() else "Choisir le groupe et la difficulté, puis partir pour ce chapitre."
 
 
 ## Onglet Succès : statistiques cumulées, puis succès débloqués (dorés) et à venir (avec l'avancement).

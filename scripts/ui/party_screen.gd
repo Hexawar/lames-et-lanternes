@@ -1,5 +1,6 @@
 extends Control
-## Choix du groupe (1 à 4 héros vivants de la guilde), de la difficulté et du contrat avant une expédition.
+## Choix du groupe (1 à 4 héros vivants de la guilde), de la difficulté et du contrat (ou du
+## chapitre de campagne) avant une expédition.
 
 signal start_requested(uids: Array, difficulty: String, contract_index: int)
 signal recruit_requested
@@ -17,9 +18,12 @@ var info: Label
 var difficulty: String = "normal"
 var _diff_btns: Dictionary = {}   # clé -> Button
 var _depth_label: Label
-## Contrat choisi : -1 pour une expédition libre, sinon indice dans le tableau de la guilde.
+## Contrat choisi : -1 pour une expédition libre, Session.CAMPAIGN pour le prochain chapitre de
+## la campagne, sinon indice dans le tableau de la guilde. À fixer avant l'affichage pour
+## présélectionner la campagne.
 var contract_index := -1
-var _contract_btns: Array = []   # bouton n° 0 : expédition libre, puis un par contrat
+var _contract_btns: Array = []   # bouton n° 0 : expédition libre, puis un par contrat, puis la campagne
+var campaign_btn: Button = null
 var _contract_info: RichTextLabel
 ## Tutoriel : conseil de l'écran et bouton du groupe conseillé (null hors tutoriel).
 var tutorial_label: RichTextLabel = null
@@ -135,8 +139,11 @@ func _ready() -> void:
 	# contrat
 	var ctitle := HBoxContainer.new()
 	v.add_child(ctitle)
+	var chapter_index := Campaign.next_index(Session.guild)
+	if contract_index == Session.CAMPAIGN and chapter_index < 0:
+		contract_index = -1
 	var cl := Label.new()
-	cl.text = "Contrat :"
+	cl.text = "Contrat :" if chapter_index < 0 else "Contrat ou campagne :"
 	ctitle.add_child(cl)
 	var renown := Label.new()
 	renown.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -153,13 +160,21 @@ func _ready() -> void:
 	v.add_child(cgrid)
 	var cgroup := ButtonGroup.new()
 	var board: Array = Session.guild.board()
-	for i in range(-1, board.size()):
+	var choices: Array = range(-1, board.size())
+	if chapter_index >= 0:
+		choices.append(Session.CAMPAIGN)
+	for i in choices:
 		var cb := Button.new()
 		cb.toggle_mode = true
 		cb.button_group = cgroup
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cb.custom_minimum_size = Vector2(0, 36)
-		cb.text = "Expédition libre" if i < 0 else Contracts.title(board[i]) + ("  ★" if board[i].get("unique", false) else "")
+		if i == Session.CAMPAIGN:
+			cb.text = "Campagne · " + Contracts.title(Campaign.chapter_contract(chapter_index))
+			cb.tooltip_text = "Campagne « %s » : le prochain chapitre de l'histoire. Voir l'onglet Campagne de la guilde." % Campaign.data()["name"]
+			campaign_btn = cb
+		else:
+			cb.text = "Expédition libre" if i < 0 else Contracts.title(board[i]) + ("  ★" if board[i].get("unique", false) else "")
 		cb.button_pressed = i == contract_index
 		if i >= 0 and board[i].get("unique", false):
 			cb.tooltip_text = "★ : un objet unique en plus de la prime, s'il en reste à trouver."
@@ -259,6 +274,9 @@ func _update() -> void:
 
 ## Description du contrat choisi, avec la prime pour ce groupe et cette difficulté.
 func _update_contract(sel: Array) -> void:
+	if contract_index == Session.CAMPAIGN:
+		_update_chapter(sel)
+		return
 	if contract_index < 0:
 		_contract_info.text = "[color=#9a9aa8]Aucun contrat : le groupe explore librement, sans prime. Les contrats du tableau sont renouvelés après chaque expédition.[/color]"
 		return
@@ -270,6 +288,29 @@ func _update_contract(sel: Array) -> void:
 	_contract_info.text = Contracts.describe(c, pr).replace("\n", "\n[color=#ffd75e]") + "[/color]"
 	if not Contracts.gives_renown(difficulty):
 		_contract_info.text += " [color=#9a9aa8](Pas de renommée en difficulté %s.)[/color]" % str(GameData.DIFFICULTIES[difficulty]["name"]).to_lower()
+
+
+## Description du prochain chapitre de la campagne, avec la prime et le niveau conseillé.
+func _update_chapter(sel: Array) -> void:
+	var idx := Campaign.next_index(Session.guild)
+	var c := Campaign.chapter_contract(idx)
+	var ch := Campaign.chapter(idx)
+	var party: Array = []
+	for uid in sel:
+		party.append(Session.guild.hero(uid))
+	var st := GameState.new()
+	st.difficulty = difficulty
+	var lvl := st.party_level(party) if not party.is_empty() else 0
+	var pr: int = Session.contract_prime(c, party, difficulty) if not party.is_empty() else 0
+	var t := "[b]%s[/b] — %s, %d étages. %s" % [Contracts.title(c), GameData.THEMES[ch["theme"]]["name"], int(ch["floors"]), Contracts.goal(c)]
+	if lvl > 0 and lvl < int(ch["level"]):
+		t += " [color=#ff8a6a]Niveau conseillé : %d (votre groupe : %d).[/color]" % [int(ch["level"]), lvl]
+	else:
+		t += " [color=#9a9aa8]Niveau conseillé : %d.[/color]" % int(ch["level"])
+	t += "\n[color=#ffd75e]Prime : %d po si le groupe revient victorieux, objectif rempli ; le chapitre suivant s'ouvre alors. Raté, le chapitre peut être retenté.[/color]" % pr
+	if not Contracts.gives_renown(difficulty):
+		t += " [color=#9a9aa8](Pas de renommée en difficulté %s.)[/color]" % str(GameData.DIFFICULTIES[difficulty]["name"]).to_lower()
+	_contract_info.text = t
 
 
 func _start() -> void:
@@ -286,4 +327,8 @@ func start_depth(uids: Array) -> int:
 	var party: Array = []
 	for uid in uids:
 		party.append(Session.guild.hero(uid))
-	return clampi(maxi(1, st.party_level(party)), 1, GameData.MAX_DEPTH)
+	var floor_min := 0
+	if contract_index == Session.CAMPAIGN:
+		var c := Campaign.chapter_contract(Campaign.next_index(Session.guild))
+		floor_min = Campaign.min_depth_at(c, 1, int(c.get("floors", GameData.FLOORS)))
+	return clampi(maxi(maxi(1, st.party_level(party)), floor_min), 1, GameData.MAX_DEPTH)

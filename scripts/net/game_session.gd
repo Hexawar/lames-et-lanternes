@@ -28,6 +28,8 @@ var _seen_log: int = 0
 
 ## Dernière difficulté choisie (proposée par défaut à l'expédition suivante).
 var last_difficulty: String = "normal"
+## contract_index de start_expedition pour jouer le prochain chapitre de la campagne.
+const CAMPAIGN := -2
 
 func new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, difficulty: String = "normal", contract: Dictionary = {}) -> void:
 	for h in heroes:
@@ -64,7 +66,8 @@ func save_guild() -> bool:
 
 ## Part en expédition avec les héros choisis (copies : la guilde n'est mise à jour qu'au retour).
 ## Toutes les potions de la guilde partent avec le groupe. contract_index : contrat du tableau de
-## la guilde accepté pour cette expédition (-1 : expédition libre) ; sa prime est fixée au départ.
+## la guilde accepté pour cette expédition (-1 : expédition libre, CAMPAIGN : prochain chapitre
+## de la campagne) ; sa prime est fixée au départ.
 func start_expedition(uids: Array, seed_value: int = 0, difficulty: String = "normal", contract_index: int = -1) -> void:
 	var party: Array = []
 	for uid in uids:
@@ -81,7 +84,11 @@ func start_expedition(uids: Array, seed_value: int = 0, difficulty: String = "no
 	var scrolls := guild.scrolls
 	guild.scrolls = {}
 	var contract: Dictionary = {}
-	if contract_index >= 0 and contract_index < guild.board().size():
+	if contract_index == CAMPAIGN:
+		contract = Campaign.chapter_contract(Campaign.next_index(guild), str(guild.campaign.get("id", Campaign.DEFAULT)))
+		if not contract.is_empty():
+			contract["prime"] = contract_prime(contract, party, difficulty)
+	elif contract_index >= 0 and contract_index < guild.board().size():
 		contract = (guild.contracts[contract_index] as Dictionary).duplicate(true)
 		contract["prime"] = contract_prime(contract, party, difficulty)
 	save_guild()
@@ -93,7 +100,9 @@ func start_expedition(uids: Array, seed_value: int = 0, difficulty: String = "no
 func contract_prime(contract: Dictionary, party: Array, difficulty: String) -> int:
 	var st := GameState.new()
 	st.difficulty = difficulty
-	return Contracts.prime(contract, Contracts.final_depth(st.party_level(party)), guild.renown)
+	var lvl := st.party_level(party)
+	var depth := Campaign.final_depth(contract, lvl) if contract.has("campaign") else Contracts.final_depth(lvl)
+	return Contracts.prime(contract, depth, guild.renown)
 
 
 ## Reporte le résultat de l'expédition dans la guilde (une seule fois).
@@ -131,7 +140,27 @@ func finish_expedition() -> String:
 		lines.append("L'or, le butin et l'équipement du groupe sont perdus dans le donjon.")
 	var prime := 0
 	var contract_ok := false
-	if not state.contract.is_empty():
+	var chapter_ok := false
+	if state.contract.has("campaign"):
+		var idx := int(state.contract["chapter"])
+		var ch := Campaign.chapter(idx, str(state.contract["campaign"]))
+		if state.victory and state.contract_done():
+			chapter_ok = true
+			prime = int(state.contract.get("prime", 0))
+			guild.gold += prime
+			if Campaign.done(guild) == idx:
+				guild.campaign = {"id": str(state.contract["campaign"]), "done": idx + 1}
+			var reward := "%s réussi : prime de %d po" % [Contracts.title(state.contract), prime]
+			if Contracts.gives_renown(state.difficulty):
+				guild.renown += 1
+				reward += ", renommée de la guilde %d." % guild.renown
+			else:
+				reward += " (pas de renommée en difficulté facile)."
+			lines.append(reward)
+			lines.append(str(ch.get("outro", "")))
+		else:
+			lines.append("%s non réussi : il reste à faire, vous pourrez le retenter." % Contracts.title(state.contract))
+	elif not state.contract.is_empty():
 		if state.victory and state.contract_done():
 			contract_ok = true
 			prime = int(state.contract.get("prime", 0))
@@ -150,7 +179,7 @@ func finish_expedition() -> String:
 			lines.append(reward)
 		else:
 			lines.append("Contrat non rempli : pas de prime.")
-	lines.append_array(guild.record_expedition(state, prime, contract_ok))
+	lines.append_array(guild.record_expedition(state, prime, contract_ok, chapter_ok))
 	guild.new_contracts()
 	save_guild()
 	delete_save("auto")
@@ -216,7 +245,7 @@ func _meta_for(st: GameState) -> Dictionary:
 		"date": Time.get_datetime_string_from_system(false, true),
 		"unix": Time.get_unix_time_from_system(),
 		"floor": st.floor_num, "party": names, "level": lvl, "gold": st.gold, "difficulty": st.difficulty,
-		"theme": st.theme,
+		"theme": st.theme, "floors": st.floors,
 	}
 
 

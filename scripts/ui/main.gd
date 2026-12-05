@@ -141,12 +141,15 @@ func show_creation(return_to: String = "menu") -> void:
 	_switch(s)
 
 
-func show_party() -> void:
+## campaign : présélectionner le prochain chapitre de la campagne (bouton de la guilde).
+func show_party(campaign: bool = false) -> void:
 	var s := PartyScreen.new()
+	if campaign:
+		s.contract_index = Session.CAMPAIGN
 	s.start_requested.connect(_on_start)
 	s.recruit_requested.connect(func(): show_creation("party"))
 	s.back_requested.connect(show_menu)
-	s.reload_requested.connect(show_party)
+	s.reload_requested.connect(func(): show_party(s.contract_index == Session.CAMPAIGN))
 	_switch(s)
 
 
@@ -160,6 +163,7 @@ func show_guild() -> void:
 	var s := GuildScreen.new()
 	s.back_requested.connect(show_menu)
 	s.recruit_requested.connect(func(): show_creation("guild"))
+	s.campaign_requested.connect(func(): show_party(true))
 	_switch(s)
 
 

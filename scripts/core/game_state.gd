@@ -80,6 +80,9 @@ var difficulty: String = "normal"
 var theme: String = "donjon"
 ## Contrat de la guilde accepté pour cette expédition ({} : expédition libre). Voir Contracts.
 var contract: Dictionary = {}
+## Nombre d'étages de l'expédition (le dernier abrite le seigneur) : GameData.FLOORS, ou celui
+## du chapitre de campagne.
+var floors: int = GameData.FLOORS
 ## Statistiques de l'expédition, cumulées par la guilde au retour (voir Achievements) : kills,
 ## bosses, dragons, downs (héros tombés à 0 PV), rests.
 var stats: Dictionary = {}
@@ -102,6 +105,7 @@ func setup_new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, 
 			contract[k] = 0 if k == "kills" else false
 		if theme_id == "" and str(contract.get("theme", "")) != "":
 			theme_id = contract["theme"]
+	floors = clampi(int(contract.get("floors", GameData.FLOORS)), 1, GameData.MAX_DEPTH)
 	theme = theme_id if GameData.THEMES.has(theme_id) else GameData.THEME_ORDER[dice.rng.randi_range(0, GameData.THEME_ORDER.size() - 1)]
 	creatures.clear()
 	hero_ids.clear()
@@ -119,9 +123,14 @@ func setup_new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, 
 	game_over = false
 	victory = false
 	boss_killed = false
-	say("[b]%s[/b] Trouvez l'escalier (>) de chaque étage et terrassez le seigneur du donjon au niveau %d." % [GameData.THEMES[theme]["intro"], GameData.FLOORS])
+	if contract.has("campaign"):
+		var cp := Campaign.data(str(contract["campaign"]))
+		say("[color=%s][b]%s — %s[/b][/color]" % [C_GOLD, cp["name"], Contracts.title(contract)])
+		say(str(Campaign.chapter(int(contract["chapter"]), str(contract["campaign"])).get("intro", "")))
+	say("[b]%s[/b] Trouvez l'escalier (>) de chaque étage et terrassez le seigneur du donjon au niveau %d." % [GameData.THEMES[theme]["intro"], floors])
 	if not contract.is_empty():
-		say("[color=%s][b]Contrat (%s)[/b] : %s Prime : %d po.[/color]" % [C_GOLD, Contracts.title(contract), Contracts.goal(contract), int(contract.get("prime", 0))])
+		say("[color=%s][b]%s (%s)[/b] : %s Prime : %d po.[/color]" % [C_GOLD, "Objectif" if contract.has("campaign") else "Contrat",
+			Contracts.title(contract), Contracts.goal(contract), int(contract.get("prime", 0))])
 	build_floor()
 
 
@@ -149,7 +158,7 @@ func contract_done() -> bool:
 			return contract["rescued"]
 		"relique":
 			return contract["relic"]
-		"marche":
+		"marche", "seigneur":
 			return boss_killed
 	return false
 
@@ -159,8 +168,10 @@ func contract_progress() -> String:
 	if contract.is_empty():
 		return ""
 	var t := "Contrat %s : " % Contracts.KINDS[contract["kind"]]["name"].to_lower()
+	if contract.has("campaign"):
+		t = "Chapitre %d : " % (int(contract["chapter"]) + 1)
 	if contract.get("broken", false):
-		return t + "rompu"
+		return t + ("manqué, à retenter" if contract.has("campaign") else "rompu")
 	match contract["kind"]:
 		"purge":
 			var dead: Array = heroes().filter(func(h): return h.dead).map(func(h): return h.name)
@@ -173,6 +184,8 @@ func contract_progress() -> String:
 			return t + ("relique trouvée" if contract["relic"] else "relique cachée à l'étage %d" % int(contract["floor"]))
 		"marche":
 			return t + "aucun repos"
+		"seigneur":
+			return t + ("seigneur vaincu" if boss_killed else "vaincre %s" % str(contract.get("boss_title", "le seigneur du donjon")))
 	return t
 
 
@@ -180,6 +193,9 @@ func _break_contract(reason: String) -> void:
 	if contract.is_empty() or contract.get("broken", false) or contract_done():
 		return
 	contract["broken"] = true
+	if contract.has("campaign"):
+		say("[color=%s][b]Chapitre manqué[/b] : %s Il faudra le retenter.[/color]" % [C_BAD, reason])
+		return
 	say("[color=%s][b]Contrat rompu[/b] : %s Pas de prime pour cette expédition.[/color]" % [C_BAD, reason])
 
 
@@ -191,7 +207,7 @@ func _contract_fulfilled(text: String) -> void:
 func build_floor() -> void:
 	creatures = creatures.filter(func(c): return c.is_hero)
 	dungeon = Dungeon.new()
-	dungeon.generate(dice.rng, MAP_W, MAP_H, floor_num >= GameData.FLOORS, theme)
+	dungeon.generate(dice.rng, MAP_W, MAP_H, floor_num >= floors, theme)
 	chests.clear()
 	mode = EXPLORE
 	order.clear()
@@ -202,7 +218,7 @@ func build_floor() -> void:
 	pending_xp = 0
 	visible_tiles.clear()
 	var party := living_heroes()
-	depth = clampi(maxi(floor_num, party_level(party)), 1, GameData.MAX_DEPTH)
+	depth = clampi(maxi(maxi(floor_num, party_level(party)), Campaign.min_depth_at(contract, floor_num, floors)), 1, GameData.MAX_DEPTH)
 	var cells := _cells_near(dungeon.start, party.size())
 	for i in party.size():
 		party[i].pos = cells[i]
@@ -210,8 +226,8 @@ func build_floor() -> void:
 	_populate()
 	_place_events()
 	_place_hidden()
-	if floor_num >= GameData.FLOORS:
-		say("[color=%s][b]Étage %d[/b] — Un grondement résonne : le seigneur du donjon vous attend quelque part ici.[/color]" % [C_FIGHT, floor_num])
+	if floor_num >= floors:
+		say("[color=%s][b]Étage %d[/b] — Un grondement résonne : %s vous attend quelque part ici.[/color]" % [C_FIGHT, floor_num, str(contract.get("boss_title", "le seigneur du donjon"))])
 	else:
 		say("[color=%s][b]Étage %d[/b][/color] — %s" % [C_INFO, floor_num, GameData.THEMES[theme]["floor"]])
 	update_visibility()
@@ -274,9 +290,10 @@ func _populate() -> void:
 		var cells := dungeon.room_cells(dungeon.rooms[ri])
 		_shuffle(cells)
 		if ri == dungeon.boss_room:
-			var boss := _spawn(GameData.DEPTH_BOSS[depth], cells.pop_back())
+			var kind: String = Campaign.boss_kind(contract, depth) if contract.has("boss") else GameData.DEPTH_BOSS[depth]
+			var boss := _spawn(kind, cells.pop_back())
 			boss.boss = true
-			boss.name = "%s, seigneur du donjon" % boss.name
+			boss.name = "%s, %s" % [boss.name, str(contract.get("boss_title", "seigneur du donjon"))]
 			boss.max_hp = maxi(30, int(boss.max_hp * (0.5 + 0.25 * party)))
 			boss.hp = boss.max_hp
 			_spawn_encounter(cells, budget / 2)
@@ -3768,6 +3785,7 @@ func to_dict() -> Dictionary:
 		"victory": victory, "boss_killed": boss_killed,
 		"loot": loot.duplicate(true), "depth": depth, "settled": settled, "difficulty": difficulty,
 		"theme": theme, "owned_uniques": owned_uniques.duplicate(), "contract": contract.duplicate(true), "stats": stats.duplicate(),
+		"floors": floors,
 	}
 
 
@@ -3804,6 +3822,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.loot = (d.get("loot", []) as Array).duplicate(true)
 	s.owned_uniques = (d.get("owned_uniques", []) as Array).duplicate()
 	s.contract = (d.get("contract", {}) as Dictionary).duplicate(true)
+	s.floors = int(d.get("floors", GameData.FLOORS))
 	s.stats = (d.get("stats", {}) as Dictionary).duplicate()
 	s.depth = d.get("depth", s.floor_num)
 	s.settled = d.get("settled", false)
