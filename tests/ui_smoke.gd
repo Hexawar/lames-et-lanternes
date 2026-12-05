@@ -387,6 +387,62 @@ func _run() -> void:
 	game0._on_tile_hovered(rcell)
 	check(mv.aim_ids.has(rat.id) and mv.aim_cells.has(rcell) and not mv.aim_bad, "Trait de feu : l'ennemi survolé est visé")
 	game0._cancel_aim()
+	# Un seul ennemi en vue, à portée : le sort part sans visée ; deux ennemis : on vise
+	var tdf: Dictionary = GameData.SPELLS["trait_de_feu"]
+	check(game0.single_enemy_target(ms, mage2, tdf) == rat, "un seul ennemi en vue : cible évidente")
+	check(game0.single_enemy_target(ms, mage2, GameData.SPELLS["poigne_electrique"]) == (rat if GameData.dist(mage2.pos, rat.pos) <= 1 else null), "seul ennemi hors de portée : pas de cible évidente")
+	var rat_hp: int = rat.hp
+	rat.hp = 999
+	ms.mode = GameState.COMBAT
+	ms.order = [mage2.id, rat.id]
+	ms.turn_index = 0
+	mage2.action_used = false
+	ms.say("-- visée --")
+	game0._start_aim("trait_de_feu", mage2)
+	var after: Array = ms.log_lines.slice(ms.log_lines.rfind("-- visée --") + 1)
+	check(game0._aim.is_empty() and after.any(func(l): return "Trait de feu" in str(l)), "Trait de feu sur le seul ennemi en vue : lancé sans visée (%s)" % [after])
+	mage2.action_used = false
+	ms.mode = GameState.EXPLORE
+	ms.order = []
+	rat.hp = rat_hp
+	rat.dead = false
+	# Aucun ennemi à portée : sort offensif indisponible (menu grisé, touche refusée), en combat seulement
+	var pe: Dictionary = GameData.SPELLS["poigne_electrique"]
+	var mage_pos: Vector2i = mage2.pos
+	mage2.pos = far
+	check(GameData.dist(far, rat.pos) > 1 and game0.enemies_in_range(ms, mage2, pe).is_empty() and not game0.no_enemy_in_range(ms, mage2, pe),
+		"hors combat : la portée ne grise pas les sorts")
+	ms.mode = GameState.COMBAT
+	ms.order = [mage2.id, rat.id]
+	ms.turn_index = 0
+	mage2.action_used = false
+	check(game0.no_enemy_in_range(ms, mage2, pe) and not game0._can_cast_now(mage2, "poigne_electrique") and game0._can_cast_now(mage2, "trait_de_feu"),
+		"Poigne électrique sans ennemi au contact : indisponible ; Trait de feu, à portée : disponible")
+	var pe_i: int = game0._usable_spells(mage2).find("poigne_electrique")
+	if pe_i >= 0:
+		ms.say("-- touche --")
+		game0._cast(pe_i)
+		after = ms.log_lines.slice(ms.log_lines.rfind("-- touche --") + 1)
+		check(game0._aim.is_empty() and not mage2.action_used and not after.any(func(l): return "Poigne" in str(l)), "touche d'un sort sans ennemi à portée : rien n'est lancé (%s)" % [after])
+	mage2.pos = mage_pos
+	check(not game0.no_enemy_in_range(ms, mage2, GameData.SPELLS["soins"]), "sort de soutien : jamais grisé par la portée")
+	ms.mode = GameState.EXPLORE
+	ms.order = []
+	var rcell2 := Vector2i(-1, -1)
+	for dd in GameState.DIRS:
+		var q: Vector2i = mlead.pos + dd
+		if ms.dungeon.get_tile(q) == Dungeon.FLOOR and ms.creature_at(q) == null and q != far and ms.visible_tiles.has(q):
+			rcell2 = q
+			break
+	var rat2 = ms._spawn("rat", rcell2) if rcell2.x >= 0 else null
+	if rat2 != null:
+		ms.update_visibility()
+		check(game0.single_enemy_target(ms, mage2, tdf) == null, "deux ennemis en vue : pas de cible évidente")
+		game0._start_aim("trait_de_feu", mage2)
+		check(not game0._aim.is_empty(), "deux ennemis en vue : on vise à la souris")
+		game0._cancel_aim()
+		ms.creatures.erase(rat2)
+		ms.update_visibility()
 	# Attaque d'opportunité : quitter le contact du rat éveillé
 	ms.mode = GameState.COMBAT
 	rat.awake = true

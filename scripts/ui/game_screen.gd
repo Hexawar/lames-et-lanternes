@@ -683,8 +683,25 @@ func _cast(index: int) -> void:
 	if c == null or not c.is_hero:
 		return
 	var spells := _usable_spells(c)
-	if index < spells.size():
+	if index >= spells.size():
+		return
+	var sp: Dictionary = GameData.SPELLS[spells[index]]
+	if aim_side(sp) != "enemy":
 		_cast_id(spells[index], c)
+		return
+	# Sort offensif : la cible choisie si elle est à portée, sinon le seul ennemi à portée,
+	# sinon on vise à la souris parmi ceux qui le sont.
+	var ts := enemies_in_range(Session.state, c, sp)
+	if ts.is_empty():
+		_note("%s : aucun ennemi à portée (%d cases au plus)." % [sp["name"], int(sp["range"])])
+		return
+	var t := Session.state.get_creature(target_id)
+	if t != null and ts.has(t):
+		_cast_id(spells[index], c, t.id)
+	elif ts.size() == 1:
+		_cast_id(spells[index], c, ts[0].id)
+	else:
+		_start_aim(spells[index], c)
 
 
 ## Sort d'une entrée du menu des sorts : un sort connu, un parchemin (clé d'objet) ou "baguette".
@@ -1736,6 +1753,8 @@ func _can_cast_now(c: Creature, entry: String) -> bool:
 			return false
 		if GameData.is_arcanum(sp_id) and c.uses_left(sp_id) <= 0:
 			return false
+	if no_enemy_in_range(Session.state, c, sp):
+		return false
 	if Session.state.mode == GameState.COMBAT:
 		return not c.bonus_used if sp.get("bonus", false) else not c.action_used
 	return true
@@ -1774,6 +1793,8 @@ func _open_spell_menu(c: Creature, spells: Array) -> void:
 				details.append("une fois par repos")
 		if sp.get("bonus", false):
 			details.append("action bonus")
+		if no_enemy_in_range(Session.state, c, sp):
+			details.append("aucun ennemi à portée (%d cases)" % int(sp["range"]))
 		label += "  ·  " + ", ".join(details)
 		if combat and i < 10 and entry == sp_id:
 			label = "[%d]  %s" % [(i + 1) % 10, label]
@@ -1809,7 +1830,25 @@ static func aim_side(sp: Dictionary) -> String:
 	return "enemy"
 
 
-## Sort choisi dans le menu : on vise sa cible à la souris (zone affichée au survol).
+## Ennemis en vue que c peut viser avec ce sort (à portée).
+static func enemies_in_range(s: GameState, c: Creature, sp: Dictionary) -> Array:
+	var rng := int(sp["range"])
+	return s.monsters().filter(func(m): return s.visible_tiles.has(m.pos) and (rng <= 0 or GameData.dist(c.pos, m.pos) <= rng))
+
+
+## Seul ennemi à portée du sort : la cible évidente, sans visée (null s'il y en a plusieurs ou aucun).
+static func single_enemy_target(s: GameState, c: Creature, sp: Dictionary) -> Creature:
+	var ts := enemies_in_range(s, c, sp)
+	return ts[0] if ts.size() == 1 else null
+
+
+## Sort offensif sans aucun ennemi à portée, en combat : il ne peut pas être lancé.
+static func no_enemy_in_range(s: GameState, c: Creature, sp: Dictionary) -> bool:
+	return s.mode == GameState.COMBAT and aim_side(sp) == "enemy" and enemies_in_range(s, c, sp).is_empty()
+
+
+## Sort choisi dans le menu : on vise sa cible à la souris (zone affichée au survol). Un sort qui
+## vise un ennemi part tout de suite s'il n'y a qu'un ennemi à portée.
 func _start_aim(entry: String, c: Creature) -> void:
 	var sp_id := _entry_spell(c, entry)
 	if sp_id == "":
@@ -1819,6 +1858,13 @@ func _start_aim(entry: String, c: Creature) -> void:
 	if side == "none":
 		_cast_id(entry, c)
 		return
+	if side == "enemy":
+		var only := single_enemy_target(Session.state, c, sp)
+		if only != null:
+			_aim = {}
+			_cast_id(entry, c, only.id)
+			_update_preview()
+			return
 	_aim = {"entry": entry, "caster": c.id}
 	var what := {"enemy": "cliquez sur un ennemi", "ally": "cliquez sur un allié", "self": "cliquez sur la carte pour le lancer autour de %s" % c.name}
 	_note("%s : %s (clic droit ou Échap pour annuler)." % [sp["name"], what[side]])
@@ -1990,6 +2036,8 @@ func _update_aim_preview(tile: Vector2i) -> void:
 		if t != null:
 			center = t.pos
 			map_view.aim_bad = not ids.has(t.id)
+			if map_view.aim_bad:
+				map_view.mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN
 	if center.x < 0:
 		return
 	var radius := int(sp.get("radius", 0))
