@@ -28,6 +28,13 @@ SUBJECTS = {
     "barbare": "A muscular barbarian warrior with bare arms and chest, wild long hair, wearing fur and bright orange leather straps, holding a huge two-handed greatsword.",
     "paladin": "A holy knight paladin in shining full plate armor with a bright violet tabard and violet cape, holding a longsword and a kite shield with a radiant emblem.",
     "rodeur": "A ranger archer in leather armor with a bright teal hooded cloak, drawing a longbow, a quiver of arrows on the back, a short sword at the hip.",
+    # classes du SRD (C4) : vert citron, rose, cyan, sable, magenta ;
+    # graine 1 (druide, barde, occultiste), 2 (ensorceleur, moine : socle blanc en graine 1)
+    "druide": "A druid in brown leather and fur clothing with a bright lime green hooded cape, a crown of green leaves on the head, holding a gnarled wooden staff and a round wooden shield.",
+    "barde": "A bard in a bright pink and white doublet, a pink feathered hat, holding a wooden lute in one hand, a rapier at the belt.",
+    "ensorceleur": "An adult human sorcerer man with heroic adult proportions, a normal human face with round human ears, short dark hair, no horns, a few tiny cyan scales on the cheekbones, wearing long flowing bright cyan robes with silver trim, crackling bright cyan magic lightning in one open raised hand, the other hand empty, no staff.",
+    "moine": "A barefoot monk with a shaved bald head, wearing simple sand-colored tan robes with a brown sash belt, in an unarmed martial arts fighting stance, fists raised.",
+    "occultiste": "A sinister warlock in a dark hooded coat with bright magenta trim, holding a glowing bright magenta orb of occult energy in one hand, a dagger at the belt, menacing look.",
     # monstres
     "rat": "A giant rat the size of a dog, brown fur, long naked tail, red eyes, crouching and snarling.",
     "kobold": "A kobold, a small reptilian humanoid with orange-brown scales and a dog-like snout, holding a dagger and a sling.",

@@ -541,6 +541,63 @@ func _run() -> void:
 	game0._refresh()
 	check(not game0.round_banner.visible, "pas de bandeau de round en exploration")
 	root.size = old_size2
+	# --- classes du SRD : boutons de combat, touches, panneau du groupe
+	var srd: GameState = session.state
+	srd.creatures = srd.creatures.filter(func(c): return c.is_hero)
+	srd.mode = GameState.EXPLORE
+	var slead := srd.leader()
+	var skob_cell := Vector2i(-1, -1)
+	for p in srd._cells_near(slead.pos, 60):
+		if GameData.dist(p, slead.pos) == 1 and srd.creature_at(p) == null:
+			skob_cell = p
+			break
+	var skob := srd._spawn("kobold", skob_cell)
+	skob.awake = true
+	skob.hp = 200
+	skob.max_hp = 200
+	srd.start_combat()
+	var srd_btns := {"moine": ["Frappe à mains nues [B]", "Déluge de coups", "Frappe étourdissante [T]"], "barde": ["Inspiration bardique"],
+		"ensorceleur": ["Sort accéléré"], "druide": ["Forme sauvage"]}
+	for cls in srd_btns:
+		var nh := Creature.make_hero("Essai", "humain", cls, GameData.assign_scores(cls, GameData.STANDARD_ARRAY))
+		nh.id = srd.next_id
+		srd.next_id += 1
+		nh.pos = srd._cells_near(slead.pos, 60).filter(func(p): return srd.creature_at(p) == null and GameData.dist(p, skob.pos) == 1)[0]
+		srd.creatures.append(nh)
+		srd.hero_ids.append(nh.id)
+		srd.gain_xp(nh, GameData.XP_THRESHOLDS[4])
+		nh.restore_features()
+		srd.order.append(nh.id)
+		srd.turn_index = srd.order.size() - 1
+		srd._reset_turn(nh)
+		game0._refresh()
+		await _frames(2)
+		for lab in srd_btns[cls]:
+			check(_find_buttons(game0, lab).size() == 1, "%s : bouton « %s »" % [cls, lab])
+		if cls == "druide":
+			game0._bonus()
+			await _frames(2)
+			var panel_txt := " ".join(game0.party_box.find_children("*", "Label", true, false).map(func(l): return l.text + " " + l.tooltip_text))
+			check(nh.wild_shape and panel_txt.contains("FORME SAUVAGE") and panel_txt.contains("(+%d)" % nh.temp_hp), "druide : forme sauvage à la touche B, affichée dans le groupe")
+			check(_find_buttons(game0, "Sorts (0)").size() == 1 and _find_buttons(game0, "Sorts (0)")[0].disabled, "druide : pas de sort sous forme sauvage")
+		elif cls == "barde":
+			var tgt := srd.get_creature(game0._inspire_target(nh))
+			check(tgt != null and tgt.is_hero and tgt != nh, "barde : un allié à inspirer")
+			labels = game0.context_items(slead.pos).map(func(it): return it["label"])
+			check(labels.has("Inspiration bardique pour %s" % slead.name), "clic droit sur un allié : inspiration bardique (%s)" % [labels])
+		elif cls == "moine":
+			nh.action_used = true
+			game0._refresh()
+			await _frames(2)
+			check(_find_buttons(game0, "Esquiver (Défense patiente)").size() == 1 and _find_buttons(game0, "Foncer (Pas du vent)").size() == 1,
+				"moine : défense patiente et pas du vent en action bonus")
+		srd.creatures.erase(nh)
+		srd.hero_ids.erase(nh.id)
+		srd.order.erase(nh.id)
+	srd.creatures.erase(skob)
+	srd.mode = GameState.EXPLORE
+	srd.order.clear()
+	game0._refresh()
 	# --- attaquer une cible hors d'atteinte : le héros s'approche (en enjambant un allié), puis frappe
 	var acs: GameState = session.state
 	acs.creatures = acs.creatures.filter(func(c): return c.is_hero)

@@ -405,9 +405,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_B:
 			_bonus()
 		KEY_G:
-			Session.submit({"type": "dash", "bonus": false})
+			_dash()
 		KEY_V:
-			Session.submit({"type": "dodge"})
+			_dodge()
 		KEY_E:
 			_disengage()
 		KEY_F5:
@@ -697,9 +697,53 @@ func _bonus() -> void:
 		Session.submit({"type": "dash", "bonus": true})
 	elif c.cls == "barbare":
 		Session.submit({"type": "rage"})
+	elif c.cls == "druide":
+		Session.submit({"type": "wild_shape"})
+	elif c.cls == "barde":
+		Session.submit({"type": "inspire", "target": _inspire_target(c)})
+	elif c.cls == "moine":
+		_ensure_target()
+		Session.submit({"type": "martial", "target": target_id, "flurry": false})
 
 
-## Touche C : fougue (guerrier), attaque téméraire (barbare), châtiment divin (paladin).
+## Allié à inspirer : l'allié sélectionné s'il peut l'être, sinon l'allié à 12 cases au contact
+## d'un ennemi, sinon le plus proche (jamais le barde lui-même).
+func _inspire_target(c: Creature) -> int:
+	var s: GameState = Session.state
+	var ok := func(h: Creature) -> bool: return h != c and h.is_conscious() and not h.has_cond("inspiration") and GameData.dist(c.pos, h.pos) <= 12
+	var a := s.get_creature(ally_id)
+	if a != null and a.is_hero and ok.call(a):
+		return a.id
+	var best: Creature = null
+	for h in s.heroes():
+		if not ok.call(h):
+			continue
+		if best == null or (s._enemy_adjacent(h) and not s._enemy_adjacent(best)) or GameData.dist(c.pos, h.pos) < GameData.dist(c.pos, best.pos):
+			best = h
+	return best.id if best != null else -1
+
+
+## Le moine paie-t-il cette action en action bonus avec 1 point de ki (son action déjà utilisée) ?
+func _monk_ki_bonus(c: Creature) -> bool:
+	return c.cls == "moine" and c.level >= 2 and c.uses_left("ki") >= 1 and not c.bonus_used and c.action_used
+
+
+func _dash() -> void:
+	var c := Session.state.current_actor()
+	if c == null or not c.is_hero:
+		return
+	Session.submit({"type": "dash", "bonus": _monk_ki_bonus(c)})
+
+
+func _dodge() -> void:
+	var c := Session.state.current_actor()
+	if c == null or not c.is_hero:
+		return
+	Session.submit({"type": "dodge", "bonus": _monk_ki_bonus(c)})
+
+
+## Touche C : fougue (guerrier), attaque téméraire (barbare), châtiment divin (paladin),
+## sort accéléré (ensorceleur), déluge de coups (moine).
 func _class_key_c() -> void:
 	var c := Session.state.current_actor()
 	if c == null or not c.is_hero:
@@ -709,16 +753,24 @@ func _class_key_c() -> void:
 			Session.submit({"type": "reckless"})
 		"paladin":
 			Session.submit({"type": "smite"})
+		"ensorceleur":
+			Session.submit({"type": "quicken"})
+		"moine":
+			_ensure_target()
+			Session.submit({"type": "martial", "target": target_id, "flurry": true})
 		_:
 			Session.submit({"type": "surge"})
 
 
-## Touche T : renvoi des morts-vivants (clerc), imposition des mains (paladin).
+## Touche T : renvoi des morts-vivants (clerc), imposition des mains (paladin), frappe
+## étourdissante (moine).
 func _class_key_t() -> void:
 	var s: GameState = Session.state
 	var c := s.current_actor() if s.mode == GameState.COMBAT else null
 	if c != null and c.is_hero and c.cls == "paladin":
 		_lay_on_hands(c)
+	elif c != null and c.is_hero and c.cls == "moine":
+		Session.submit({"type": "stun"})
 	else:
 		Session.submit({"type": "turn_undead"})
 
@@ -734,7 +786,7 @@ func _disengage() -> void:
 	var c := Session.state.current_actor()
 	if c == null or not c.is_hero:
 		return
-	Session.submit({"type": "disengage", "bonus": c.cls == "roublard" and not c.bonus_used})
+	Session.submit({"type": "disengage", "bonus": (c.cls == "roublard" and not c.bonus_used) or _monk_ki_bonus(c)})
 
 
 func _save() -> void:
@@ -1113,7 +1165,7 @@ func _refresh_party(s: GameState) -> void:
 			hp_text.text = "INCONSCIENT (stabilisé)" if h.stable else "INCONSCIENT (%d✓ %d✗)" % [h.death_successes, h.death_failures]
 			hp_text.add_theme_color_override("font_color", Color("#ff9a50"))
 		else:
-			hp_text.text = "PV %d / %d · CA %d" % [h.hp, h.max_hp, h.ac()]
+			hp_text.text = "PV %d / %d%s · CA %d" % [h.hp, h.max_hp, " (+%d)" % h.temp_hp if h.temp_hp > 0 else "", h.ac()]
 		row.add_child(hp_text)
 		var bar := ProgressBar.new()
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1148,6 +1200,20 @@ func _refresh_party(s: GameState) -> void:
 			extras.append("Imposition %d PV" % h.uses_left("lay"))
 		if h.smite_armed:
 			extras.append("Châtiment armé")
+		if h.wild_shape:
+			extras.append("FORME SAUVAGE")
+		elif h.uses.has("wild"):
+			extras.append("Forme sauvage illimitée" if h.level >= 20 else "Forme sauvage %d" % h.uses_left("wild"))
+		if h.uses.has("inspiration"):
+			extras.append("Inspiration %d" % h.uses_left("inspiration"))
+		if h.uses.has("sorcery"):
+			extras.append("Sorcellerie %d" % h.uses_left("sorcery"))
+		if h.quickened:
+			extras.append("Sort accéléré")
+		if h.uses.has("ki"):
+			extras.append("Ki %d" % h.uses_left("ki"))
+		if h.stun_armed:
+			extras.append("Frappe étourdissante armée")
 		var w = h.equipment.get("arme")
 		if w != null and int(w.get("bonus", 0)) > 0:
 			extras.append(GameData.item_name(w))
@@ -1405,7 +1471,7 @@ func _fill_actions(s: GameState) -> void:
 			_btn("Sorts (%d) [1-9] ▾" % n_ready, _open_spell_menu.bind(c, spells), n_ready > 0,
 				"Ouvre la liste des sorts de %s : %d sort(s) lançable(s) maintenant, réserve de sorts %d/%d, DD des sorts %d.\nLes touches 1 à 9 et 0 lancent directement un sort." % [
 					c.name, n_ready, c.slots, c.slots_max, c.spell_dc()],
-				"réserve de sorts insuffisante, ou action déjà utilisée ce tour-ci.")
+				"%s, sous forme de bête, ne peut pas lancer de sort." % c.name if c.wild_shape and c.level < 18 else "réserve de sorts insuffisante, ou action déjà utilisée ce tour-ci.")
 		var magic_items := _item_entries(c)
 		if not magic_items.is_empty():
 			var n_items := magic_items.filter(func(id): return _can_cast_now(c, id)).size()
@@ -1444,6 +1510,33 @@ func _fill_actions(s: GameState) -> void:
 				_btn("Châtiment divin [C]", _class_key_c, not c.smite_armed and c.slots >= 1,
 					"Sans coût immédiat : le prochain coup au contact coûte 1 sur la réserve de sorts pour +2d8 dégâts radiants (+1d8 contre un mort-vivant, doublés sur un critique).",
 					"le châtiment est déjà armé." if c.smite_armed else "réserve de sorts vide : reposez-vous.")
+		elif c.cls == "druide" and c.level >= 2:
+			_btn("Forme sauvage (%s) [B]" % ("∞" if c.level >= 20 else str(c.uses_left("wild"))), _bonus,
+				not c.wild_shape and not c.bonus_used and c.uses_left("wild") > 0,
+				"Action bonus : jusqu'à la fin du combat, %s prend la forme d'une bête : %d PV temporaires, griffes %s + SAG.%s" % [
+					c.name, GameData.wild_temp_hp(c.level), GameData.wild_claws(c.level), "" if c.level >= 18 else " Il ne peut plus lancer de sort sous cette forme."],
+				"%s est déjà sous forme de bête." % c.name if c.wild_shape else ("plus d'utilisation avant le prochain repos." if c.uses_left("wild") <= 0 else bonus_why))
+		elif c.cls == "barde":
+			_btn("Inspiration bardique (%d) [B]" % c.uses_left("inspiration"), _bonus, not c.bonus_used and c.uses_left("inspiration") > 0,
+				"Action bonus : l'allié sélectionné (sinon l'allié au contact d'un ennemi) à 12 cases ou moins reçoit un dé d'inspiration (1d%d) qu'il ajoute à son prochain jet d'attaque ou de sauvegarde." % GameData.bardic_die(c.level),
+				"plus d'inspiration avant le prochain repos." if c.uses_left("inspiration") <= 0 else bonus_why)
+		elif c.cls == "ensorceleur" and c.level >= 3:
+			_btn("Sort accéléré (%d pts) [C]" % c.uses_left("sorcery"), _class_key_c, not c.quickened and not c.bonus_used and c.uses_left("sorcery") >= 2,
+				"Pour 2 points de sorcellerie : le prochain sort de %s se lance en action bonus, et il garde son action (pour un autre sort, une attaque...)." % c.name,
+				"le prochain sort est déjà accéléré." if c.quickened else ("pas assez de points de sorcellerie (2)." if c.uses_left("sorcery") < 2 else bonus_why))
+		elif c.cls == "moine":
+			var strike_why := bonus_why if c.bonus_used else "attaquez d'abord avec votre action."
+			_btn("Frappe à mains nues [B]", _bonus, c.struck and not c.bonus_used,
+				"Action bonus, après avoir attaqué avec son action : une frappe à mains nues (1d%d + %d) sur la cible au contact." % [GameData.martial_die(c.level), maxi(c.mod("str"), c.mod("dex"))],
+				strike_why)
+			if c.level >= 2:
+				_btn("Déluge de coups (ki %d) [C]" % c.uses_left("ki"), _class_key_c, c.struck and not c.bonus_used and c.uses_left("ki") >= 1,
+					"Action bonus, après avoir attaqué avec son action, pour 1 point de ki : deux frappes à mains nues.",
+					"plus de ki avant le prochain repos." if c.uses_left("ki") < 1 else strike_why)
+			if c.level >= 5:
+				_btn("Frappe étourdissante [T]", _class_key_t, not c.stun_armed and c.uses_left("ki") >= 1,
+					"Sans coût immédiat : le prochain coup au contact qui touche coûte 1 point de ki ; la cible doit réussir un JS de Constitution (DD %d) ou être étourdie jusqu'à la fin de son prochain tour." % c.ki_dc(),
+					"la frappe est déjà armée." if c.stun_armed else "plus de ki avant le prochain repos.")
 		elif c.cls == "clerc" and c.uses.has("channel"):
 			var destroy := GameData.destroy_undead_xp(c.level) > 0
 			_btn("Renvoi des morts-vivants [T]", func(): Session.submit({"type": "turn_undead"}),
@@ -1451,15 +1544,17 @@ func _fill_actions(s: GameState) -> void:
 				"Action : les morts-vivants (squelettes, zombies, goules, nécrophages) à 6 cases ou moins font un jet de sauvegarde de Sagesse contre DD %d. En cas d'échec, ils fuient pendant 3 rounds%s.\nUne fois par repos." % [
 					c.spell_dc(), " ; les plus faibles sont détruits" if destroy else ""],
 				"déjà utilisé depuis le dernier repos." if c.uses_left("channel") <= 0 else action_why)
-		_btn("Foncer [G]", func(): Session.submit({"type": "dash", "bonus": false}), not c.action_used,
-			"Action : %s gagne %d cases de déplacement ce tour-ci (il ne pourra plus attaquer)." % [c.name, c.speed], action_why)
-		_btn("Esquiver [V]", func(): Session.submit({"type": "dodge"}), not c.action_used,
-			"Action : jusqu'au prochain tour de %s, les attaques contre lui ont le désavantage (deux d20, on garde le plus faible)." % c.name, action_why)
-		var rogue_bonus := c.cls == "roublard" and not c.bonus_used
-		_btn("Se désengager%s [E]" % (" (Ruse)" if rogue_bonus else ""), _disengage,
+		var ki_bonus := _monk_ki_bonus(c)
+		_btn("Foncer%s [G]" % (" (Pas du vent)" if ki_bonus else ""), _dash, not c.action_used or ki_bonus,
+			"%s : %s gagne %d cases de déplacement ce tour-ci%s." % ["Action bonus pour 1 point de ki (Pas du vent)" if ki_bonus else "Action", c.name, c.speed, "" if ki_bonus else " (il ne pourra plus attaquer)"], action_why)
+		_btn("Esquiver%s [V]" % (" (Défense patiente)" if ki_bonus else ""), _dodge, not c.dodging and (not c.action_used or ki_bonus),
+			"%s : jusqu'au prochain tour de %s, les attaques contre lui ont le désavantage (deux d20, on garde le plus faible)." % ["Action bonus pour 1 point de ki (Défense patiente)" if ki_bonus else "Action", c.name],
+			"%s esquive déjà." % c.name if c.dodging else action_why)
+		var rogue_bonus := (c.cls == "roublard" and not c.bonus_used) or ki_bonus
+		_btn("Se désengager%s [E]" % ((" (Ruse)" if c.cls == "roublard" else " (Pas du vent)") if rogue_bonus else ""), _disengage,
 			not c.disengaged and (rogue_bonus or not c.action_used),
 			"%s : jusqu'à la fin du tour, %s peut s'éloigner des ennemis au contact sans subir d'attaque d'opportunité." % [
-				"Action bonus (Ruse du roublard)" if rogue_bonus else "Action", c.name],
+				("Action bonus (Ruse du roublard)" if c.cls == "roublard" else "Action bonus pour 1 point de ki (Pas du vent)") if rogue_bonus else "Action", c.name],
 			"%s s'est déjà désengagé ce tour-ci." % c.name if c.disengaged else action_why)
 		_btn("Potion (%d) [P]" % s.potions, _potion, s.potions > 0 and not c.action_used,
 			"Action : fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné s'il est au contact, sinon au héros le plus blessé à portée de main (%s compris). Permet de relever un allié inconscient." % c.name,
@@ -1546,6 +1641,8 @@ func _can_cast_now(c: Creature, entry: String) -> bool:
 	if sp_id == "":
 		return false
 	var sp: Dictionary = GameData.SPELLS[sp_id]
+	if c.wild_shape and c.level < 18:
+		return false   # forme sauvage du druide : pas de sort avant Sorts de la bête
 	if entry == "baguette":
 		var w: Dictionary = c.equipment["baguette"]
 		if int(w.get("charges", GameData.ITEMS[w["id"]]["charges"])) <= 0:
@@ -1900,6 +1997,10 @@ func context_items(tile: Vector2i) -> Array:
 					continue
 				out.append({"label": "%s%s sur %s" % ["" if combat else h.name + " : ", _entry_label(h, entry), c.name],
 					"do": _cast_id.bind(entry, h, c.id), "enabled": in_range})
+			if combat and h.cls == "barde" and h != c and h.uses_left("inspiration") > 0 and c.is_conscious() and not c.has_cond("inspiration"):
+				out.append({"label": "Inspiration bardique pour %s" % c.name,
+					"do": func(): Session.submit({"type": "inspire", "target": c.id}),
+					"enabled": not h.bonus_used and GameData.dist(h.pos, c.pos) <= 12})
 			if h.cls == "paladin" and h.uses_left("lay") > 0 and c.hp < c.max_hp:
 				out.append({"label": "%sImposition des mains sur %s" % ["" if combat else h.name + " : ", c.name],
 					"do": func(): Session.submit({"type": "lay_on_hands", "target": c.id, "actor": h.id}),

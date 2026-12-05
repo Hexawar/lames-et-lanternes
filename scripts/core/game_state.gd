@@ -691,12 +691,19 @@ func perception(h: Creature) -> int:
 	var b := h.mod("wis")
 	if h.cls in GameData.PERCEPTION_PROF or h.race in GameData.PERCEPTION_PROF:
 		b += h.prof()
+	else:
+		b += jack(h)
 	return b
+
+
+## Touche-à-tout (barde 2+) : la moitié du bonus de maîtrise aux tests qu'il ne maîtrise pas.
+func jack(h: Creature) -> int:
+	return h.prof() / 2 if h.is_hero and h.cls == "barde" and h.level >= 2 else 0
 
 
 ## Bonus pour désamorcer un piège : Dextérité, plus l'expertise du roublard aux outils de voleur.
 func disarm_bonus(h: Creature) -> int:
-	return h.mod("dex") + (2 * h.prof() if h.cls == "roublard" else 0)
+	return h.mod("dex") + (2 * h.prof() if h.cls == "roublard" else jack(h))
 
 
 func trap_at(p: Vector2i) -> Variant:
@@ -897,7 +904,13 @@ func _spring_trap(t: Dictionary, victim: Creature) -> void:
 				continue
 		var dmg: int = int(dice.roll(GameData.trap_dice(depth))["total"])
 		var sv := saving_throw(h, td["save"], dc)
-		if sv["ok"]:
+		var evasion: bool = h.cls == "moine" and h.level >= 7 and td["save"] == "dex"
+		if evasion and sv["ok"]:
+			say("  %s : %s contre DD %d — esquive tout (dérobade) !" % [h.name, sv["text"], dc])
+			continue
+		if evasion:
+			dmg = maxi(1, dmg / 2)
+		elif sv["ok"]:
 			if td.get("avoid", false):
 				say("  %s : %s contre DD %d — se rattrape de justesse !" % [h.name, sv["text"], dc])
 				continue
@@ -930,9 +943,9 @@ func _rally_after_hazard() -> void:
 
 ## Jets de caractéristique des événements : caractéristique et classes qui ajoutent leur maîtrise.
 const EVENT_CHECKS := {
-	"prier": ["wis", ["clerc", "paladin"]],
-	"briser": ["str", ["guerrier", "barbare", "paladin"]],
-	"dechiffrer": ["int", ["magicien"]],
+	"prier": ["wis", ["clerc", "paladin", "druide"]],
+	"briser": ["str", ["guerrier", "barbare", "paladin", "moine"]],
+	"dechiffrer": ["int", ["magicien", "occultiste"]],
 }
 
 
@@ -994,7 +1007,7 @@ func event_bonus(h: Creature, opt: String) -> int:
 	if opt == "crocheter":
 		return disarm_bonus(h)
 	var spec: Array = EVENT_CHECKS[opt]
-	return h.mod(spec[0]) + (h.prof() if h.cls in spec[1] else 0)
+	return h.mod(spec[0]) + (h.prof() if h.cls in spec[1] else jack(h))
 
 
 ## Le héros conscient le plus doué pour une option d'événement.
@@ -1272,6 +1285,17 @@ func start_combat() -> void:
 	for m in monsters():
 		if m.awake:
 			fighters.append(m)
+	for h in living_heroes():
+		if h.level < 20:
+			continue
+		if h.cls == "barde" and h.uses_left("inspiration") <= 0:
+			h.uses["inspiration"] = 1
+			say("%s retrouve une inspiration (Inspiration supérieure)." % h.name)
+		elif h.cls == "moine" and h.uses_left("ki") <= 0:
+			h.uses["ki"] = 4
+			say("%s retrouve 4 points de ki (Perfection de l'être)." % h.name)
+		elif h.cls == "ensorceleur" and h.uses_left("sorcery") < h.level:
+			h.uses["sorcery"] = mini(h.level, h.uses_left("sorcery") + 4)
 	var assisted: Array = []
 	for f in fighters:
 		f.initiative = _roll_initiative(f)
@@ -1307,7 +1331,7 @@ func _roll_initiative(c: Creature) -> int:
 	if c.is_hero and c.cls == "barbare" and c.level >= 7:
 		r = maxi(r, dice.d(20))
 	var vig = c.gear_property("initiative")
-	return r + c.mod("dex") + (int(vig) if vig != null else 0)
+	return r + c.mod("dex") + (int(vig) if vig != null else 0) + jack(c)
 
 
 static func _by_initiative(a: Creature, b: Creature) -> bool:
@@ -1328,6 +1352,8 @@ func _reset_turn(c: Creature) -> void:
 	c.disengaged = false
 	c.reckless = false
 	c.reaction_used = false
+	c.quickened = false
+	c.struck = false
 	if c.has_cond("ralenti"):
 		c.moves_left = maxi(1, c.speed / 2)
 		c.reaction_used = true   # ralenti : pas de réaction
@@ -1444,6 +1470,16 @@ func _end_combat() -> void:
 		c.reckless = false
 		c.smite_armed = false
 		c.marked_id = -1
+		c.temp_hp = 0
+		c.wild_shape = false
+		c.quickened = false
+		c.stun_armed = false
+	# Magie de pacte : l'occultiste récupère la moitié de sa réserve.
+	for h in living_heroes():
+		if GameData.CLASSES[h.cls].get("caster", "") == "pact" and h.slots < h.slots_max:
+			var back := mini(h.slots_max - h.slots, ceili(h.slots_max / 2.0))
+			h.slots += back
+			say("%s récupère %d point(s) de réserve de sorts (magie de pacte)." % [h.name, back])
 	for h in living_heroes():
 		if h.hp <= 0:
 			h.hp = 1
@@ -1514,6 +1550,13 @@ func _kill_monster(m: Creature) -> void:
 	var gained := roundi(m.xp_value * GameData.XP_FACTOR * diff_rule("xp"))
 	pending_xp += gained
 	say("[color=%s]%s est vaincu ! (+%d PX pour le groupe)[/color]" % [C_GOOD, m.name, gained])
+	# Pacte du Fiélon : l'occultiste qui abat un ennemi pendant son tour gagne des PV temporaires.
+	var killer := current_actor() if mode == COMBAT else null
+	if killer != null and killer.is_hero and killer.cls == "occultiste" and killer.is_conscious():
+		var th := maxi(1, killer.mod("cha") + killer.level)
+		if th > killer.temp_hp:
+			killer.temp_hp = th
+			say("[color=%s]%s puise dans son pacte : %d PV temporaires.[/color]" % [C_GOOD, killer.name, th])
 	if m.boss:
 		boss_killed = true
 		_stat("bosses")
@@ -1551,6 +1594,7 @@ func _consume_attack(c: Creature) -> bool:
 	if c.action_used:
 		return false
 	c.action_used = true
+	c.struck = true
 	c.attacks_left = c.num_attacks() - 1
 	return true
 
@@ -1592,6 +1636,12 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 		var b := dice.d(4)
 		total += b
 		bless_txt = " +%d (béni)" % b
+	var insp := _inspiration(att)
+	if insp > 0:
+		total += insp
+		bless_txt += " +%d (inspiration)" % insp
+	if att.has_cond("moque"):
+		att.conditions.erase("moque")   # la moquerie ne gêne qu'une attaque
 	var crit := nat >= att.crit_min() or (tgt.is_down() and d <= 1)
 	var hit := nat != 1 and (crit or total >= tgt.ac())
 	# Cible paralysée ou endormie : tout coup porté au contact est un critique.
@@ -1623,10 +1673,12 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 	var dmg := dice.roll(atk["dice"], crit, int(atk["dmg_mod"]))
 	var amount: int = maxi(1, dmg["total"])
 	var dtext: String = dmg["text"]
+	var stun := false
 	if att.is_hero:
 		var extra := _class_damage(att, tgt, atk, crit)
 		amount += int(extra["total"])
 		dtext += extra["text"]
+		stun = extra.get("stun", false)
 	var wd: Dictionary = GameData.ITEMS.get(str(atk.get("item", "")), {})
 	var vs_ok: bool = wd.has("hit_dice") and (str(wd.get("hit_vs", "")) == "" or tgt.is_family(str(wd["hit_vs"])))
 	if vs_ok:
@@ -1645,6 +1697,15 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 		amount += int(sa["total"])
 		dtext += " + sournoise %s" % sa["text"]
 	line += " — [color=%s]%s ![/color] Dégâts %s = %d" % [C_DMG, "CRITIQUE" if crit else "touché", dtext, amount]
+	# Parade de projectiles (moine 3+) : sa réaction réduit les dégâts d'une attaque à distance.
+	if tgt.is_hero and tgt.cls == "moine" and tgt.level >= 3 and int(atk["range"]) > 1 and not tgt.reaction_used and tgt.is_conscious():
+		tgt.reaction_used = true
+		var dr := dice.d(10) + tgt.mod("dex") + tgt.level
+		amount = maxi(0, amount - dr)
+		line += " — parade de projectiles (-%d) : %d" % [dr, amount]
+		if amount == 0:
+			say(line)
+			return true
 	if tgt.is_hero and ((tgt.cls == "roublard" and tgt.level >= 5) or (tgt.cls == "rodeur" and tgt.level >= 15)) 			and not tgt.reaction_used and tgt.is_conscious():
 		tgt.reaction_used = true
 		amount = maxi(1, amount / 2)
@@ -1654,6 +1715,9 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 		line += " — rage : %d" % amount
 	say(line)
 	_damage(tgt, amount, crit)
+	if stun and tgt.is_conscious():
+		say("  %s frappe un point vital : frappe étourdissante !" % att.name)
+		inflict(tgt, {"id": "etourdi", "save": "con", "rounds": 1}, att.ki_dc(), "con", att)
 	var cond: Dictionary = atk.get("cond", {})
 	if not cond.is_empty() and tgt.is_conscious():
 		inflict(tgt, cond, int(cond["dc"]), str(cond["save"]), att)
@@ -1678,6 +1742,15 @@ func _damage(t: Creature, amount: int, crit: bool = false) -> void:
 			if t.death_failures >= 3:
 				_kill_hero(t)
 			return
+		if t.temp_hp > 0:
+			var soak := mini(t.temp_hp, amount)
+			t.temp_hp -= soak
+			amount -= soak
+			if t.temp_hp == 0 and t.wild_shape:
+				t.wild_shape = false
+				say("[color=%s]%s perd ses PV temporaires et reprend sa forme.[/color]" % [C_BAD, t.name])
+			if amount <= 0:
+				return
 		t.hp -= amount
 		if t.hp <= 0:
 			var over := -t.hp
@@ -1717,7 +1790,13 @@ func _damage(t: Creature, amount: int, crit: bool = false) -> void:
 func _class_damage(att: Creature, tgt: Creature, atk: Dictionary, crit: bool) -> Dictionary:
 	var total := 0
 	var text := ""
+	var stun := false
 	var melee: bool = int(atk["range"]) <= 1
+	# Marque du chasseur (rôdeur) ou maléfice (occultiste) : 1d6 de plus contre la cible marquée.
+	if att.marked_id == tgt.id:
+		var hm := dice.roll("1d6", crit)
+		total += int(hm["total"])
+		text += " + %s %s" % ["maléfice" if att.cls == "occultiste" else "marque", hm["text"]]
 	match att.cls:
 		"barbare":
 			if att.raging and melee:
@@ -1741,17 +1820,18 @@ func _class_damage(att: Creature, tgt: Creature, atk: Dictionary, crit: bool) ->
 				var ia := dice.roll("1d8", crit)
 				total += int(ia["total"])
 				text += " + radiant %s" % ia["text"]
+		"moine":
+			if melee and att.stun_armed and att.uses_left("ki") >= 1:
+				att.stun_armed = false
+				att.uses["ki"] = att.uses_left("ki") - 1
+				stun = true
 		"rodeur":
-			if att.marked_id == tgt.id:
-				var hm := dice.roll("1d6", crit)
-				total += int(hm["total"])
-				text += " + marque %s" % hm["text"]
 			if att.level >= 3 and not att.sneak_used and tgt.hp < tgt.max_hp:
 				att.sneak_used = true
 				var cs := dice.roll("1d8", crit, att.mod("wis") if att.level >= 20 else 0)
 				total += int(cs["total"])
 				text += " + tueur de colosses %s" % cs["text"]
-	return {"total": total, "text": text}
+	return {"total": total, "text": text, "stun": stun}
 
 
 ## Rage implacable (barbare 11+, en rage) : un JS de CON le garde debout à 1 PV.
@@ -1767,6 +1847,31 @@ func _relentless(t: Creature) -> bool:
 	t.hp = 1
 	say("[color=%s]%s : rage implacable, %s contre DD %d — reste debout à 1 PV ![/color]" % [C_GOLD, t.name, sv["text"], dc])
 	return true
+
+
+## Héros conscient de cette classe (niveau >= min_level) à radius cases ou moins de t (null sinon).
+func _class_near(t: Creature, cls: String, min_level: int, radius: int) -> Creature:
+	for h in conscious_heroes():
+		if h.cls == cls and h.level >= min_level and GameData.dist(h.pos, t.pos) <= radius:
+			return h
+	return null
+
+
+## Inspiration bardique : le dé à ajouter au jet de c (0 sans inspiration), puis l'effet prend fin.
+func _inspiration(c: Creature) -> int:
+	if c == null or not c.has_cond("inspiration"):
+		return 0
+	var die := int(c.conditions["inspiration"].get("die", 6))
+	c.conditions.erase("inspiration")
+	return dice.d(die)
+
+
+## Dérobade (moine 7+) contre un effet à JS de Dextérité : aucun dégât si réussi, moitié sinon.
+## Retourne les dégâts subis (full : dégâts pleins).
+func _evade(h: Creature, ab: String, ok: bool, full: int) -> int:
+	if h.is_hero and h.cls == "moine" and h.level >= 7 and ab == "dex":
+		return 0 if ok else full / 2
+	return full / 2 if ok else full
 
 
 ## Paladin (conscient, niveau >= niv) dont l'aura couvre t : 2 cases, 6 au niveau 18.
@@ -1887,6 +1992,8 @@ func _provoke(c: Creature, from: Vector2i, to: Vector2i) -> bool:
 
 ## Pourquoi t ne peut pas subir cet état ("" s'il le peut).
 func immunity(t: Creature, cond_id: String) -> String:
+	if cond_id == "empoisonne" and t.is_hero and t.cls == "moine" and t.level >= 10:
+		return "%s est immunisé contre le poison (pureté du corps)." % t.name
 	var ring = t.gear_with("immune")
 	if ring != null and (GameData.ITEMS[ring["id"]]["immune"] as Array).has(cond_id):
 		return "%s est protégé par son %s." % [t.name, GameData.ITEMS[ring["id"]]["name"].to_lower()]
@@ -1932,6 +2039,8 @@ func saving_throw(t: Creature, ab: String, dc: int, cond_id: String = "") -> Dic
 		adv = t.boss or (t.race == "halfelin" and cond_id == "effraye") or (t.race == "nain" and cond_id == "empoisonne")
 	if t.is_hero and t.cls == "barbare" and ((t.raging and ab == "str") or (t.level >= 2 and ab == "dex")):
 		adv = true   # rage (Force), sens du danger (Dextérité)
+	if t.is_hero and cond_id == "effraye" and _class_near(t, "barde", 6, 6) != null:
+		adv = true   # contre-charme
 	var r := _d20(t, adv, dis)
 	var total: int = int(r["nat"]) + t.save_mod(ab)
 	if t.has_cond("ralenti") and ab == "dex":
@@ -1947,6 +2056,10 @@ func saving_throw(t: Creature, ab: String, dc: int, cond_id: String = "") -> Dic
 	if t.is_hero and blessed:
 		total += dice.d(4)
 		how += " (béni)"
+	var insp := _inspiration(t)
+	if insp > 0:
+		total += insp
+		how += " (inspiration +%d)" % insp
 	# Résistance (tour de magie du clerc) : +1d4 au prochain jet de sauvegarde.
 	if t.has_cond("resistance"):
 		var rb := dice.d(4)
@@ -2217,9 +2330,10 @@ func _breathe(m: Creature, aim: Vector2i) -> void:
 			_damage(h, full)
 			continue
 		var sv := saving_throw(h, br["save"], dc)
-		var taken := full if not sv["ok"] else full / 2
-		say("  %s : %s — %d dégâts" % [h.name, sv["text"], taken])
-		_damage(h, taken)
+		var taken := _evade(h, br["save"], sv["ok"], full)
+		say("  %s : %s — %d dégâts%s" % [h.name, sv["text"], taken, " (dérobade)" if h.cls == "moine" and h.level >= 7 and br["save"] == "dex" else ""])
+		if taken > 0:
+			_damage(h, taken)
 		if game_over:
 			return
 
@@ -2255,7 +2369,7 @@ func _level_up(h: Creature) -> void:
 	h.level += 1
 	sfx("niveau")
 	var cd: Dictionary = GameData.CLASSES[h.cls]
-	var gain := maxi(1, int(cd["hit_die"]) / 2 + 1 + h.mod("con")) + int(GameData.RACES[h.race].get("hp_per_level", 0))
+	var gain := maxi(1, int(cd["hit_die"]) / 2 + 1 + h.mod("con")) + int(GameData.RACES[h.race].get("hp_per_level", 0)) + int(cd.get("hp_per_level", 0))
 	h.max_hp += gain
 	h.hp += gain
 	var extra := ""
@@ -2273,6 +2387,11 @@ func _level_up(h: Creature) -> void:
 				break
 	if h.cls == "barbare" and h.level == 5:
 		h.speed += 2
+	# Mouvement sans armure du moine : +2 cases au niveau 2, puis +1 aux niveaux 6, 10, 14 et 18.
+	if h.cls == "moine" and h.level in [2, 6, 10, 14, 18]:
+		h.speed += 2 if h.level == 2 else 1
+	if h.cls == "druide" and h.level == 18:
+		extra += " Sorts de la bête."
 	if h.cls == "barbare" and h.level == 20:
 		for ab in ["str", "con"]:
 			h.abilities[ab] = mini(24, int(h.abilities[ab]) + 4)
@@ -2320,7 +2439,17 @@ func apply_action(a: Dictionary) -> bool:
 		"wand":
 			ok = _act_wand(int(a.get("target", -1)), int(a.get("actor", -1)), peer)
 		"dodge":
-			ok = _act_dodge(peer)
+			ok = _act_dodge(bool(a.get("bonus", false)), peer)
+		"wild_shape":
+			ok = _act_wild_shape(peer)
+		"inspire":
+			ok = _act_inspire(int(a.get("target", -1)), peer)
+		"quicken":
+			ok = _act_quicken(peer)
+		"martial":
+			ok = _act_martial(int(a.get("target", -1)), bool(a.get("flurry", false)), peer)
+		"stun":
+			ok = _act_stun(peer)
 		"dash":
 			ok = _act_dash(bool(a.get("bonus", false)), peer)
 		"disengage":
@@ -2668,6 +2797,9 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 	var c: Creature = _turn_hero(peer) if mode == COMBAT else _explore_actor(actor_id)
 	if c == null or (source == "" and not c.spells().has(spell_id)):
 		return false
+	if c.wild_shape and c.level < 18:
+		say("%s, sous forme de bête, ne peut pas lancer de sort." % c.name)
+		return false
 	var supportive := kind in ["heal", "heal_all", "revive", "cure", "stabilize", "buff"]
 	if mode == EXPLORE and not supportive:
 		say("Aucun ennemi en vue.")
@@ -2683,7 +2815,9 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 	if c.slots < cost:
 		say("%s n'a plus assez de réserve de sorts (coût %d ; reposez-vous)." % [c.name, cost])
 		return false
-	var is_bonus: bool = sp.get("bonus", false)
+	# Sort accéléré (ensorceleur) : un sort d'une action se lance en action bonus.
+	var quick: bool = mode == COMBAT and c.quickened and source == "" and not sp.get("bonus", false)
+	var is_bonus: bool = sp.get("bonus", false) or quick
 	if mode == COMBAT:
 		if is_bonus and c.bonus_used:
 			say("%s a déjà utilisé son action bonus." % c.name)
@@ -2694,11 +2828,17 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 	var t := get_creature(target_id)
 	var max_range: int = sp["range"]
 	var dice_expr: String = sp.get("dice", "0")
-	if int(sp["cost"]) == 0:
+	if int(sp["cost"]) == 0 and not sp.get("beams", false):
 		dice_expr = GameData.cantrip_dice(dice_expr, c.level)
 	# Évocation renforcée (magicien 10+) : + INT aux dégâts des sorts.
 	var dmg_bonus := c.spell_mod() if c.cls == "magicien" and c.level >= 10 and source == "" else 0
-	var head := "%s lance [b]%s[/b]" % [c.name, sp["name"]]
+	# Affinité élémentaire (ensorceleur 6+) : + CHA aux dégâts des sorts de feu.
+	if c.cls == "ensorceleur" and c.level >= 6 and source == "" and GameData.FIRE_SPELLS.has(spell_id):
+		dmg_bonus += c.mod("cha")
+	# Décharge déchirante (occultiste 2+) : + CHA aux dégâts de chaque rayon.
+	if spell_id == "decharge_occulte" and c.cls == "occultiste" and c.level >= 2:
+		dmg_bonus += c.mod("cha")
+	var head := "%s lance [b]%s[/b]%s" % [c.name, sp["name"], " (accéléré)" if quick else ""]
 	if source == "scroll":
 		head = "%s lit un parchemin : [b]%s[/b]" % [c.name, sp["name"]]
 	elif source == "wand":
@@ -2782,6 +2922,8 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 			if not _valid_enemy_target(c, t, max_range):
 				return false
 			var rays: int = sp.get("rays", 1)
+			if sp.get("beams", false):
+				rays = 1 + int(c.level >= 5) + int(c.level >= 11) + int(c.level >= 17)
 			for i in rays:
 				if t == null or t.dead:
 					t = _next_spell_target(c, max_range)
@@ -2838,12 +2980,27 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 				say("%s est déjà marqué." % t.name)
 				return false
 			c.marked_id = t.id
-			say("%s sur %s : chaque coup d'arme de %s lui inflige 1d6 dégâts de plus jusqu'à la fin du combat." % [head, t.name, c.name])
+			if spell_id == "malefice":
+				say("%s sur %s : chaque coup de %s (arme ou sort) lui inflige 1d6 dégâts nécrotiques de plus jusqu'à la fin du combat." % [head, t.name, c.name])
+			else:
+				say("%s sur %s : chaque coup d'arme de %s lui inflige 1d6 dégâts de plus jusqu'à la fin du combat." % [head, t.name, c.name])
+		"kill":
+			if not _valid_enemy_target(c, t, max_range):
+				return false
+			var why_k := spell_target_reason(sp, t)
+			if why_k != "":
+				say(why_k)
+				return false
+			say("[color=%s]%s sur %s : il s'effondre, mort ![/color]" % [C_GOOD, head, t.name])
+			_damage(t, t.hp)
 		_:
 			return false
 	c.slots -= cost
 	if arcanum:
 		c.uses[spell_id] = c.uses_left(spell_id) - 1
+	if quick:
+		c.quickened = false
+		c.uses["sorcery"] = c.uses_left("sorcery") - 2
 	if mode == COMBAT:
 		if is_bonus:
 			c.bonus_used = true
@@ -2916,6 +3073,10 @@ func _save_spell_damage(c: Creature, t: Creature, sp: Dictionary, head: String, 
 	else:
 		say("%s — [color=%s]raté ![/color] Dégâts %s = %d" % [label, C_DMG, dmg["text"], full])
 		_damage(t, full)
+		var cond: Dictionary = sp.get("cond", {})
+		if not cond.is_empty() and t.is_conscious() and immunity(t, cond["id"]) == "":
+			_set_cond(t, cond, _spell_dc(c), save_ab, c)
+			say("  %s : %s." % [t.name, GameData.CONDITIONS[cond["id"]]["name"].to_lower()])
 
 
 ## Sort de zone (autour du lanceur ou de la cible) : dégâts (moitié si JS réussi) et/ou état pour
@@ -2982,14 +3143,23 @@ func _spell_attack(c: Creature, t: Creature, head: String, dice_expr: String, dm
 	var to_hit := c.prof() + c.spell_mod()
 	var total := nat + to_hit
 	var crit := nat == 20
-	var line := "%s sur %s : %s%s = %d contre CA %d" % [head, t.name, r["text"], GameData.signed(to_hit), total, t.ac()]
+	var insp := _inspiration(c)
+	total += insp
+	var line := "%s sur %s : %s%s%s = %d contre CA %d" % [head, t.name, r["text"], GameData.signed(to_hit), " +%d (inspiration)" % insp if insp > 0 else "", total, t.ac()]
 	if nat == 1 or (not crit and total < t.ac()):
 		say(line + " — [color=%s]raté[/color]" % C_MISS)
 		_fx({"t": "miss", "id": t.id, "pos": t.pos})
 		return
 	var dmg := dice.roll(dice_expr, crit, dmg_bonus)
-	say(line + " — [color=%s]%s ![/color] Dégâts %s = %d" % [C_DMG, "CRITIQUE" if crit else "touché", dmg["text"], dmg["total"]])
-	_damage(t, maxi(1, dmg["total"]), crit)
+	var amount: int = maxi(1, dmg["total"])
+	var dtext: String = dmg["text"]
+	# Maléfice : 1d6 nécrotiques de plus à chaque sort qui touche la cible maudite.
+	if c.cls == "occultiste" and c.marked_id == t.id:
+		var hx := dice.roll("1d6", crit)
+		amount += int(hx["total"])
+		dtext += " + maléfice %s" % hx["text"]
+	say(line + " — [color=%s]%s ![/color] Dégâts %s = %d" % [C_DMG, "CRITIQUE" if crit else "touché", dtext, amount])
+	_damage(t, amount, crit)
 	var cond: Dictionary = sp.get("cond", {})
 	if not cond.is_empty() and t.is_conscious():
 		inflict(t, cond, _spell_dc(c), str(cond["save"]), c)
@@ -3076,11 +3246,27 @@ func _act_potion(target_id: int, actor_id: int, peer: int) -> bool:
 	return true
 
 
-func _act_dodge(peer: int) -> bool:
-	var c := _turn_hero(peer)
-	if c == null or c.action_used:
+## Ki du moine (2+) pour une action bonus (Défense patiente, Pas du vent) : vrai s'il peut la payer.
+func _ki_bonus(c: Creature) -> bool:
+	if c.cls != "moine" or c.level < 2 or c.bonus_used or c.uses_left("ki") < 1:
 		return false
-	c.action_used = true
+	c.bonus_used = true
+	c.uses["ki"] = c.uses_left("ki") - 1
+	return true
+
+
+## Esquiver : action, ou action bonus pour 1 point de ki (Défense patiente du moine).
+func _act_dodge(bonus: bool, peer: int) -> bool:
+	var c := _turn_hero(peer)
+	if c == null or c.dodging:
+		return false
+	if bonus:
+		if not _ki_bonus(c):
+			return false
+	elif c.action_used:
+		return false
+	else:
+		c.action_used = true
 	c.dodging = true
 	say("%s se met sur la défensive (les attaques contre lui ont le désavantage)." % c.name)
 	return true
@@ -3094,9 +3280,10 @@ func _act_dash(bonus: bool, peer: int) -> bool:
 		say("%s est entravé : foncer ne lui servirait à rien." % c.name)
 		return false
 	if bonus:
-		if c.cls != "roublard" or c.bonus_used:
+		if c.cls == "roublard" and not c.bonus_used:
+			c.bonus_used = true
+		elif not _ki_bonus(c):
 			return false
-		c.bonus_used = true
 	else:
 		if c.action_used:
 			return false
@@ -3113,15 +3300,131 @@ func _act_disengage(bonus: bool, peer: int) -> bool:
 	if c == null or c.disengaged:
 		return false
 	if bonus:
-		if c.cls != "roublard" or c.bonus_used:
+		if c.cls == "roublard" and not c.bonus_used:
+			c.bonus_used = true
+		elif not _ki_bonus(c):
 			return false
-		c.bonus_used = true
 	else:
 		if c.action_used:
 			return false
 		c.action_used = true
 	c.disengaged = true
 	say("%s se désengage : ses déplacements ne provoquent pas d'attaque d'opportunité ce tour-ci." % c.name)
+	return true
+
+
+## Forme sauvage (druide 2+) : action bonus, PV temporaires et griffes jusqu'à la fin du combat.
+func _act_wild_shape(peer: int) -> bool:
+	var c := _turn_hero(peer)
+	if c == null or c.cls != "druide" or c.level < 2 or c.wild_shape or c.bonus_used:
+		return false
+	if c.uses_left("wild") <= 0:
+		say("%s a déjà pris deux fois la forme d'une bête depuis le dernier repos." % c.name)
+		return false
+	c.bonus_used = true
+	if c.level < 20:
+		c.uses["wild"] = c.uses_left("wild") - 1
+	c.wild_shape = true
+	c.temp_hp = maxi(c.temp_hp, GameData.wild_temp_hp(c.level))
+	say("[color=%s]%s prend la forme d'une bête : %d PV temporaires, griffes %s.[/color]" % [C_FIGHT, c.name, c.temp_hp, GameData.wild_claws(c.level)])
+	return true
+
+
+## Inspiration bardique : en action bonus, un allié à 12 cases reçoit un dé d'inspiration.
+func _act_inspire(target_id: int, peer: int) -> bool:
+	var c := _turn_hero(peer)
+	if c == null or c.cls != "barde" or c.bonus_used:
+		return false
+	if c.uses_left("inspiration") <= 0:
+		say("%s n'a plus d'inspiration avant le prochain repos." % c.name)
+		return false
+	var t := get_creature(target_id)
+	if t == null or not t.is_hero or t == c or not t.is_conscious():
+		say("Choisissez un allié conscient à inspirer (pas le barde lui-même).")
+		return false
+	if GameData.dist(c.pos, t.pos) > 12:
+		say("%s est trop loin pour entendre %s (12 cases au plus)." % [t.name, c.name])
+		return false
+	if t.has_cond("inspiration"):
+		say("%s a déjà un dé d'inspiration." % t.name)
+		return false
+	c.bonus_used = true
+	c.uses["inspiration"] = c.uses_left("inspiration") - 1
+	var die := GameData.bardic_die(c.level)
+	_set_cond(t, {"id": "inspiration", "rounds": 10}, 0, "", c)
+	t.conditions["inspiration"]["die"] = die
+	say("[color=%s]%s inspire %s : +1d%d à son prochain jet d'attaque ou de sauvegarde.[/color]" % [C_GOOD, c.name, t.name, die])
+	return true
+
+
+## Sort accéléré (ensorceleur 3+) : pour 2 points de sorcellerie, le prochain sort se lance en action bonus.
+func _act_quicken(peer: int) -> bool:
+	var c := _turn_hero(peer)
+	if c == null or c.cls != "ensorceleur" or c.level < 3 or c.quickened or c.bonus_used:
+		return false
+	if c.uses_left("sorcery") < 2:
+		say("%s n'a plus assez de points de sorcellerie (2 nécessaires)." % c.name)
+		return false
+	c.quickened = true
+	say("%s accélère son prochain sort : il se lancera en action bonus (2 points de sorcellerie)." % c.name)
+	return true
+
+
+## Arts martiaux du moine : après avoir attaqué avec son action, une frappe à mains nues en action
+## bonus ; Déluge de coups (2+) : deux frappes pour 1 point de ki.
+func _act_martial(target_id: int, flurry: bool, peer: int) -> bool:
+	var c := _turn_hero(peer)
+	if c == null or c.cls != "moine" or c.bonus_used:
+		return false
+	if not c.struck:
+		say("%s doit d'abord attaquer avec son action." % c.name)
+		return false
+	if flurry and (c.level < 2 or c.uses_left("ki") < 1):
+		say("%s n'a plus de ki pour un déluge de coups." % c.name)
+		return false
+	var unarmed := {}
+	for a in c.attacks():
+		if a.get("unarmed", false):
+			unarmed = a
+	var t := get_creature(target_id)
+	if t == null or t.is_hero or t.dead or GameData.dist(c.pos, t.pos) > 1:
+		t = null
+		for m in monsters():
+			if GameData.dist(c.pos, m.pos) <= 1:
+				t = m
+				break
+	if unarmed.is_empty() or t == null:
+		say("Aucun ennemi au contact de %s." % c.name)
+		return false
+	c.bonus_used = true
+	if flurry:
+		c.uses["ki"] = c.uses_left("ki") - 1
+		say("%s déchaîne un déluge de coups !" % c.name)
+	for i in (2 if flurry else 1):
+		if t == null or t.dead or not t.is_conscious():
+			t = null
+			for m in monsters():
+				if GameData.dist(c.pos, m.pos) <= 1:
+					t = m
+					break
+			if t == null:
+				break
+		_perform_attack(c, t, unarmed, true)
+		if game_over:
+			break
+	return true
+
+
+## Frappe étourdissante (moine 5+) : le prochain coup au contact coûtera 1 point de ki.
+func _act_stun(peer: int) -> bool:
+	var c := _turn_hero(peer)
+	if c == null or c.cls != "moine" or c.level < 5 or c.stun_armed:
+		return false
+	if c.uses_left("ki") < 1:
+		say("%s n'a plus de ki." % c.name)
+		return false
+	c.stun_armed = true
+	say("%s se concentre : son prochain coup au contact sera une frappe étourdissante (1 point de ki)." % c.name)
 	return true
 
 
