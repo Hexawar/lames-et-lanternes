@@ -219,6 +219,16 @@ func _run() -> void:
 	check("Succès débloqué : Bâtisseurs" in gs.message.text and session.guild.achievements.has("batisseurs"), "succès annoncé dans la guilde (%s)" % gs.message.text)
 	check("Statistiques de la guilde" in gs.achievements_text.text and "★ [b]Bâtisseurs[/b]" in gs.achievements_text.text, "onglet Succès : statistiques et succès débloqué")
 	check(gs.bld_action["bibliotheque"].disabled and "meilleur héros" in gs.bld_info["bibliotheque"].text, "bibliothèque : rien à apprendre entre héros de niveau 1")
+	# Guilde d'avant les succès : bâtiments construits mais succès jamais débloqué.
+	session.guild.achievements.erase("batisseurs")
+	main.show_guild()
+	await _frames(2)
+	gs = main._screen
+	check(session.guild.achievements.has("batisseurs") and "Succès débloqué : Bâtisseurs" in gs.message.text, "succès déjà atteint débloqué à l'ouverture de la guilde (%s)" % gs.message.text)
+	main.show_guild()
+	await _frames(2)
+	gs = main._screen
+	check(session.guild.achievements.count("batisseurs") == 1 and not "Succès débloqué" in gs.message.text, "pas de nouvelle annonce à la réouverture")
 	session.guild.gold = gold_keep
 	session.guild.buildings.clear()
 	gs.refresh()

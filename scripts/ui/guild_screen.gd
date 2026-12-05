@@ -209,6 +209,19 @@ func _ready() -> void:
 	elif not Session.guild.heroes.is_empty():
 		selected_uid = Session.guild.heroes[0].uid
 	refresh()
+	_unlock_reached()
+
+
+## À l'ouverture : débloque les succès déjà atteints sans action pour les déclencher, par exemple
+## par une guilde sauvegardée avant l'arrivée des succès (bâtiments construits, héros de haut niveau).
+func _unlock_reached() -> void:
+	_unlocked = Session.guild.unlock_achievements()
+	if _unlocked.is_empty():
+		return
+	Sons.play("niveau")
+	Session.save_guild()
+	_say("Bienvenue à la guilde.")
+	refresh()
 
 
 func _column(parent: Control, width: int) -> VBoxContainer:
