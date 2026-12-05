@@ -406,6 +406,28 @@ func _run() -> void:
 	ms.order = []
 	rat.hp = rat_hp
 	rat.dead = false
+	# Aucun ennemi à portée : sort offensif indisponible (menu grisé, touche refusée), en combat seulement
+	var pe: Dictionary = GameData.SPELLS["poigne_electrique"]
+	var mage_pos: Vector2i = mage2.pos
+	mage2.pos = far
+	check(GameData.dist(far, rat.pos) > 1 and game0.enemies_in_range(ms, mage2, pe).is_empty() and not game0.no_enemy_in_range(ms, mage2, pe),
+		"hors combat : la portée ne grise pas les sorts")
+	ms.mode = GameState.COMBAT
+	ms.order = [mage2.id, rat.id]
+	ms.turn_index = 0
+	mage2.action_used = false
+	check(game0.no_enemy_in_range(ms, mage2, pe) and not game0._can_cast_now(mage2, "poigne_electrique") and game0._can_cast_now(mage2, "trait_de_feu"),
+		"Poigne électrique sans ennemi au contact : indisponible ; Trait de feu, à portée : disponible")
+	var pe_i: int = game0._usable_spells(mage2).find("poigne_electrique")
+	if pe_i >= 0:
+		ms.say("-- touche --")
+		game0._cast(pe_i)
+		after = ms.log_lines.slice(ms.log_lines.rfind("-- touche --") + 1)
+		check(game0._aim.is_empty() and not mage2.action_used and not after.any(func(l): return "Poigne" in str(l)), "touche d'un sort sans ennemi à portée : rien n'est lancé (%s)" % [after])
+	mage2.pos = mage_pos
+	check(not game0.no_enemy_in_range(ms, mage2, GameData.SPELLS["soins"]), "sort de soutien : jamais grisé par la portée")
+	ms.mode = GameState.EXPLORE
+	ms.order = []
 	var rcell2 := Vector2i(-1, -1)
 	for dd in GameState.DIRS:
 		var q: Vector2i = mlead.pos + dd
