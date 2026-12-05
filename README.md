@@ -42,6 +42,15 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
    | Relique | Une relique est cachée dans la salle secrète d'un étage 2 à 4 : ouvrir son coffre avant de quitter l'étage | 60 po |
    | Marche forcée | Vaincre le seigneur sans jamais se reposer | 80 po |
 
+   **Campagne** (onglet « Campagne » de la guilde) : « La Lanterne noire », une suite d'expéditions écrites, les **chapitres**, liées par une histoire. Chaque chapitre impose son thème, son nombre d'étages, son objectif et un seigneur nommé, et s'ouvre et se clôt sur un court texte. « Préparer le chapitre » ouvre l'écran du groupe avec le chapitre choisi (il figure aussi parmi les contrats). Le dernier étage d'un chapitre est au moins à sa profondeur minimale, les étages précédents un cran de moins chacun ; un groupe nettement plus fort que conseillé affronte le seigneur ordinaire de la profondeur, s'il est plus redoutable, sous le titre du chapitre. Réussi (retour victorieux, objectif rempli), un chapitre rapporte une prime (son taux × la profondeur du dernier étage, renommée comprise) et un point de renommée (sauf en difficulté facile), et ouvre le suivant ; raté, il peut être retenté. Entre deux chapitres, expéditions libres et contrats font progresser les héros.
+
+   | Chapitre | Thème | Étages | Objectif | Profondeur minimale | Niveau conseillé | Taux |
+   |---|---|---|---|---|---|---|
+   | 1. La crypte profanée | Crypte | 3 | Vaincre le Profanateur | 3 | 1 | 60 po |
+   | 2. Les cavernes du passeur | Cavernes | 4 | Libérer une éclaireuse à l'étage 3 | 5 | 5 | 70 po |
+   | 3. La forge scellée | Forteresse naine | 5 | Retrouver la Lanterne d'aube (salle secrète de l'étage 4) | 7 | 6 | 80 po |
+   | 4. Le sanctuaire | Donjon | 6 | Vaincre le Bourreau sans jamais se reposer | 9 | 8 | 90 po |
+
    **Bâtiments de la guilde** (onglet « Bâtiments ») : construits une fois pour toutes, ils donnent un usage à l'or accumulé.
 
    | Bâtiment | Construction | Effet |
@@ -49,7 +58,7 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
    | Forge | 500 po | Améliore une arme, une armure ou un bouclier du coffre d'un point de bonus, jusqu'à +3 : 500 po pour +1, 1000 po pour +2, 1500 po pour +3. Ni anneau, ni cape, ni objet unique. |
    | Temple | 750 po | Ramène à la vie un héros mort, pour 200 po par niveau du héros. L'équipement perdu dans le donjon ne revient pas. |
    | Bibliothèque | 500 po | Un héros étudie et gagne un niveau : 1 po pour 2 PX manquants, sans dépasser le niveau du meilleur héros vivant de la guilde moins 1. Une recrue rattrape ainsi les vétérans. |
-   **Succès et statistiques** (onglet « Succès ») : la guilde cumule les statistiques de toutes ses expéditions (victoires, défaites, monstres et seigneurs vaincus, dragons, plus grande profondeur, héros tombés à 0 PV et héros morts, or rapporté, contrats réussis) et débloque 16 succès, annoncés au bilan de l'expédition ou dans la guilde : première victoire, 10 victoires, 100 puis 1 000 monstres, un dragon, profondeur 10 puis 20, victoire sans qu'aucun héros ne tombe, victoire sans repos, 10 000 po rapportées, 5 contrats, un héros au niveau 10 puis 20, 3 puis 9 objets uniques, les 3 bâtiments. Les succès à venir montrent leur avancement.
+   **Succès et statistiques** (onglet « Succès ») : la guilde cumule les statistiques de toutes ses expéditions (victoires, défaites, monstres et seigneurs vaincus, dragons, plus grande profondeur, héros tombés à 0 PV et héros morts, or rapporté, contrats et chapitres de campagne réussis) et débloque 16 succès, annoncés au bilan de l'expédition ou dans la guilde : première victoire, 10 victoires, 100 puis 1 000 monstres, un dragon, profondeur 10 puis 20, victoire sans qu'aucun héros ne tombe, victoire sans repos, 10 000 po rapportées, 5 contrats, un héros au niveau 10 puis 20, 3 puis 9 objets uniques, les 3 bâtiments. Les succès à venir montrent leur avancement.
 
 2. **Nouvelle expédition** : choisissez 1 à 4 héros vivants, la difficulté et, si vous le voulez, un **contrat** (voir plus bas). Les potions et les parchemins de la guilde partent avec eux. Le donjon s'adapte au niveau du groupe : sa **profondeur** (1 à 20) vaut le plus grand de l'étage et du niveau de référence du groupe, et fixe les monstres rencontrés, le seigneur du donjon, l'or et la qualité du butin (+1, +2 dès la profondeur 4, +3 dès 11). On choisit la **difficulté** au départ :
 
@@ -237,6 +246,7 @@ scripts/
   core/dungeon.gd       génération des étages, ligne de vue, champ de vision
   core/guild.gd         la guilde : héros permanents, coffre commun, or, potions, marchand, bâtiments, contrats
   core/contracts.gd     contrats de la guilde : tableau, objectifs, primes
+  core/campaign.gd      campagne : chapitres écrits (thème, étages, objectif, seigneur, textes), avancement
   core/achievements.gd  succès de la guilde et statistiques suivies
   core/game_state.gd    état autoritaire : apply_action(), combat, IA des monstres, sauvegarde
   core/auto_player.gd   joueur automatique (tests et démo)
@@ -288,8 +298,8 @@ Pour refaire un son (ComfyUI lancé avec `--fp32-vae --disable-dynamic-vram`, n�
 ## Tests
 
 ```
-Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, états, attaques d'opportunité, barbare / paladin / rôdeur, druide / barde / ensorceleur / moine / occultiste, sauvegarde, 5 × 40 parties simulées (une série par difficulté, plus deux avec les nouvelles classes) + 3 × 24 à haut niveau
-Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise, tutoriel
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, états, attaques d'opportunité, barbare / paladin / rôdeur, druide / barde / ensorceleur / moine / occultiste, campagne, sauvegarde, 5 × 40 parties simulées (une série par difficulté, plus deux avec les nouvelles classes) + 3 × 24 à haut niveau + 4 × 16 chapitres de campagne
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise, campagne, tutoriel
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/diag.gd -- 3 4 # journal d'une partie (graine, nb de héros)
 ```
 
