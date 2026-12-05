@@ -1806,7 +1806,19 @@ static func aim_side(sp: Dictionary) -> String:
 	return "enemy"
 
 
-## Sort choisi dans le menu : on vise sa cible à la souris (zone affichée au survol).
+## Seul ennemi en vue, s'il est à portée du sort : la cible évidente, sans visée (null s'il y a
+## plusieurs ennemis en vue, aucun, ou un seul hors de portée).
+static func single_enemy_target(s: GameState, c: Creature, sp: Dictionary) -> Creature:
+	var seen: Array = s.monsters().filter(func(m): return s.visible_tiles.has(m.pos))
+	if seen.size() != 1:
+		return null
+	var t: Creature = seen[0]
+	var rng := int(sp["range"])
+	return t if rng <= 0 or GameData.dist(c.pos, t.pos) <= rng else null
+
+
+## Sort choisi dans le menu : on vise sa cible à la souris (zone affichée au survol). Un sort qui
+## vise un ennemi part tout de suite s'il n'y a qu'un ennemi en vue, à portée.
 func _start_aim(entry: String, c: Creature) -> void:
 	var sp_id := _entry_spell(c, entry)
 	if sp_id == "":
@@ -1816,6 +1828,13 @@ func _start_aim(entry: String, c: Creature) -> void:
 	if side == "none":
 		_cast_id(entry, c)
 		return
+	if side == "enemy":
+		var only := single_enemy_target(Session.state, c, sp)
+		if only != null:
+			_aim = {}
+			_cast_id(entry, c, only.id)
+			_update_preview()
+			return
 	_aim = {"entry": entry, "caster": c.id}
 	var what := {"enemy": "cliquez sur un ennemi", "ally": "cliquez sur un allié", "self": "cliquez sur la carte pour le lancer autour de %s" % c.name}
 	_note("%s : %s (clic droit ou Échap pour annuler)." % [sp["name"], what[side]])

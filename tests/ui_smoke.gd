@@ -387,6 +387,40 @@ func _run() -> void:
 	game0._on_tile_hovered(rcell)
 	check(mv.aim_ids.has(rat.id) and mv.aim_cells.has(rcell) and not mv.aim_bad, "Trait de feu : l'ennemi survolé est visé")
 	game0._cancel_aim()
+	# Un seul ennemi en vue, à portée : le sort part sans visée ; deux ennemis : on vise
+	var tdf: Dictionary = GameData.SPELLS["trait_de_feu"]
+	check(game0.single_enemy_target(ms, mage2, tdf) == rat, "un seul ennemi en vue : cible évidente")
+	check(game0.single_enemy_target(ms, mage2, GameData.SPELLS["poigne_electrique"]) == (rat if GameData.dist(mage2.pos, rat.pos) <= 1 else null), "seul ennemi hors de portée : pas de cible évidente")
+	var rat_hp: int = rat.hp
+	rat.hp = 999
+	ms.mode = GameState.COMBAT
+	ms.order = [mage2.id, rat.id]
+	ms.turn_index = 0
+	mage2.action_used = false
+	ms.say("-- visée --")
+	game0._start_aim("trait_de_feu", mage2)
+	var after: Array = ms.log_lines.slice(ms.log_lines.rfind("-- visée --") + 1)
+	check(game0._aim.is_empty() and after.any(func(l): return "Trait de feu" in str(l)), "Trait de feu sur le seul ennemi en vue : lancé sans visée (%s)" % [after])
+	mage2.action_used = false
+	ms.mode = GameState.EXPLORE
+	ms.order = []
+	rat.hp = rat_hp
+	rat.dead = false
+	var rcell2 := Vector2i(-1, -1)
+	for dd in GameState.DIRS:
+		var q: Vector2i = mlead.pos + dd
+		if ms.dungeon.get_tile(q) == Dungeon.FLOOR and ms.creature_at(q) == null and q != far and ms.visible_tiles.has(q):
+			rcell2 = q
+			break
+	var rat2 = ms._spawn("rat", rcell2) if rcell2.x >= 0 else null
+	if rat2 != null:
+		ms.update_visibility()
+		check(game0.single_enemy_target(ms, mage2, tdf) == null, "deux ennemis en vue : pas de cible évidente")
+		game0._start_aim("trait_de_feu", mage2)
+		check(not game0._aim.is_empty(), "deux ennemis en vue : on vise à la souris")
+		game0._cancel_aim()
+		ms.creatures.erase(rat2)
+		ms.update_visibility()
 	# Attaque d'opportunité : quitter le contact du rat éveillé
 	ms.mode = GameState.COMBAT
 	rat.awake = true
