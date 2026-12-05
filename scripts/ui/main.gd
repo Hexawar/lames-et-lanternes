@@ -146,6 +146,7 @@ func show_party() -> void:
 	s.start_requested.connect(_on_start)
 	s.recruit_requested.connect(func(): show_creation("party"))
 	s.back_requested.connect(show_menu)
+	s.reload_requested.connect(show_party)
 	_switch(s)
 
 

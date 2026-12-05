@@ -1,9 +1,13 @@
 extends Control
-## Écran Réglages (depuis le menu principal) : son pour l'instant.
+## Écran Réglages (depuis le menu principal) : son et tutoriel.
 
 signal back_requested
 
 const SoundSettings := preload("res://scripts/ui/sound_settings.gd")
+const Tutorial := preload("res://scripts/ui/tutorial.gd")
+
+var tutorial_btn: Button
+var _tutorial_hint: Label
 
 
 func _ready() -> void:
@@ -33,6 +37,20 @@ func _ready() -> void:
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(0.7, 0.7, 0.75))
 	box.add_child(hint)
+	var tsec := Label.new()
+	tsec.text = "Tutoriel"
+	tsec.add_theme_font_size_override("font_size", 22)
+	box.add_child(tsec)
+	tutorial_btn = Button.new()
+	tutorial_btn.custom_minimum_size = Vector2(0, 40)
+	tutorial_btn.pressed.connect(_toggle_tutorial)
+	box.add_child(tutorial_btn)
+	_tutorial_hint = Label.new()
+	_tutorial_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tutorial_hint.add_theme_font_size_override("font_size", 13)
+	_tutorial_hint.add_theme_color_override("font_color", Color(0.7, 0.7, 0.75))
+	box.add_child(_tutorial_hint)
+	_refresh_tutorial()
 	box.add_child(HSeparator.new())
 	var back := Button.new()
 	back.text = "Retour  [Échap]"
@@ -40,6 +58,23 @@ func _ready() -> void:
 	back.add_theme_font_size_override("font_size", 20)
 	back.pressed.connect(func(): back_requested.emit())
 	box.add_child(back)
+
+
+func _toggle_tutorial() -> void:
+	if Tutorial.is_active(Session.guild):
+		Tutorial.set_mode("non")
+	else:
+		Tutorial.restart()
+	_refresh_tutorial()
+
+
+func _refresh_tutorial() -> void:
+	if Tutorial.is_active(Session.guild):
+		tutorial_btn.text = "Désactiver le tutoriel"
+		_tutorial_hint.text = "Des conseils s'affichent pendant l'expédition, chacun une seule fois, au moment où ils servent."
+	else:
+		tutorial_btn.text = "Revoir le tutoriel"
+		_tutorial_hint.text = "Les conseils de la première expédition reprendront depuis le début, à l'expédition suivante."
 
 
 func _unhandled_input(event: InputEvent) -> void:

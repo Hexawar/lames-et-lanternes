@@ -4,9 +4,12 @@ extends Control
 signal start_requested(uids: Array, difficulty: String, contract_index: int)
 signal recruit_requested
 signal back_requested
+## Le groupe conseillé du tutoriel vient d'être recruté : l'écran doit être reconstruit.
+signal reload_requested
 
 const MAX_PARTY := 4
 const GameScreen := preload("res://scripts/ui/game_screen.gd")
+const Tutorial := preload("res://scripts/ui/tutorial.gd")
 
 var _checks: Dictionary = {}    # uid -> CheckBox
 var start_btn: Button
@@ -18,6 +21,9 @@ var _depth_label: Label
 var contract_index := -1
 var _contract_btns: Array = []   # bouton n° 0 : expédition libre, puis un par contrat
 var _contract_info: RichTextLabel
+## Tutoriel : conseil de l'écran et bouton du groupe conseillé (null hors tutoriel).
+var tutorial_label: RichTextLabel = null
+var starter_btn: Button = null
 
 
 func _ready() -> void:
@@ -37,16 +43,19 @@ func _ready() -> void:
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_theme_color_override("font_color", Color(0.72, 0.72, 0.78))
 	v.add_child(info)
+	var living := Session.guild.living()
+	if Tutorial.is_active(Session.guild):
+		_build_tutorial(v, living.is_empty())
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 300)
+	# Liste vide (nouveau joueur) : une ligne suffit, la place va au conseil du tutoriel.
+	scroll.custom_minimum_size = Vector2(0, 300 if not living.is_empty() else 40)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
-	var living := Session.guild.living()
 	for h in living:
 		var row := PanelContainer.new()
 		row.add_theme_stylebox_override("panel", UiAssets.panel_box(Color(0.16, 0.16, 0.2)))
@@ -192,6 +201,37 @@ func _ready() -> void:
 	start_btn.pressed.connect(_start)
 	buttons.add_child(start_btn)
 	_update()
+
+
+## Conseil du tutoriel ; sans héros, propose de recruter le groupe conseillé.
+func _build_tutorial(v: VBoxContainer, empty: bool) -> void:
+	var sb := UiAssets.panel_box(Color(0.15, 0.14, 0.1))
+	sb.border_color = Color("#ffd75e")
+	sb.set_border_width_all(1)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", sb)
+	v.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+	tutorial_label = RichTextLabel.new()
+	tutorial_label.bbcode_enabled = true
+	tutorial_label.fit_content = true
+	tutorial_label.scroll_active = false
+	tutorial_label.text = "[color=#ffd75e][b]Tutoriel[/b][/color] · " + (Tutorial.PARTY_EMPTY_TEXT if empty else Tutorial.PARTY_TEXT)
+	box.add_child(tutorial_label)
+	if empty:
+		starter_btn = Button.new()
+		starter_btn.text = "Recruter le groupe conseillé (guerrier, clerc, magicien, roublard)"
+		starter_btn.custom_minimum_size = Vector2(0, 42)
+		starter_btn.pressed.connect(recruit_starter_party)
+		box.add_child(starter_btn)
+
+
+func recruit_starter_party() -> void:
+	Tutorial.recruit_starter_party(Session.guild)
+	Session.save_guild()
+	reload_requested.emit()
 
 
 func selected() -> Array:

@@ -8,6 +8,7 @@ const SoundSettings := preload("res://scripts/ui/sound_settings.gd")
 const MapView := preload("res://scripts/ui/map_view.gd")
 const SavePanel := preload("res://scripts/ui/save_panel.gd")
 const InventoryPanel := preload("res://scripts/ui/inventory_panel.gd")
+const Tutorial := preload("res://scripts/ui/tutorial.gd")
 const AI_DELAY := 0.35
 const WALK_DELAY := 0.07
 const AUTOPLAY_DELAY := 0.05
@@ -85,6 +86,8 @@ var _modal: Control = null      # fenêtre ouverte (pause, sauvegarde) : le jeu 
 ## Choix de la fenêtre d'événement ouverte (ids d'options, dans l'ordre des touches 1 à 9, "" pour une
 ## option indisponible) ; vide sinon.
 var _event_choices: Array = []
+## Carte du tutoriel (null hors tutoriel ou en partie automatique).
+var tutorial: Tutorial = null
 var _last_floor := -1
 
 
@@ -121,6 +124,8 @@ func _ready() -> void:
 	round_banner.position.y = 12
 	round_banner.visible = false
 	map_view.add_child(round_banner)
+	if not autoplay and Tutorial.is_active(Session.guild):
+		_build_tutorial()
 
 	var side := PanelContainer.new()
 	side.custom_minimum_size = Vector2(480, 0)
@@ -211,6 +216,78 @@ func _ready() -> void:
 	for line in Session.state.log_lines.slice(-60):
 		log_box.append_text(_fmt_log(str(line)) + "\n")
 	_refresh()
+
+
+## Carte du tutoriel en bas à gauche de la carte ; les conteneurs laissent passer la souris.
+func _build_tutorial() -> void:
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 12)
+	map_view.add_child(margin)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_END
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(col)
+	tutorial = Tutorial.new()
+	tutorial.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	tutorial.acknowledged.connect(func(_id): _update_tutorial(Session.state))
+	col.add_child(tutorial)
+
+
+## Conseils qui s'appliquent maintenant : id -> valeurs de son texte (voir Tutorial.STEPS).
+func tutorial_facts(s: GameState) -> Dictionary:
+	var f := {}
+	var heroes := s.heroes()
+	var combat := s.mode == GameState.COMBAT
+	if not combat:
+		f["exploration"] = {"etages": GameData.FLOORS}
+		if not s.contract.is_empty():
+			f["contrat"] = {}
+		for ch in s.chests:
+			if not ch["opened"] and s.visible_tiles.has(ch["pos"]):
+				f["coffre"] = {}
+				break
+		var st: Vector2i = s.dungeon.stairs
+		if st != Vector2i(-1, -1) and s.visible_tiles.has(st):
+			f["escalier"] = {}
+	else:
+		f["combat"] = {}
+		var actor := s.current_actor()
+		if actor != null and actor.is_hero and not s.is_ai_turn() and not _usable_spells(actor).is_empty():
+			f["sorts"] = {"nom": actor.name}
+	for t in s.traps:
+		if t["found"] and not t["spent"]:
+			f["piege"] = {}
+			break
+	for h in heroes:
+		if h.is_down():
+			f["a_terre"] = {"nom": h.name}
+			break
+	for h in heroes:
+		if not h.dead and h.hp > 0 and h.hp * 2 <= h.max_hp:
+			f["blesse"] = {"nom": h.name}
+			break
+	if Session.guild != null:
+		for h in heroes:
+			var g := Session.guild.hero(h.uid)
+			if g != null and not h.dead and h.level > g.level:
+				f["niveau"] = {"nom": h.name, "niveau": h.level}
+				break
+	return f
+
+
+func _update_tutorial(s: GameState) -> void:
+	if tutorial == null or tutorial.visible or s == null or s.game_over or s.victory:
+		return
+	if Tutorial.mode() == "non":   # désactivé depuis la carte
+		tutorial = null
+		return
+	var f := tutorial_facts(s)
+	var id := Tutorial.next_step(f)
+	if id != "":
+		tutorial.show_step(id, f[id])
 
 
 func _rich(parent: Control) -> RichTextLabel:
@@ -1127,6 +1204,7 @@ func _refresh() -> void:
 	_update_preview()
 	if not s.pending_event.is_empty() and _modal == null and not autoplay and not s.game_over:
 		_open_event(s.pending_event)
+	_update_tutorial(s)
 	if s.game_over or s.victory:
 		if not s.settled:
 			overlay_summary.text = Session.finish_expedition()

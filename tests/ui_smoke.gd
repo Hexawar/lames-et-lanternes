@@ -62,6 +62,11 @@ func _run() -> void:
 	var since_031 := real.filter(func(s): return Upd.is_newer(s["version"], "2026.12.03.1") and not Upd.is_newer(s["version"], cur)).size()
 	check(since_031 >= 1 and News.sections_at_startup(true, "2026.12.03.1").size() == since_031, "joueur sans fichier venant d'une mise à jour : versions depuis --depuis")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(News.seen_path))
+	# Tutoriel : fichier dédié, désactivé pour le parcours principal (testé à la fin).
+	var Tut = load("res://scripts/ui/tutorial.gd")
+	Tut.path = "user://test_tutoriel.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Tut.path))
+	Tut.set_mode("non")
 	var session = root.get_node("Session")
 	session.save_dir = "user://sauvegardes_test/"
 	session.guild_path = "user://guilde_test.txt"
@@ -753,6 +758,82 @@ func _run() -> void:
 	# rechargement de la guilde depuis le disque
 	var g2 := Guild.from_dict(str_to_var(FileAccess.get_file_as_string(session.guild_path)))
 	check(g2.heroes.size() == 2 and g2.heroes[0].dead, "guilde relue depuis le disque")
+
+	# --- tutoriel : nouveau joueur, groupe conseillé, conseils en jeu, réglages
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Tut.path))
+	check(not Tut.is_new_player(session.guild), "guilde qui a déjà fait une expédition : pas de tutoriel d'office")
+	session.guild = Guild.new()
+	check(Tut.mode() == "auto" and Tut.is_active(session.guild), "nouveau joueur : tutoriel actif d'office")
+	main.show_party()
+	await _frames(2)
+	var tp = main._screen
+	check(tp.starter_btn != null and tp.tutorial_label != null and tp.tutorial_label.get_parsed_text().contains("groupe conseillé"), "écran du groupe : conseil et bouton du groupe conseillé")
+	tp.starter_btn.pressed.emit()
+	await _frames(2)
+	tp = main._screen
+	var tcls: Array = session.guild.living().map(func(h): return h.cls)
+	check(tcls == ["guerrier", "clerc", "magicien", "roublard"], "groupe conseillé recruté : guerrier, clerc, magicien, roublard")
+	check(tp.starter_btn == null and tp.tutorial_label != null and tp.selected().size() == 4, "écran reconstruit : 4 héros cochés, conseil de départ")
+	tp._contract_btns[1].pressed.emit()
+	tp._start()
+	await _frames(10)
+	var tg = main._screen
+	st = session.state
+	check(tg.tutorial != null and tg.tutorial.visible and tg.tutorial.step_id == "exploration" and tg.tutorial.text().contains("%d étages" % GameData.FLOORS), "en jeu : premier conseil, l'exploration")
+	check(tg.tutorial.ok_btn.focus_mode == Control.FOCUS_NONE, "la carte du tutoriel ne prend pas le focus clavier (Espace, Entrée)")
+	tg.tutorial.ok_btn.pressed.emit()
+	await _frames(2)
+	check(Tut.seen().has("exploration") and tg.tutorial.visible and tg.tutorial.step_id == "contrat", "Compris : conseil suivant (contrat)")
+	tg.tutorial.ok_btn.pressed.emit()
+	await _frames(2)
+	if tg.tutorial.visible:   # coffre ou escalier déjà en vue : on passe
+		Tut.mark_seen(tg.tutorial.step_id)
+		tg.tutorial.visible = false
+	var th0: Creature = st.heroes()[0]
+	th0.hp = th0.max_hp / 2
+	session.state_changed.emit()
+	await _frames(2)
+	check(tg.tutorial.step_id == "blesse" and tg.tutorial.text().contains(th0.name), "héros à moitié de ses PV : conseil de soins")
+	tg.tutorial.ok_btn.pressed.emit()
+	await _frames(2)
+	if tg.tutorial.visible and tg.tutorial.step_id != "niveau":
+		Tut.mark_seen(tg.tutorial.step_id)
+		tg.tutorial.visible = false
+	var th1: Creature = st.heroes()[1]
+	st.gain_xp(th1, GameData.XP_THRESHOLDS[1])
+	session.state_changed.emit()
+	await _frames(2)
+	check(tg.tutorial.step_id == "niveau" and tg.tutorial.text().contains(th1.name) and tg.tutorial.text().contains("niveau 2"), "héros qui monte de niveau : conseil")
+	tg.tutorial.ok_btn.pressed.emit()
+	await _frames(2)
+	check(not (tg.tutorial.visible and tg.tutorial.step_id in ["blesse", "niveau", "exploration"]), "un conseil vu ne revient pas")
+	var tf: Dictionary = tg.tutorial_facts(st)
+	check(not tf.has("combat") and tf.has("exploration") and tf.has("blesse"), "conditions des conseils en exploration")
+	th0.hp = 0
+	th0.stable = false
+	var tf2: Dictionary = tg.tutorial_facts(st)
+	check(tf2.has("a_terre") and tf2["a_terre"]["nom"] == th0.name and not (tf2.has("blesse") and tf2["blesse"]["nom"] == th0.name), "héros à terre : conseil dédié")
+	th0.hp = th0.max_hp
+	var tcard = tg.tutorial
+	tcard.show_step("piege")
+	tcard.off_btn.pressed.emit()
+	await _frames(2)
+	check(Tut.mode() == "non" and not Tut.is_active(session.guild) and not tcard.visible, "Désactiver le tutoriel depuis la carte")
+	session.state_changed.emit()
+	await _frames(2)
+	check(tg.tutorial == null and not tcard.visible, "plus aucun conseil une fois désactivé")
+	main.show_settings()
+	await _frames(2)
+	var tset = main._screen
+	check(tset.tutorial_btn.text == "Revoir le tutoriel", "réglages : Revoir le tutoriel")
+	tset.tutorial_btn.pressed.emit()
+	check(Tut.mode() == "oui" and Tut.seen().is_empty() and tset.tutorial_btn.text == "Désactiver le tutoriel", "Revoir le tutoriel : relancé depuis le début")
+	tset.tutorial_btn.pressed.emit()
+	check(Tut.mode() == "non", "réglages : tutoriel désactivé")
+	Tut.set_mode("auto")
+	session.guild.heroes[0].xp = 300
+	check(not Tut.is_active(session.guild), "héros expérimenté dans la guilde : pas de tutoriel d'office")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Tut.path))
 
 	for slot in session.SLOTS:
 		session.delete_save(slot)
