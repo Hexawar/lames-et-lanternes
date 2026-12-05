@@ -29,6 +29,8 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
 
 ## Principe
 
+**Première partie** : un tutoriel accompagne la première expédition. Sans héros, l'écran « Nouvelle expédition » propose de recruter d'un clic un **groupe conseillé** (guerrier nain, clerc humain, magicien elfe, roublard halfelin). En jeu, dix conseils courts s'affichent en bas à gauche de la carte, chacun une seule fois et au moment où il sert : déplacement, contrat, combat, sorts, soins, héros à terre, niveau supérieur, coffre, piège, escalier. « Compris » passe au suivant, « Désactiver le tutoriel » l'arrête, et **Réglages → Revoir le tutoriel** le relance depuis le début. Un joueur qui a déjà fait une expédition ou qui a des héros expérimentés ne le voit pas d'office.
+
 1. **La guilde** (menu « Héros et équipement ») : vos héros sont permanents. Recrutez-en jusqu'à 12 : race (humain, elfe, nain, halfelin), classe (guerrier, roublard, magicien, clerc, barbare, paladin, rôdeur, druide, barde, ensorceleur, moine, occultiste : les douze classes du SRD), caractéristiques au **4d6 en gardant les 3 meilleurs** ou au tableau standard. Chaque recrue arrive avec l'équipement de base de sa classe. La fiche de chaque héros montre sa figurine, ses statistiques et son équipement (arme, arme à distance, armure, bouclier, amulette, anneau, cape, baguette), que l'on change depuis le **coffre commun**. Le **marchand** vend armes, armures, potions et parchemins aux prix du SRD et rachète à moitié prix (parchemins compris : le coffre les liste après l'équipement, avec les classes qui savent les lire). Les maîtrises de classe sont respectées (un magicien ne porte ni armure ni bouclier, une arme à deux mains exclut le bouclier).
    **Contrats** : la guilde propose 3 contrats de types différents, renouvelés après chaque expédition. On en choisit un au départ (ou aucun : expédition libre). La prime est versée si le groupe revient victorieux avec l'objectif rempli ; elle vaut le taux du contrat × la profondeur du dernier étage, +10 % par point de renommée (jusqu'à +100 %). Chaque contrat réussi donne 1 point de renommée, sauf en difficulté facile (la prime reste versée) ; à partir de 3, un contrat du tableau (★) promet aussi un objet unique, s'il en reste à trouver. L'avancement s'affiche en jeu sous l'en-tête.
 
@@ -241,6 +243,7 @@ scripts/
   net/game_session.gd   autoload « Session » : seul point d'entrée de l'interface vers l'état
   ui/sons.gd            autoload « Sons » : bruitages, musiques en fondu enchaîné, volumes
   ui/                   menu, création de personnages, écran de jeu, rendu de la carte
+  ui/tutorial.gd        tutoriel de la première expédition : conseils en jeu, groupe conseillé
   ui/updater.gd         mise à jour automatique depuis les releases GitHub (jeu exporté Windows)
 tests/                  tests sans affichage
 assets/minis/           figurines (une par classe de héros et par type de monstre)
@@ -286,7 +289,7 @@ Pour refaire un son (ComfyUI lancé avec `--fp32-vae --disable-dynamic-vram`, n�
 
 ```
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, états, attaques d'opportunité, barbare / paladin / rôdeur, druide / barde / ensorceleur / moine / occultiste, sauvegarde, 5 × 40 parties simulées (une série par difficulté, plus deux avec les nouvelles classes) + 3 × 24 à haut niveau
-Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise, tutoriel
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/diag.gd -- 3 4 # journal d'une partie (graine, nb de héros)
 ```
 
