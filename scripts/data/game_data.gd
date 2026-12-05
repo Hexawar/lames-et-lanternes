@@ -44,6 +44,12 @@ const ENCOUNTER_XP := [50, 100, 150, 250, 500, 600, 750, 900, 1100, 1200,
 ## un sort de niveau N coûte N emplacements (environ la moitié du total de la 5e). Les sorts de
 ## niveau 6 à 9 ne sont en plus utilisables qu'une fois chacun par repos.
 const SPELL_SLOTS := [2, 3, 4, 5, 8, 10, 12, 14, 18, 20, 24, 24, 27, 27, 31, 31, 36, 38, 41, 45]
+## Magie de pacte de l'occultiste : ses emplacements (peu nombreux, tous du plus haut niveau) en
+## points de réserve ; la moitié revient à la fin de chaque combat.
+const PACT_POINTS := [1, 2, 4, 4, 6, 6, 8, 8, 10, 10, 15, 15, 15, 15, 15, 15, 20, 20, 20, 20]
+## Sorts de feu (Affinité élémentaire de l'ensorceleur : + CHA aux dégâts).
+const FIRE_SPELLS := ["trait_de_feu", "flammes", "mains_brulantes", "rayon_ardent", "boule_de_feu", "colonne_de_flamme",
+	"tempete_de_feu", "nuee_de_meteores"]
 ## Niveaux d'amélioration de caractéristique (+2 à la caractéristique principale, max 20).
 const ASI_LEVELS := [4, 8, 12, 16, 19]
 const ASI_EXTRA := {"guerrier": [6, 14], "roublard": [10]}
@@ -212,6 +218,107 @@ const CLASSES := {
 		},
 		"desc": "Chasseur et archer d'élite : il marque sa proie et l'abat de loin.",
 	},
+	"druide": {
+		"name": "Druide", "hit_die": 8, "color": "#9acd32",
+		"priority": ["wis", "con", "dex", "str", "int", "cha"],
+		"start_gear": ["armure_cuir", "bouclier", "baton"],
+		"armor_prof": ["legere", "intermediaire", "bouclier"],
+		"weapon_prof": ["simple"],
+		"unarmored": 10,
+		"saves": ["int", "wis"],
+		"spell_ability": "wis", "spells": ["flammes", "assistance", "resistance", "soins", "mot_de_guerison", "vague_tonnante",
+			"enchevetrement", "restauration_partielle", "immobilisation_de_personne", "appel_de_la_foudre", "fletrissement",
+			"tempete_de_grele", "soins_de_groupe", "guerison", "tempete_de_feu", "explosion_solaire"],
+		"features": {
+			1: "Sorts basés sur la Sagesse ; tours de magie illimités.",
+			2: "Forme sauvage : en action bonus (deux fois par repos), prend la forme d'une bête jusqu'à la fin du combat. Il gagne 4 × niveau + 4 PV temporaires et frappe de ses griffes (2d6 + SAG ; 2d8 au niveau 6, 2d10 au 10, 2d12 au 14), mais ne peut plus lancer de sort. Il reprend sa forme quand ses PV temporaires tombent à 0.",
+			18: "Sorts de la bête : peut lancer ses sorts sous forme sauvage.",
+			20: "Archidruide : Forme sauvage illimitée.",
+		},
+		"desc": "Gardien de la nature : il soigne, déchaîne les éléments et se change en bête au corps à corps.",
+	},
+	"barde": {
+		"name": "Barde", "hit_die": 8, "color": "#ff7fbf",
+		"priority": ["cha", "dex", "con", "wis", "int", "str"],
+		"start_gear": ["armure_cuir", "rapiere", "arbalete"],
+		"armor_prof": ["legere"],
+		"weapon_prof": ["simple", "rapiere", "epee_courte", "epee_longue"],
+		"unarmored": 10,
+		"saves": ["dex", "cha"],
+		"spell_ability": "cha", "spells": ["moquerie_cruelle", "soins", "mot_de_guerison", "sommeil", "murmures_dissonants",
+			"immobilisation_de_personne", "restauration_partielle", "terreur", "lenteur", "boule_de_feu", "retour_a_la_vie",
+			"soins_de_groupe", "immobilisation_de_monstre", "mot_de_pouvoir_etourdissant", "mot_de_pouvoir_mortel"],
+		"learn": {"boule_de_feu": 10, "retour_a_la_vie": 10},
+		"features": {
+			1: "Sorts basés sur le Charisme ; tours de magie illimités. Inspiration bardique : en action bonus, un allié à 12 cases reçoit un dé d'inspiration (d6 ; d8 au niveau 5, d10 au 10, d12 au 15) qu'il ajoute à son prochain jet d'attaque ou de sauvegarde (autant de fois par repos que son modificateur de Charisme, une au moins).",
+			2: "Touche-à-tout : ajoute la moitié de son bonus de maîtrise à l'initiative, à la Perception, au désamorçage des pièges et aux épreuves des événements.",
+			6: "Contre-charme : les alliés à 6 cases ou moins ont l'avantage aux jets de sauvegarde contre la peur.",
+			10: "Secrets magiques : apprend Boule de feu et Retour à la vie.",
+			20: "Inspiration supérieure : au début d'un combat, s'il n'a plus d'inspiration, il en regagne une.",
+		},
+		"desc": "Musicien et touche-à-tout : il inspire ses alliés, les soigne et déroute l'ennemi.",
+	},
+	"ensorceleur": {
+		"name": "Ensorceleur", "hit_die": 6, "color": "#4fd6e8", "hp_per_level": 1,
+		"priority": ["cha", "con", "dex", "wis", "int", "str"],
+		"start_gear": ["dague", "arbalete"],
+		"armor_prof": [],
+		"weapon_prof": ["dague", "baton", "arbalete"],
+		"unarmored": 13,
+		"saves": ["con", "cha"],
+		"spell_ability": "cha", "spells": ["trait_de_feu", "rayon_de_givre", "poigne_electrique", "projectile_magique", "mains_brulantes",
+			"sommeil", "rayon_ardent", "immobilisation_de_personne", "toile_d_araignee", "boule_de_feu", "lenteur", "terreur",
+			"cone_de_froid", "immobilisation_de_monstre", "desintegration", "doigt_de_mort", "mot_de_pouvoir_etourdissant",
+			"explosion_solaire", "nuee_de_meteores"],
+		"features": {
+			1: "Sorts basés sur le Charisme ; tours de magie illimités. Lignée draconique (dragon rouge) : sans armure, CA 13 + DEX ; +1 PV par niveau.",
+			2: "Points de sorcellerie : autant que son niveau, rechargés à chaque repos.",
+			3: "Métamagie, Sort accéléré : pour 2 points de sorcellerie, son prochain sort se lance en action bonus (il garde son action).",
+			6: "Affinité élémentaire : ajoute son modificateur de Charisme aux dégâts de ses sorts de feu.",
+			20: "Restauration ensorcelée : au début de chaque combat, regagne 4 points de sorcellerie.",
+		},
+		"desc": "La magie coule dans son sang draconique : moins de sorts que le magicien, mais il les plie à sa volonté.",
+	},
+	"moine": {
+		"name": "Moine", "hit_die": 8, "color": "#c8a060",
+		"priority": ["dex", "wis", "con", "str", "int", "cha"],
+		"start_gear": ["epee_courte"],
+		"armor_prof": [],
+		"weapon_prof": ["simple", "epee_courte"],
+		"unarmored": 10, "unarmored_wis": true,
+		"saves": ["str", "dex"],
+		"spell_ability": "", "spells": [],
+		"features": {
+			1: "Défense sans armure : CA 10 + DEX + SAG. Arts martiaux : mains nues 1d4 (1d6 au niveau 5, 1d8 au 11, 1d10 au 17) avec la Force ou la Dextérité, comme ses armes de moine (épée courte, armes simples) ; après avoir attaqué avec son action, une frappe à mains nues en action bonus.",
+			2: "Ki (autant de points que son niveau, rechargés à chaque repos) : Déluge de coups (deux frappes à mains nues en action bonus), Défense patiente (esquiver en action bonus), Pas du vent (se désengager ou foncer en action bonus). Mouvement sans armure : +2 cases (+3 au niveau 6, +4 au 10, +5 au 14, +6 au 18).",
+			3: "Parade de projectiles : en réaction, réduit de 1d10 + DEX + niveau les dégâts d'une attaque à distance.",
+			5: "Attaque supplémentaire : deux attaques par action. Frappe étourdissante : pour 1 point de ki, son prochain coup au contact force la cible à réussir un JS de Constitution ou être étourdie jusqu'à la fin de son prochain tour.",
+			7: "Dérobade : contre un souffle ou un piège, JS de Dextérité réussi, aucun dégât ; raté, moitié.",
+			10: "Pureté du corps : ne peut pas être empoisonné.",
+			14: "Âme de diamant : maîtrise de tous les jets de sauvegarde.",
+			20: "Perfection de l'être : au début d'un combat, s'il n'a plus de ki, il en regagne 4.",
+		},
+		"desc": "Combattant à mains nues, rapide et insaisissable, qui puise dans son ki.",
+	},
+	"occultiste": {
+		"name": "Occultiste", "hit_die": 8, "color": "#c040a0",
+		"priority": ["cha", "con", "dex", "wis", "int", "str"],
+		"start_gear": ["armure_cuir", "dague", "arbalete"],
+		"armor_prof": ["legere"],
+		"weapon_prof": ["simple"],
+		"unarmored": 10,
+		"saves": ["wis", "cha"],
+		"spell_ability": "cha", "caster": "pact",
+		"spells": ["decharge_occulte", "malefice", "mains_brulantes", "injonction", "rayon_ardent", "immobilisation_de_personne",
+			"terreur", "boule_de_feu", "fletrissement", "colonne_de_flamme", "immobilisation_de_monstre", "cercle_de_mort",
+			"doigt_de_mort", "mot_de_pouvoir_etourdissant", "mot_de_pouvoir_mortel"],
+		"features": {
+			1: "Sorts basés sur le Charisme ; tours de magie illimités. Magie de pacte : une petite réserve de sorts, dont la moitié revient à la fin de chaque combat. Pacte du Fiélon : quand il abat un ennemi, il gagne CHA + niveau PV temporaires.",
+			2: "Décharge déchirante : ajoute son modificateur de Charisme aux dégâts de chaque rayon de Décharge occulte.",
+			11: "Arcanum mystique : sorts de niveau 6 à 9, chacun une fois par repos, sans rien coûter sur la réserve.",
+		},
+		"desc": "Lié à un fiélon par un pacte : peu de sorts, mais sa décharge occulte ne s'épuise jamais.",
+	},
 }
 
 ## Emplacements d'équipement d'un héros.
@@ -354,6 +461,10 @@ const CONDITIONS := {
 		"name": "Ralenti", "icon": "R", "color": "#7fd6d6",
 		"desc": "Déplacement divisé par deux, -2 à la CA et aux jets de sauvegarde de Dextérité, pas de réaction, une seule attaque par tour.",
 	},
+	"moque": {
+		"name": "Moqué", "icon": "M", "color": "#ff9ad8",
+		"desc": "Désavantage à son prochain jet d'attaque.",
+	},
 	"transi": {
 		"name": "Transi", "icon": "G", "color": "#a8e4ff",
 		"desc": "Engourdi par le froid : 2 cases de déplacement en moins.",
@@ -367,9 +478,13 @@ const CONDITIONS := {
 		"name": "Résistance", "icon": "+", "color": "#e6d49e", "good": true,
 		"desc": "+1d4 à son prochain jet de sauvegarde.",
 	},
+	"inspiration": {
+		"name": "Inspiration", "icon": "I", "color": "#ff7fbf", "good": true,
+		"desc": "Ajoute un dé d'inspiration bardique à son prochain jet d'attaque ou de sauvegarde.",
+	},
 }
 ## États qui donnent le désavantage aux attaques de la créature qui les subit.
-const COND_ATTACK_DIS := ["empoisonne", "effraye", "a_terre", "entrave", "aveugle"]
+const COND_ATTACK_DIS := ["empoisonne", "effraye", "a_terre", "entrave", "aveugle", "moque"]
 ## États qui empêchent de bouger et d'agir (tour passé, JS de Force et de Dextérité ratés d'office,
 ## attaques contre la créature avec l'avantage).
 const COND_INCAPACITATED := ["paralyse", "endormi", "etourdi"]
@@ -383,6 +498,8 @@ const COND_MELEE_CRIT := ["paralyse", "endormi"]
 ##        portée), revive (relève un héros mort), cure (met fin aux états « cures » d'un allié),
 ##        stabilize (stabilise un allié à 0 PV), buff (effet bénéfique « buff » sur un allié : un
 ##        seul allié à la fois par lanceur, 10 rounds au plus en combat, fin avec le combat).
+##        kill : tue un ennemi qui n'a pas plus de max_hp PV, sans jet de sauvegarde.
+## beams : un rayon de plus aux niveaux 5, 11 et 17 (Décharge occulte) au lieu de dés de plus.
 ## no_reaction : la cible touchée ne peut plus réagir jusqu'à son prochain tour.
 ## chill : la cible touchée perd autant de cases de déplacement à son prochain tour (état Transi).
 ## cond : état infligé si la cible rate son JS (ou est touchée, pour « attack ») :
@@ -408,6 +525,19 @@ const SPELLS := {
 		"name": "Poigne électrique", "kind": "attack", "cost": 0, "learn": 1, "range": 1, "dice": "1d8", "no_reaction": true,
 		"desc": "Tour de magie. Attaque de sort au contact, sans désavantage : 1d8 dégâts de foudre (+1d8 aux niveaux 5, 11 et 17). La cible touchée ne peut plus réagir jusqu'à son prochain tour : on peut s'éloigner d'elle sans subir d'attaque d'opportunité.",
 	},
+	"flammes": {
+		"name": "Flammes", "kind": "attack", "cost": 0, "learn": 1, "range": 6, "dice": "1d8",
+		"desc": "Tour de magie. Une flamme jaillit de la main du druide : attaque de sort à 6 cases, 1d8 dégâts de feu (+1d8 aux niveaux 5, 11 et 17).",
+	},
+	"decharge_occulte": {
+		"name": "Décharge occulte", "kind": "attack", "cost": 0, "learn": 1, "range": 24, "dice": "1d10", "beams": true,
+		"desc": "Tour de magie. Un rayon d'énergie crépitante : attaque de sort à distance, 1d10 dégâts de force. Deux rayons au niveau 5, trois au 11, quatre au 17 (une attaque chacun).",
+	},
+	"moquerie_cruelle": {
+		"name": "Moquerie cruelle", "kind": "save", "cost": 0, "learn": 1, "range": 12, "save": "wis", "dice": "1d4",
+		"cond": {"id": "moque", "rounds": 1},
+		"desc": "Tour de magie. Une insulte chargée de magie : JS de Sagesse ou 1d4 dégâts psychiques (+1d4 aux niveaux 5, 11 et 17) et désavantage à son prochain jet d'attaque.",
+	},
 	"projectile_magique": {
 		"name": "Projectile magique", "kind": "auto", "cost": 1, "learn": 1, "range": 24, "darts": 3, "dice": "1d4+1",
 		"desc": "Trois fléchettes de force qui touchent automatiquement (1d4+1 chacune).",
@@ -425,6 +555,39 @@ const SPELLS := {
 		"name": "Sommeil", "kind": "sleep", "cost": 1, "learn": 1, "range": 18, "radius": 2, "dice": "5d8",
 		"cond": {"id": "endormi", "rounds": 10},
 		"desc": "Sans jet de sauvegarde : lancez 5d8. Les ennemis à 2 cases de la cible s'endorment, du plus faible (PV restants) au plus fort, tant que leurs PV ne dépassent pas ce total, qui diminue d'autant à chacun. Ils dorment 10 rounds ou jusqu'à ce qu'ils subissent des dégâts. Sans effet sur les morts-vivants et les créatures artificielles.",
+	},
+	"vague_tonnante": {
+		"name": "Vague tonnante", "kind": "area", "cost": 1, "learn": 1, "range": 0, "radius": 1, "save": "con", "dice": "2d8",
+		"desc": "Ennemis au contact : JS de Constitution, 2d8 dégâts de tonnerre (moitié si réussi).",
+	},
+	"enchevetrement": {
+		"name": "Enchevêtrement", "kind": "blast", "cost": 1, "learn": 1, "range": 18, "radius": 2, "save": "str",
+		"cond": {"id": "entrave", "save": "str", "rounds": 10, "repeat": true},
+		"desc": "Des plantes jaillissent autour de la cible : ennemis à 2 cases, JS de Force ou entravés. Ils retentent de se libérer (JS de Force) à la fin de chacun de leurs tours.",
+	},
+	"murmures_dissonants": {
+		"name": "Murmures dissonants", "kind": "save", "cost": 1, "learn": 1, "range": 12, "save": "wis", "dice": "3d6", "half": true,
+		"desc": "Une mélodie discordante : JS de Sagesse, 3d6 dégâts psychiques (moitié si réussi).",
+	},
+	"malefice": {
+		"name": "Maléfice", "kind": "mark", "cost": 1, "learn": 1, "range": 18, "bonus": true,
+		"desc": "Action bonus : maudit un ennemi jusqu'à la fin du combat ; chaque coup de l'occultiste qui le touche (arme ou sort) lui inflige 1d6 dégâts nécrotiques de plus.",
+	},
+	"appel_de_la_foudre": {
+		"name": "Appel de la foudre", "kind": "blast", "cost": 3, "learn": 5, "range": 24, "radius": 1, "save": "dex", "dice": "3d10",
+		"desc": "La foudre frappe autour de la cible : ennemis à 1 case, JS de Dextérité, 3d10 dégâts de foudre (moitié si réussi).",
+	},
+	"tempete_de_grele": {
+		"name": "Tempête de grêle", "kind": "blast", "cost": 4, "learn": 7, "range": 30, "radius": 2, "save": "dex", "dice": "4d10",
+		"desc": "Grêlons et froid mordant autour de la cible : ennemis à 2 cases, JS de Dextérité, 4d10 dégâts (moitié si réussi).",
+	},
+	"cercle_de_mort": {
+		"name": "Cercle de mort", "kind": "blast", "cost": 6, "learn": 11, "range": 30, "radius": 3, "save": "con", "dice": "8d6",
+		"desc": "Une sphère d'énergie négative : ennemis à 3 cases de la cible, JS de Constitution, 8d6 dégâts nécrotiques (moitié si réussi).",
+	},
+	"mot_de_pouvoir_mortel": {
+		"name": "Mot de pouvoir mortel", "kind": "kill", "cost": 9, "learn": 17, "range": 12, "max_hp": 100,
+		"desc": "Sans jet de sauvegarde : un ennemi qui a 100 PV ou moins meurt sur le coup.",
 	},
 	"rayon_ardent": {
 		"name": "Rayon ardent", "kind": "attack", "cost": 2, "learn": 3, "range": 24, "rays": 3, "dice": "2d6",
@@ -878,6 +1041,26 @@ const EVENTS := {
 const PERCEPTION_PROF := ["roublard", "rodeur", "elfe"]
 
 
+## Dé des arts martiaux du moine : d4, d6 au niveau 5, d8 au 11, d10 au 17.
+static func martial_die(level: int) -> int:
+	return 4 + 2 * (int(level >= 5) + int(level >= 11) + int(level >= 17))
+
+
+## Griffes du druide en forme sauvage : 2d6, 2d8 au niveau 6, 2d10 au 10, 2d12 au 14.
+static func wild_claws(level: int) -> String:
+	return "2d%d" % (6 + 2 * (int(level >= 6) + int(level >= 10) + int(level >= 14)))
+
+
+## PV temporaires de la forme sauvage du druide.
+static func wild_temp_hp(level: int) -> int:
+	return 4 * level + 4
+
+
+## Dé d'inspiration bardique : d6, d8 au niveau 5, d10 au 10, d12 au 15.
+static func bardic_die(level: int) -> int:
+	return 6 + 2 * (int(level >= 5) + int(level >= 10) + int(level >= 15))
+
+
 ## Palier de danger d'un piège selon la profondeur (niveaux 1-4, 5-10, 11-16, 17-20).
 static func trap_tier(at_depth: int) -> int:
 	if at_depth >= 17:
@@ -928,6 +1111,8 @@ static func group_multiplier(count: int) -> float:
 static func slots_for(cls: String, level: int) -> int:
 	if not CLASSES.has(cls) or CLASSES[cls]["spell_ability"] == "":
 		return 0
+	if CLASSES[cls].get("caster", "full") == "pact":
+		return PACT_POINTS[clampi(level, 1, MAX_LEVEL) - 1]
 	# Demi-lanceurs (paladin, rôdeur) : sorts au niveau 2, réserve d'un lanceur de moitié leur niveau.
 	if CLASSES[cls].get("caster", "full") == "half":
 		if level < 2:
@@ -980,6 +1165,9 @@ static func is_arcanum(spell_id: String) -> bool:
 ## Coût effectif d'un sort (Maîtrise des sorts du magicien au niveau 18).
 static func spell_cost(cls: String, level: int, spell_id: String) -> int:
 	if cls == "magicien" and level >= 18 and (spell_id == "projectile_magique" or spell_id == "rayon_ardent"):
+		return 0
+	# Arcanum mystique de l'occultiste : ses sorts de niveau 6 à 9 ne puisent pas dans sa réserve.
+	if cls == "occultiste" and is_arcanum(spell_id):
 		return 0
 	return int(SPELLS[spell_id]["cost"])
 

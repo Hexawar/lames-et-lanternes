@@ -434,6 +434,10 @@ func _refresh_sheet() -> void:
 				empty = "vide (Armure du mage : CA 13 + DEX)"
 			elif slot == "armure" and h.cls == "barbare":
 				empty = "vide (Défense sans armure : CA 10 + DEX + CON)"
+			elif slot == "armure" and h.cls == "moine":
+				empty = "vide (Défense sans armure : CA 10 + DEX + SAG)"
+			elif slot == "armure" and h.cls == "ensorceleur":
+				empty = "vide (Lignée draconique : CA 13 + DEX)"
 			lab.text = "[color=#9a9aa8]%s[/color]\n[color=#6a6a78]— %s —[/color]" % [GameData.SLOT_NAMES[slot], empty]
 		hb.add_child(lab)
 		var rm := Button.new()

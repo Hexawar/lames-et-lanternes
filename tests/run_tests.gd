@@ -30,11 +30,14 @@ func _initialize() -> void:
 	_test_events()
 	_test_opportunity()
 	_test_new_classes()
+	_test_srd_classes()
 	for diff in GameData.DIFFICULTY_ORDER:
 		_simulate_many(diff)
 	_simulate_high_levels()
 	_simulate_many("normal", NEW_PARTY)
 	_simulate_high_levels(NEW_PARTY)
+	_simulate_many("normal", SRD_PARTY)
+	_simulate_high_levels(SRD_PACT_PARTY)
 	print("")
 	print("==== %s ====" % ("TOUS LES TESTS PASSENT" if failures == 0 else "%d ÉCHEC(S)" % failures))
 	quit(1 if failures > 0 else 0)
@@ -48,6 +51,15 @@ func check(cond: bool, msg: String) -> void:
 
 ## Groupe des nouvelles classes (barbare, paladin, rôdeur) avec un clerc.
 const NEW_PARTY := [["Ulfgar", "humain", "barbare"], ["Elara", "nain", "paladin"], ["Faelar", "elfe", "rodeur"], ["Agathe", "humain", "clerc"]]
+## Classes du SRD ajoutées ensuite (moine, barde, ensorceleur, druide, occultiste).
+const SRD_PARTY := [["Kai", "humain", "moine"], ["Lysandre", "elfe", "barde"], ["Ignis", "humain", "ensorceleur"], ["Sylve", "elfe", "druide"]]
+const SRD_PACT_PARTY := [["Kai", "humain", "moine"], ["Morwen", "humain", "occultiste"], ["Ignis", "humain", "ensorceleur"], ["Sylve", "elfe", "druide"]]
+const SRD_ALL := [["Kai", "humain", "moine"], ["Lysandre", "elfe", "barde"], ["Ignis", "humain", "ensorceleur"], ["Sylve", "elfe", "druide"], ["Morwen", "humain", "occultiste"]]
+
+
+## Classes d'un groupe, pour l'intitulé des simulations.
+func _classes_label(specs: Array) -> String:
+	return "" if specs.is_empty() else ", " + ", ".join(specs.map(func(sp): return str(GameData.CLASSES[sp[2]]["name"]).to_lower()))
 
 
 func _party(n: int, specs: Array = []) -> Array:
@@ -1784,6 +1796,200 @@ func _test_new_classes() -> void:
 	check(barb.uses_left("implacable") == 1, "rage implacable : le DD monte à chaque fois")
 
 
+## Coups portés par un sort d'attaque : relance jusqu'à ce que la cible perde des PV ; renvoie les
+## PV perdus (0 si jamais touchée).
+func _spell_drop(s: GameState, c: Creature, spell_id: String, t: Creature) -> int:
+	for i in 20:
+		_caster_turn(s, c)
+		var hp := t.hp
+		if not s.apply_action({"type": "spell", "spell": spell_id, "target": t.id, "actor": c.id}):
+			return 0
+		if t.hp < hp:
+			var drop := hp - t.hp
+			t.hp = hp
+			return drop
+	return 0
+
+
+func _test_srd_classes() -> void:
+	print("- Moine, barde, ensorceleur, druide, occultiste")
+	var p1 := _party(5, SRD_ALL)
+	var monk: Creature = p1[0]
+	var bard: Creature = p1[1]
+	var sorc: Creature = p1[2]
+	var druid: Creature = p1[3]
+	var lock: Creature = p1[4]
+	check(monk.ac() == 10 + monk.mod("dex") + monk.mod("wis"), "moine sans armure : CA 10 + DEX + SAG (%d)" % monk.ac())
+	check(sorc.ac() == 13 + sorc.mod("dex"), "ensorceleur : CA 13 + DEX (%d)" % sorc.ac())
+	check(druid.spells().has("flammes") and bard.spells().has("moquerie_cruelle") and lock.spells().has("decharge_occulte"), "tours de magie de départ")
+	check(lock.slots_max == 1 and GameData.slots_for("occultiste", 20) == 20, "magie de pacte : 1 point au niveau 1, 20 au niveau 20")
+	check(bard.uses_left("inspiration") == maxi(1, bard.mod("cha")) and monk.spells().is_empty(), "inspirations du barde ; le moine ne lance pas de sorts")
+	var p7 := _leveled_party(7, 5, SRD_ALL)
+	monk = p7[0]
+	bard = p7[1]
+	sorc = p7[2]
+	druid = p7[3]
+	lock = p7[4]
+	check(monk.num_attacks() == 2 and monk.speed == GameData.RACES["humain"]["speed"] + 3, "moine niveau 7 : deux attaques, déplacement +3")
+	check(monk.uses_left("ki") == 7 and sorc.uses_left("sorcery") == 7 and druid.uses_left("wild") == 2, "ki, sorcellerie et formes sauvages au niveau 7")
+	check(lock.slots_max == GameData.PACT_POINTS[6] and GameData.SPELL_SLOTS.size() > 0, "réserve de pacte au niveau 7 (%d)" % lock.slots_max)
+	check(monk.attacks().back().get("unarmed", false) and not monk.attacks()[0].get("unarmed", false), "mains nues en dernier dans les attaques du moine")
+	var s := GameState.new()
+	s.setup_new_game(p7, 31)
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	var base: Array = s._cells_near(monk.pos, 4)
+	monk.pos = base[0]
+	var near := _free_cells(s, monk.pos, 2)
+	for i in 4:
+		p7[i + 1].pos = near[i]
+	var orc := s._spawn("orc", _free_cells(s, monk.pos, 1)[0])
+	orc.awake = true
+	orc.max_hp = 500
+	orc.hp = 500
+
+	# Druide : forme sauvage
+	_caster_turn(s, druid)
+	check(s.apply_action({"type": "wild_shape"}) and druid.wild_shape and druid.bonus_used and druid.temp_hp == GameData.wild_temp_hp(7) and druid.uses_left("wild") == 1,
+		"forme sauvage : action bonus, %d PV temporaires" % GameData.wild_temp_hp(7))
+	check(druid.attacks().size() == 1 and str(druid.attacks()[0]["name"]).contains("Griffes"), "forme sauvage : griffes seulement")
+	check(not s.apply_action({"type": "spell", "spell": "soins", "target": druid.id, "actor": druid.id}), "forme sauvage : pas de sort avant le niveau 18")
+	var hp := druid.hp
+	s._damage(druid, druid.temp_hp + 3)
+	check(druid.hp == hp - 3 and druid.temp_hp == 0 and not druid.wild_shape, "les PV temporaires absorbent les dégâts ; la forme prend fin à 0")
+
+	# Barde : inspiration, moquerie
+	_caster_turn(s, bard)
+	check(s.jack(bard) == bard.prof() / 2, "touche-à-tout : moitié de la maîtrise")
+	check(not s.apply_action({"type": "inspire", "target": bard.id}), "le barde ne s'inspire pas lui-même")
+	check(s.apply_action({"type": "inspire", "target": sorc.id}) and sorc.has_cond("inspiration") and int(sorc.conditions["inspiration"]["die"]) == 8 and bard.bonus_used,
+		"inspiration bardique : 1d8 au niveau 7, action bonus")
+	s.saving_throw(sorc, "wis", 10)
+	check(not sorc.has_cond("inspiration"), "le dé d'inspiration sert au prochain jet de sauvegarde")
+	orc.abilities["wis"] = 1
+	var mocked := false
+	for i in 30:
+		_caster_turn(s, bard)
+		orc.hp = 500
+		s.apply_action({"type": "spell", "spell": "moquerie_cruelle", "target": orc.id, "actor": bard.id})
+		if orc.has_cond("moque"):
+			mocked = true
+			break
+	check(mocked, "Moquerie cruelle : l'orc est moqué")
+	s._perform_attack(orc, bard, orc.attacks()[0])
+	check(not orc.has_cond("moque"), "la moquerie ne gêne qu'une attaque")
+	orc.hp = 500
+
+	# Ensorceleur : sort accéléré, affinité élémentaire
+	orc.pos = _free_cells(s, sorc.pos, 6).filter(func(p): return GameData.dist(p, sorc.pos) >= 3 and GameData.dist(p, monk.pos) >= 2)[0]
+	_caster_turn(s, sorc)
+	check(s.apply_action({"type": "quicken"}) and sorc.quickened, "sort accéléré armé")
+	check(s.apply_action({"type": "spell", "spell": "trait_de_feu", "target": orc.id, "actor": sorc.id}) and sorc.bonus_used and not sorc.action_used
+		and not sorc.quickened and sorc.uses_left("sorcery") == 5, "sort accéléré : action bonus, 2 points de sorcellerie")
+	check(s.apply_action({"type": "spell", "spell": "trait_de_feu", "target": orc.id, "actor": sorc.id}) and sorc.action_used, "l'action reste disponible après un sort accéléré")
+	orc.hp = 500
+	var cha := int(sorc.abilities["cha"])
+	sorc.abilities["cha"] = 100
+	var drop := _spell_drop(s, sorc, "trait_de_feu", orc)
+	check(drop >= 2 + sorc.mod("cha"), "affinité élémentaire : + CHA aux sorts de feu (%d)" % drop)
+	sorc.abilities["cha"] = cha
+
+	# Occultiste : décharge déchirante (2 rayons au niveau 7), maléfice, pacte du Fiélon
+	cha = int(lock.abilities["cha"])
+	lock.abilities["cha"] = 100
+	orc.pos = _free_cells(s, lock.pos, 6).filter(func(p): return GameData.dist(p, lock.pos) >= 3)[0]
+	drop = _spell_drop(s, lock, "decharge_occulte", orc)
+	check(drop >= 1 + lock.mod("cha"), "décharge déchirante : + CHA par rayon (%d)" % drop)
+	_caster_turn(s, lock)
+	var n := s.log_lines.size()
+	s.apply_action({"type": "spell", "spell": "decharge_occulte", "target": orc.id, "actor": lock.id})
+	var rays := s.log_lines.slice(n).filter(func(l): return str(l).contains("Décharge occulte")).size()
+	check(rays == 2, "décharge occulte : 2 rayons au niveau 7 (%d)" % rays)
+	lock.abilities["cha"] = cha
+	orc.hp = 500
+	_caster_turn(s, lock)
+	check(s.apply_action({"type": "spell", "spell": "malefice", "target": orc.id, "actor": lock.id}) and lock.marked_id == orc.id and lock.bonus_used and not lock.action_used,
+		"maléfice (action bonus)")
+	check(str(s._class_damage(lock, orc, lock.attacks()[0], false)["text"]).contains("maléfice"), "maléfice : 1d6 de plus à chaque coup")
+	var orc2 := s._spawn("orc", _free_cells(s, lock.pos, 6)[0])
+	_caster_turn(s, lock)
+	s._kill_monster(orc2)
+	check(lock.temp_hp == maxi(1, lock.mod("cha") + 7), "pacte du Fiélon : PV temporaires en abattant un ennemi (%d)" % lock.temp_hp)
+
+	# Moine : arts martiaux, déluge de coups, frappe étourdissante, défenses
+	orc.pos = _free_cells(s, monk.pos, 1)[0]
+	_caster_turn(s, monk)
+	check(not s.apply_action({"type": "martial", "target": orc.id, "flurry": false}), "frappe à mains nues : seulement après avoir attaqué")
+	check(s.apply_action({"type": "attack", "target": orc.id}) and monk.struck, "le moine attaque avec son action")
+	check(s.apply_action({"type": "martial", "target": orc.id, "flurry": true}) and monk.bonus_used and monk.uses_left("ki") == 6, "déluge de coups : 1 point de ki")
+	orc.hp = 500
+	_caster_turn(s, monk)
+	check(s.apply_action({"type": "stun"}) and monk.stun_armed, "frappe étourdissante armée")
+	var cd := s._class_damage(monk, orc, s._melee_attack(monk), false)
+	check(cd["stun"] and not monk.stun_armed and monk.uses_left("ki") == 5, "frappe étourdissante : 1 point de ki au coup suivant")
+	monk.action_used = true
+	check(s.apply_action({"type": "dodge", "bonus": true}) and monk.dodging and monk.uses_left("ki") == 4, "défense patiente : esquiver en action bonus (1 ki)")
+	_caster_turn(s, monk)
+	monk.action_used = true
+	var moves := monk.moves_left
+	check(s.apply_action({"type": "dash", "bonus": true}) and monk.moves_left == moves + monk.speed and monk.uses_left("ki") == 3, "pas du vent : foncer en action bonus (1 ki)")
+	check(s._evade(monk, "dex", true, 20) == 0 and s._evade(monk, "dex", false, 20) == 10 and s._evade(sorc, "dex", true, 20) == 10, "dérobade du moine")
+	orc.monster_attacks = [{"name": "Flèche", "to_hit": 60, "dice": "1", "dmg": 0, "range": 8}]
+	var arrow: Dictionary = orc.attacks()[0]
+	monk.hp = monk.max_hp
+	monk.reaction_used = false
+	for i in 10:
+		orc.attacks_left = 0
+		orc.action_used = false
+		s._perform_attack(orc, monk, arrow)
+		if monk.reaction_used:
+			break
+	check(monk.reaction_used and monk.hp == monk.max_hp, "parade de projectiles : la flèche est arrêtée")
+
+	# Fin du combat : la réserve de pacte revient à moitié, les effets prennent fin
+	druid.wild_shape = true
+	druid.temp_hp = 5
+	sorc.quickened = true
+	lock.slots = 0
+	for m in s.monsters():
+		s._kill_monster(m)
+	s._check_combat_end()
+	check(s.mode == GameState.EXPLORE and lock.slots == GameData.PACT_POINTS[6] / 2, "magie de pacte : la moitié de la réserve revient après un combat (%d)" % lock.slots)
+	check(not druid.wild_shape and druid.temp_hp == 0 and lock.temp_hp == 0 and not sorc.quickened, "forme sauvage, PV temporaires et sort accéléré prennent fin avec le combat")
+	check(Creature.from_dict(monk.to_dict()).uses_left("ki") == monk.uses_left("ki"), "ki sauvegardé")
+
+	# Hauts niveaux
+	var p20 := _leveled_party(20, 5, SRD_ALL)
+	monk = p20[0]
+	bard = p20[1]
+	druid = p20[3]
+	lock = p20[4]
+	check(monk.speed == GameData.RACES["humain"]["speed"] + 6 and monk.save_mod("int") == monk.mod("int") + monk.prof(), "moine niveau 20 : +6 cases, âme de diamant")
+	var s20 := GameState.new()
+	s20.setup_new_game(p20, 32)
+	check(s20.immunity(monk, "empoisonne") != "", "moine : immunisé contre le poison au niveau 10")
+	check(druid.uses_left("wild") == 99 and GameData.bardic_die(20) == 12, "archidruide : formes sauvages illimitées ; dé d'inspiration d12")
+	check(lock.spells().has("mot_de_pouvoir_mortel") and lock.spell_cost("mot_de_pouvoir_mortel") == 0, "occultiste : arcane mystique gratuit")
+	s20.creatures = s20.creatures.filter(func(c): return c.is_hero)
+	var spots := _free_cells(s20, lock.pos, 6)
+	var big := s20._spawn("orc", spots[0])
+	big.awake = true
+	big.max_hp = 150
+	big.hp = 150
+	var small := s20._spawn("orc", spots[1])
+	small.awake = true
+	small.max_hp = 100
+	small.hp = 100
+	var other := s20._spawn("orc", spots[2])
+	other.awake = true
+	_caster_turn(s20, lock)
+	check(not s20.apply_action({"type": "spell", "spell": "mot_de_pouvoir_mortel", "target": big.id, "actor": lock.id}), "Mot de pouvoir mortel : sans effet au-delà de 100 PV")
+	check(s20.apply_action({"type": "spell", "spell": "mot_de_pouvoir_mortel", "target": small.id, "actor": lock.id}) and small.dead, "Mot de pouvoir mortel : la cible meurt")
+	_caster_turn(s20, lock)
+	check(not s20.apply_action({"type": "spell", "spell": "mot_de_pouvoir_mortel", "target": other.id, "actor": lock.id}), "arcane mystique : une fois par repos")
+	bard.pos = lock.pos
+	check(s20._class_near(lock, "barde", 6, 6) == bard, "contre-charme : barde à portée")
+
+
 func _test_sounds() -> void:
 	print("- Bruitages déclenchés par la partie")
 	var s := GameState.new()
@@ -1890,7 +2096,7 @@ func _test_high_levels() -> void:
 
 
 func _simulate_high_levels(specs: Array = []) -> void:
-	print("- Parties simulées à haut niveau%s" % (" (barbare, paladin, rôdeur, clerc)" if not specs.is_empty() else ""))
+	print("- Parties simulées à haut niveau%s" % (" (%s)" % _classes_label(specs).substr(2) if not specs.is_empty() else ""))
 	for level in [8, 14, 20]:
 		var wins := 0
 		var losses := 0
@@ -1913,7 +2119,7 @@ func _simulate_high_levels(specs: Array = []) -> void:
 
 
 func _simulate_many(diff: String = "normal", specs: Array = []) -> void:
-	print("- Parties simulées (%s%s)" % [diff, ", barbare, paladin, rôdeur, clerc" if not specs.is_empty() else ""])
+	print("- Parties simulées (%s%s)" % [diff, _classes_label(specs)])
 	var wins := 0
 	var losses := 0
 	var stuck := 0
@@ -1941,7 +2147,8 @@ func _simulate_many(diff: String = "normal", specs: Array = []) -> void:
 ## puis +1 au niveau 5, +2 au niveau 11, +3 au niveau 17.
 func _gear_up(h: Creature, level: int) -> void:
 	var bonus := 3 if level >= 17 else (2 if level >= 11 else (1 if level >= 5 else 0))
-	var better := {"guerrier": "harnois", "clerc": "demi_plate", "roublard": "cuir_cloute", "paladin": "harnois", "rodeur": "cuir_cloute"}
+	var better := {"guerrier": "harnois", "clerc": "demi_plate", "roublard": "cuir_cloute", "paladin": "harnois", "rodeur": "cuir_cloute",
+		"druide": "demi_plate", "barde": "cuir_cloute", "occultiste": "cuir_cloute"}
 	if level >= 5 and better.has(h.cls):
 		h.equipment["armure"] = {"id": better[h.cls], "bonus": 0}
 	for slot in ["arme", "distance", "armure"]:

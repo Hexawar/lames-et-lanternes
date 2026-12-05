@@ -11,7 +11,7 @@ const SAVE_PROPS := [
 	"initiative", "moves_left", "action_used", "bonus_used", "attacks_left", "sneak_used", "dodging",
 	"dead", "stable", "death_successes", "death_failures", "letter", "color", "xp_value", "boss", "idle_rounds",
 	"multiattack", "save_bonus", "uses", "reaction_used", "turned_rounds", "conditions", "disengaged",
-	"raging", "reckless", "smite_armed", "marked_id",
+	"raging", "reckless", "smite_armed", "marked_id", "temp_hp", "wild_shape", "quickened", "stun_armed", "struck",
 ]
 
 var id: int = 0
@@ -89,6 +89,16 @@ var turned_rounds: int = 0
 ##   rounds : durée maximale restante ; save / dc : JS pour s'en libérer à la fin de chacun de ses
 ##   tours si repeat ; src : id de la créature à l'origine de l'état (celle qui effraie).
 var conditions: Dictionary = {}
+## PV temporaires (forme sauvage du druide, pacte du Fiélon) : perdus avant les PV, jusqu'à la fin du combat.
+var temp_hp: int = 0
+## Druide en forme sauvage (jusqu'à la fin du combat ou à la perte de ses PV temporaires).
+var wild_shape: bool = false
+## Ensorceleur : son prochain sort se lance en action bonus (Sort accéléré).
+var quickened: bool = false
+## Moine : son prochain coup au contact est une frappe étourdissante.
+var stun_armed: bool = false
+## A attaqué avec son action ce tour-ci (frappe à mains nues du moine en action bonus).
+var struck: bool = false
 
 
 static func make_hero(p_name: String, p_race: String, p_cls: String, base: Dictionary) -> Creature:
@@ -106,7 +116,7 @@ static func make_hero(p_name: String, p_race: String, p_cls: String, base: Dicti
 	c.speed = rd["speed"]
 	c.vision = int(rd["vision"]) + int(cd.get("vision", 0))
 	c.lucky = rd.get("lucky", false)
-	c.max_hp = maxi(1, int(cd["hit_die"]) + c.mod("con") + int(rd.get("hp_per_level", 0)))
+	c.max_hp = maxi(1, int(cd["hit_die"]) + c.mod("con") + int(rd.get("hp_per_level", 0)) + int(cd.get("hp_per_level", 0)))
 	c.hp = c.max_hp
 	c.slots_max = GameData.slots_for(p_cls, 1)
 	c.slots = c.slots_max
@@ -172,9 +182,11 @@ func _base_ac() -> int:
 			total += 1
 	else:
 		total = int(GameData.CLASSES[cls]["unarmored"]) + dexm
-		# Défense sans armure du barbare : + CON.
+		# Défense sans armure du barbare : + CON ; du moine : + SAG.
 		if GameData.CLASSES[cls].get("unarmored_con", false):
 			total += mod("con")
+		if GameData.CLASSES[cls].get("unarmored_wis", false):
+			total += mod("wis")
 	for slot in ["bouclier", "amulette", "anneau", "cape"]:
 		var it = equipment.get(slot)
 		if it != null and GameData.ITEMS[it["id"]].has("ac"):
@@ -197,7 +209,7 @@ func num_attacks() -> int:
 		return maxi(1, multiattack)
 	if cls == "guerrier":
 		return 1 + int(level >= 5) + int(level >= 11) + int(level >= 20)
-	if cls in ["barbare", "paladin", "rodeur"]:
+	if cls in ["barbare", "paladin", "rodeur", "moine"]:
 		return 1 + int(level >= 5)
 	return 1
 
@@ -215,7 +227,8 @@ func crit_min() -> int:
 ## Modificateur d'un jet de sauvegarde (héros : + maîtrise dans les sauvegardes de sa classe).
 func save_mod(ab: String) -> int:
 	var m := mod(ab) + save_bonus
-	if is_hero and (GameData.CLASSES[cls].get("saves", []) as Array).has(ab):
+	# Âme de diamant (moine 14) : maîtrise de tous les jets de sauvegarde.
+	if is_hero and ((GameData.CLASSES[cls].get("saves", []) as Array).has(ab) or (cls == "moine" and level >= 14)):
 		m += prof()
 	# Anneau et cape de protection.
 	for slot in ["anneau", "cape"]:
@@ -287,6 +300,14 @@ func restore_features() -> void:
 		uses["rage"] = GameData.rage_uses(level)
 	if cls == "paladin":
 		uses["lay"] = 5 * level
+	if cls == "druide" and level >= 2:
+		uses["wild"] = 99 if level >= 20 else 2
+	if cls == "barde":
+		uses["inspiration"] = maxi(1, mod("cha"))
+	if cls == "ensorceleur" and level >= 2:
+		uses["sorcery"] = level
+	if cls == "moine" and level >= 2:
+		uses["ki"] = level
 	# Sorts de niveau 6 à 9 : une fois chacun par repos (comme l'unique emplacement de ces niveaux en 5e).
 	for sp_id in spells():
 		if GameData.is_arcanum(sp_id):
@@ -314,6 +335,13 @@ func grant_new_features() -> void:
 		uses["rage"] = GameData.rage_uses(level) if level >= 20 else int(old["rage"]) + GameData.rage_uses(level) - GameData.rage_uses(level - 1)
 	if cls == "paladin" and old.has("lay"):
 		uses["lay"] = int(old["lay"]) + 5
+	# Points de ki et de sorcellerie : le point du niveau s'ajoute à ce qui reste.
+	for key in ["ki", "sorcery"]:
+		if old.has(key):
+			uses[key] = int(old[key]) + 1
+	# Archidruide (20) : forme sauvage illimitée.
+	if cls == "druide" and level >= 20:
+		uses["wild"] = 99
 
 
 func uses_left(key: String) -> int:
@@ -329,6 +357,17 @@ func spell_mod() -> int:
 
 func spell_dc() -> int:
 	return 8 + prof() + spell_mod()
+
+
+## DD des capacités de ki du moine (Frappe étourdissante).
+func ki_dc() -> int:
+	return 8 + prof() + mod("wis")
+
+
+## Arme de moine : arme simple au contact (sauf à deux mains) ou épée courte.
+static func is_monk_weapon(item_id: String) -> bool:
+	var w: Dictionary = GameData.ITEMS[item_id]
+	return int(w["range"]) <= 1 and not w.get("two_handed", false) and (w["cat"] == "simple" or w.get("base_item", item_id) == "epee_courte")
 
 
 ## Sorts connus à ce niveau.
@@ -349,24 +388,43 @@ func spell_cost(spell_id: String) -> int:
 ## Liste des attaques : {name, to_hit, dice, dmg_mod, range, finesse}.
 func attacks() -> Array:
 	var out: Array = []
+	if is_hero and wild_shape:
+		# Forme sauvage du druide : ses griffes remplacent ses armes.
+		return [{"name": "Griffes", "to_hit": prof() + mod("wis"), "dice": GameData.wild_claws(level),
+			"dmg_mod": mod("wis"), "range": 1, "finesse": false}]
 	if is_hero:
+		var monk := cls == "moine"
 		for slot in ["arme", "distance"]:
 			var it = equipment.get(slot)
 			if it == null:
 				continue
 			var w: Dictionary = GameData.ITEMS[it["id"]]
 			var ab: String = w["ability"]
+			# Arts martiaux : ses armes de moine utilisent la Force ou la Dextérité.
+			if monk and slot == "arme" and is_monk_weapon(it["id"]):
+				ab = "finesse"
 			var m := maxi(mod("str"), mod("dex")) if ab == "finesse" else mod(ab)
 			var bonus: int = int(it.get("bonus", 0)) + weapon_bonus
 			var rng_sq: int = w["range"]
 			# Style Archerie du rôdeur : +2 au toucher à distance.
 			var style := 2 if cls == "rodeur" and level >= 2 and rng_sq > 1 else 0
+			var wdice: String = w["dice"]
+			# Arts martiaux : le dé du moine remplace celui de son arme s'il est plus gros.
+			if monk and slot == "arme" and is_monk_weapon(it["id"]):
+				var wp := Dice.parse(wdice)
+				if int(wp["count"]) == 1 and int(wp["sides"]) < GameData.martial_die(level):
+					wdice = "1d%d" % GameData.martial_die(level)
 			out.append({
-				"name": GameData.item_name(it), "to_hit": prof() + m + bonus + style + int(w.get("to_hit", 0)), "dice": w["dice"],
+				"name": GameData.item_name(it), "to_hit": prof() + m + bonus + style + int(w.get("to_hit", 0)), "dice": wdice,
 				"dmg_mod": m + bonus, "range": rng_sq, "finesse": ab == "finesse" or rng_sq > 1,
 				"item": it["id"], "close_shot": w.get("close_shot", false),
 			})
-		if equipment.get("arme") == null:
+		if monk:
+			# Arts martiaux : mains nues au dé du moine, avec la Force ou la Dextérité.
+			var mm := maxi(mod("str"), mod("dex"))
+			out.append({"name": "Mains nues", "to_hit": prof() + mm, "dice": "1d%d" % GameData.martial_die(level),
+				"dmg_mod": mm, "range": 1, "finesse": false, "unarmed": true})
+		elif equipment.get("arme") == null:
 			# mains nues : 1 + FOR
 			out.push_front({"name": "Mains nues", "to_hit": prof() + mod("str"), "dice": "1",
 				"dmg_mod": mod("str"), "range": 1, "finesse": false})

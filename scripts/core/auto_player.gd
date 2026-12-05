@@ -37,6 +37,8 @@ static func _most_wounded(s: GameState) -> Creature:
 
 static func _can_cast(c: Creature, sp_id: String) -> bool:
 	var sp: Dictionary = GameData.SPELLS[sp_id]
+	if c.wild_shape and c.level < 18:
+		return false
 	if c.slots < c.spell_cost(sp_id):
 		return false
 	if GameData.is_arcanum(sp_id) and c.uses_left(sp_id) <= 0:
@@ -117,6 +119,20 @@ static func _combat_action(s: GameState) -> Dictionary:
 	# Rage du barbare dès qu'un ennemi approche
 	if c.cls == "barbare" and not c.raging and not c.bonus_used and c.uses_left("rage") > 0 and d <= 6:
 		return {"type": "rage"}
+	# Forme sauvage du druide quand sa réserve de sorts s'épuise
+	if c.cls == "druide" and c.level >= 2 and not c.wild_shape and not c.bonus_used and c.uses_left("wild") > 0 and d <= 6 and c.slots < 2:
+		return {"type": "wild_shape"}
+	# Inspiration bardique pour un allié au contact d'un ennemi
+	if c.cls == "barde" and not c.bonus_used and c.uses_left("inspiration") > 0:
+		for h in s.conscious_heroes():
+			if h != c and not h.has_cond("inspiration") and GameData.dist(c.pos, h.pos) <= 12 and s._enemy_adjacent(h):
+				return {"type": "inspire", "target": h.id}
+	# Maléfice de l'occultiste sur une proie coriace
+	if c.spells().has("malefice") and _can_cast(c, "malefice") and visible and c.marked_id != t.id and d <= 18 and (t.boss or t.hp >= 20):
+		return {"type": "spell", "spell": "malefice", "target": t.id, "actor": c.id}
+	# Frappe étourdissante du moine sur une cible coriace
+	if c.cls == "moine" and c.level >= 5 and not c.stun_armed and c.uses_left("ki") >= 2 and d <= 1 and (t.boss or t.hp > 20) and not t.is_incapacitated():
+		return {"type": "stun"}
 	# Marque du chasseur sur une proie coriace
 	if c.spells().has("marque_du_chasseur") and _can_cast(c, "marque_du_chasseur") and visible and c.marked_id != t.id 			and d <= 18 and (t.boss or t.hp >= 20):
 		return {"type": "spell", "spell": "marque_du_chasseur", "target": t.id, "actor": c.id}
@@ -130,7 +146,7 @@ static func _combat_action(s: GameState) -> Dictionary:
 		for sp_id in spells:
 			var sp: Dictionary = GameData.SPELLS[sp_id]
 			var kind: String = sp["kind"]
-			if kind in ["heal", "heal_all", "revive", "cure", "stabilize", "buff"] or not _can_cast(c, sp_id):
+			if kind in ["heal", "heal_all", "revive", "cure", "stabilize", "buff", "mark"] or not _can_cast(c, sp_id):
 				continue
 			# Sorts sans dégâts (Immobilisation, Toile) : seulement sur une cible coriace et sensible.
 			if not sp.has("dice") and not _control_worth_it(s, sp, t):
@@ -162,6 +178,9 @@ static func _combat_action(s: GameState) -> Dictionary:
 		if d <= 1 and c.cls == "paladin" and c.level >= 2 and not c.smite_armed and c.slots >= 1 and (t.boss or t.hp > 15):
 			return {"type": "smite"}
 		return {"type": "attack", "target": t.id}
+	# Arts martiaux du moine : frappe(s) à mains nues en action bonus après avoir attaqué
+	if c.cls == "moine" and c.struck and not c.bonus_used and d <= 1:
+		return {"type": "martial", "target": t.id, "flurry": c.level >= 2 and c.uses_left("ki") >= 1}
 	# Fougue : une seconde action quand l'ennemi est au contact
 	if c.uses_left("surge") > 0 and c.action_used and c.attacks_left == 0 and d <= 1 and (t.boss or t.hp > 20):
 		return {"type": "surge"}
