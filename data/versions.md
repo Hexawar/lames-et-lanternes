@@ -4,6 +4,20 @@ Notes de chaque version publiée, de la plus récente à la plus ancienne. **Ell
 
 **Pour publier une version** : dans la pull request de version, passer `application/config/version` (project.godot) au nouveau numéro `AAAA.MM.JJ.x` et ajouter ici sa section `## AAAA.MM.JJ.x` (liste des changements pour les joueurs). À la fusion, une fois les tests passés sur `main`, le workflow « Publier » exporte le jeu, construit le zip et crée la release : son texte est l'en-tête d'installation, puis cette section, puis l'empreinte SHA-256 du zip.
 
+## 2026.12.06.0
+
+**Nouveau : la campagne « La Lanterne noire » et cinq nouvelles classes.**
+
+- **Campagne** (nouvel onglet « Campagne » de la guilde) : cinq chapitres écrits, de la crypte profanée au cœur des ténèbres, chacun avec son donjon, son objectif et un seigneur nommé. Un chapitre réussi rapporte une prime et ouvre le suivant ; raté, il peut être retenté.
+- Entre les chapitres, la guilde fait **trois choix** qui pèsent sur la suite, jusqu'au combat final contre le **Porte-Nuit**. Un **épilogue** raconte la fin selon vos choix, et la campagne peut être recommencée pour en faire d'autres.
+- **Cinq nouvelles classes** : druide (forme sauvage), barde (inspiration bardique), ensorceleur (points de sorcellerie, sort accéléré), moine (arts martiaux et ki) et occultiste (magie de pacte, décharge occulte), avec onze nouveaux sorts.
+- **Tours de magie utilitaires** : le magicien gagne Rayon de givre et Poigne électrique ; le clerc, Épargner les mourants, Assistance et Résistance.
+- **Choix du groupe repensé** : les héros de la guilde s'affichent en galerie de figurines. Un clic ajoute ou retire un héros, son numéro donne l'ordre de marche (le n° 1 mène le groupe), et une fiche détaille le héros survolé.
+- **Tutoriel** pour la première expédition : un groupe conseillé à recruter d'un clic, puis dix conseils courts en jeu, chacun au moment où il sert. « Revoir le tutoriel », dans les Réglages, le relance.
+- **Sorts** : quand un seul ennemi est à portée, le sort part directement sur lui. Un ennemi hors de portée ne peut plus être visé, et un sort sans aucun ennemi à portée est grisé.
+- Trois nouveaux **succès** liés à la campagne (19 en tout).
+- Correction : une guilde d'avant les succès débloque à son ouverture ceux qu'elle avait déjà mérités (bâtiments construits, héros de niveau 10).
+
 ## 2026.12.05.0
 
 **Nouveau : la guilde prend de l'ampleur.** Des bâtiments à construire, des contrats à remplir, des succès à débloquer et neuf objets uniques à découvrir.
