@@ -255,6 +255,12 @@ func _run() -> void:
 	check(ps.selected() == [g1, g0] and ps._badges[g0].text == "2", "galerie : héros rajouté en fin de groupe")
 	ps.show_sheet(g1)
 	check(ps.sheet_title.get_parsed_text().contains(session.guild.hero(g1).name) and ps.sheet_text.get_parsed_text().contains("Attaques") and ps.sheet_status.get_parsed_text().contains("N° 1"), "fiche du héros survolé : nom, attaques, place dans le groupe")
+	await _frames(2)
+	var sheet_h: float = ps.sheet_panel.size.y
+	var screen_h: float = ps.get_child(0).get_child(0).size.y
+	ps.show_sheet(g0)
+	await _frames(2)
+	check(sheet_h == ps.SHEET_HEIGHT and ps.sheet_panel.size.y == sheet_h and ps.get_child(0).get_child(0).size.y == screen_h, "fiche de hauteur fixe : l'écran ne bouge pas d'un héros à l'autre")
 	ps._checks[g1].button_pressed = false
 	ps._checks[g1].button_pressed = true
 	check(ps.selected() == [g0, g1], "galerie : ordre de départ rétabli")

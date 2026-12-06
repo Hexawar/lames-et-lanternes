@@ -17,6 +17,9 @@ const Tutorial := preload("res://scripts/ui/tutorial.gd")
 ## Galerie : 6 figurines par ligne, 2 lignes visibles (la guilde compte 12 héros au plus).
 const GALLERY_COLUMNS := 6
 const TILE_SIZE := Vector2(124, 156)
+## Hauteur fixe de la galerie et de la fiche : l'écran ne bouge pas quand on passe d'un héros à
+## l'autre ; une fiche trop longue (beaucoup de sorts) défile dans son cadre.
+const SHEET_HEIGHT := 350
 const GOLD := Color("#ffd75e")
 
 var _checks: Dictionary = {}    # uid -> Button (tuile de la galerie, en mode bascule)
@@ -25,6 +28,7 @@ var _badges: Dictionary = {}    # uid -> Label (numéro dans l'ordre de marche)
 var _order: Array = []
 ## Héros détaillé dans la fiche quand la souris ne survole aucune figurine.
 var focus_uid := -1
+var sheet_panel: PanelContainer
 var sheet_mini: TextureRect
 var sheet_title: RichTextLabel
 var sheet_text: RichTextLabel
@@ -214,8 +218,7 @@ func _build_gallery(v: VBoxContainer, living: Array) -> void:
 	v.add_child(row)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var lines := clampi(ceili(living.size() / float(GALLERY_COLUMNS)), 1, 2)
-	scroll.custom_minimum_size = Vector2(GALLERY_COLUMNS * (TILE_SIZE.x + 8), lines * (TILE_SIZE.y + 8))
+	scroll.custom_minimum_size = Vector2(GALLERY_COLUMNS * (TILE_SIZE.x + 8), SHEET_HEIGHT)
 	row.add_child(scroll)
 	var grid := GridContainer.new()
 	grid.columns = GALLERY_COLUMNS
@@ -231,7 +234,9 @@ func _build_gallery(v: VBoxContainer, living: Array) -> void:
 
 	# fiche du héros survolé
 	var sheet := PanelContainer.new()
+	sheet_panel = sheet
 	sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sheet.custom_minimum_size = Vector2(0, SHEET_HEIGHT)
 	var sb := UiAssets.panel_box(Color(0.15, 0.15, 0.19))
 	sb.border_color = Color(0.32, 0.32, 0.4)
 	sb.set_border_width_all(1)
@@ -252,6 +257,11 @@ func _build_gallery(v: VBoxContainer, living: Array) -> void:
 	sheet_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(sheet_title)
 	sheet_text = _rich()
+	# hauteur prise sur la place restante, défilement si le texte dépasse
+	sheet_text.fit_content = false
+	sheet_text.scroll_active = true
+	sheet_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sheet_text.mouse_filter = Control.MOUSE_FILTER_STOP
 	sheet_text.add_theme_font_size_override("normal_font_size", 14)
 	sheet_text.add_theme_font_size_override("bold_font_size", 14)
 	sv.add_child(sheet_text)
@@ -360,7 +370,9 @@ func show_sheet(uid: int) -> void:
 		return
 	sheet_mini.texture = UiAssets.hero_mini(h.cls)
 	sheet_title.text = hero_title(h)
-	sheet_text.text = hero_details(h)
+	if sheet_text.text != hero_details(h):
+		sheet_text.text = hero_details(h)
+		sheet_text.scroll_to_line(0)
 	var pos := selected().find(uid)
 	if pos == 0:
 		sheet_status.text = "[color=#ffd75e]N° 1 du groupe : il mène la marche.[/color] [color=#9a9aa8]Cliquez sa figurine pour le retirer.[/color]"
