@@ -38,7 +38,7 @@ const STEPS := [
 
 ## Conseils de l'écran de départ (choix du groupe).
 const PARTY_EMPTY_TEXT := "Une expédition part avec 1 à 4 héros. Pour une première partie, prenez le groupe conseillé : un guerrier qui encaisse les coups, un clerc qui soigne, un magicien qui frappe de loin et un roublard qui repère les pièges. Vous pourrez recruter vos propres héros plus tard (« Recruter un héros »)."
-const PARTY_TEXT := "Cochez les héros qui partent (4 au plus). La difficulté normale convient pour commencer, la facile pardonne davantage. Un contrat est facultatif : il ajoute un objectif et une prime. Puis « Partir à l'aventure ! »."
+const PARTY_TEXT := "Cliquez les figurines des héros qui partent (4 au plus) ; le n° 1 mène le groupe. La difficulté normale convient pour commencer, la facile pardonne davantage. Un contrat est facultatif : il ajoute un objectif et une prime. Puis « Partir à l'aventure ! »."
 ## Groupe conseillé : [race, classe].
 const STARTER_PARTY := [["nain", "guerrier"], ["humain", "clerc"], ["elfe", "magicien"], ["halfelin", "roublard"]]
 

@@ -56,6 +56,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 | F6 | **Version Linux** | 3 | ⬜ À faire | |
 | F7 | **Bulle de survol** près de la figurine survolée, au lieu d'une ligne dans le panneau de droite | 1 | ✅ Validé | `2026.12.03.2` : sous la figurine, au-dessus faute de place en bas ; masquée quand la souris quitte la carte |
 | F8 | **Nouveautés** présentées après chaque mise à jour, et bouton Nouveautés sur l'écran d'accueil | 1 | ✅ Validé | `2026.12.04.0` : notes de toutes les versions sautées, lues dans `data/versions.md` intégré au jeu ; rien pour un nouveau joueur |
+| F9 | **Choix du groupe** plus pratique : galerie de figurines au lieu d'une liste à cocher | 2 | 🔨 Fait | Écran « Nouvelle expédition » : figurines de la guilde en galerie (6 par ligne, 12 héros sans défiler) ; un clic ajoute ou retire un héros, cadre doré et numéro d'ordre (le n° 1 mène le groupe) ; fiche du héros survolé à droite (PV, CA, caractéristiques, attaques, sorts, équipement, place dans le groupe) ; figurines grisées quand le groupe est complet |
 
 ## 4. Projet et diffusion
 

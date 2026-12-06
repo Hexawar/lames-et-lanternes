@@ -1,6 +1,8 @@
 extends Control
 ## Choix du groupe (1 à 4 héros vivants de la guilde), de la difficulté et du contrat (ou du
 ## chapitre de campagne) avant une expédition.
+## Les héros sont présentés en galerie de figurines : un clic ajoute ou retire un héros, dans
+## l'ordre de marche (le n° 1 mène le groupe), et la fiche à droite détaille le héros survolé.
 
 signal start_requested(uids: Array, difficulty: String, contract_index: int)
 signal recruit_requested
@@ -12,7 +14,22 @@ const MAX_PARTY := 4
 const GameScreen := preload("res://scripts/ui/game_screen.gd")
 const Tutorial := preload("res://scripts/ui/tutorial.gd")
 
-var _checks: Dictionary = {}    # uid -> CheckBox
+## Galerie : 6 figurines par ligne, 2 lignes visibles (la guilde compte 12 héros au plus).
+const GALLERY_COLUMNS := 6
+const TILE_SIZE := Vector2(124, 156)
+const GOLD := Color("#ffd75e")
+
+var _checks: Dictionary = {}    # uid -> Button (tuile de la galerie, en mode bascule)
+var _badges: Dictionary = {}    # uid -> Label (numéro dans l'ordre de marche)
+## Héros choisis, dans l'ordre des clics : c'est l'ordre de marche, le premier mène le groupe.
+var _order: Array = []
+## Héros détaillé dans la fiche quand la souris ne survole aucune figurine.
+var focus_uid := -1
+var sheet_mini: TextureRect
+var sheet_title: RichTextLabel
+var sheet_text: RichTextLabel
+var sheet_status: RichTextLabel
+var _count_label: Label
 var start_btn: Button
 var info: Label
 var difficulty: String = "normal"
@@ -36,7 +53,7 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(760, 0)
+	panel.custom_minimum_size = Vector2(1240, 0)
 	panel.add_theme_stylebox_override("panel", UiAssets.panel_box())
 	center.add_child(panel)
 	var v := VBoxContainer.new()
@@ -51,52 +68,12 @@ func _ready() -> void:
 	if Tutorial.is_active(Session.guild):
 		_build_tutorial(v, living.is_empty())
 
-	var scroll := ScrollContainer.new()
-	# Liste vide (nouveau joueur) : une ligne suffit, la place va au conseil du tutoriel.
-	scroll.custom_minimum_size = Vector2(0, 300 if not living.is_empty() else 40)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	v.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 6)
-	scroll.add_child(list)
-	for h in living:
-		var row := PanelContainer.new()
-		row.add_theme_stylebox_override("panel", UiAssets.panel_box(Color(0.16, 0.16, 0.2)))
-		list.add_child(row)
-		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 12)
-		row.add_child(hb)
-		var cb := CheckBox.new()
-		cb.toggled.connect(func(_on): _update())
-		hb.add_child(cb)
-		_checks[h.uid] = cb
-		var icon := TextureRect.new()
-		icon.custom_minimum_size = Vector2(56, 56)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture = UiAssets.hero_mini(h.cls)
-		hb.add_child(icon)
-		var lab := RichTextLabel.new()
-		lab.bbcode_enabled = true
-		lab.fit_content = true
-		lab.scroll_active = false
-		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lab.text = "[b][color=%s]%s[/color][/b] — %s niveau %d\n[color=#9a9aa8]PV %d · CA %d · %s[/color]" % [
-			h.color, h.name, h.class_label(), h.level, h.max_hp, h.ac(), h.attack_summary()]
-		hb.add_child(lab)
-	if living.is_empty():
-		var none := Label.new()
-		none.text = "Aucun héros disponible : recrutez-en au moins un."
-		list.add_child(none)
-	# par défaut, les 4 premiers sont cochés
-	var n := 0
-	for uid in _checks:
-		if n < MAX_PARTY:
-			_checks[uid].button_pressed = true
-			n += 1
+	_build_gallery(v, living)
+	# par défaut, les 4 premiers sont choisis
+	for h in living.slice(0, MAX_PARTY):
+		_checks[h.uid].button_pressed = true
+	if not living.is_empty():
+		focus_uid = living[0].uid
 
 	# difficulté
 	var drow := HBoxContainer.new()
@@ -218,6 +195,214 @@ func _ready() -> void:
 	_update()
 
 
+## Galerie des héros (à gauche) et fiche du héros survolé (à droite).
+func _build_gallery(v: VBoxContainer, living: Array) -> void:
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var hl := Label.new()
+	hl.text = "Héros de la guilde : cliquez une figurine pour l'ajouter au groupe ou l'en retirer. Le n° 1 mène le groupe."
+	hl.add_theme_color_override("font_color", Color(0.72, 0.72, 0.78))
+	head.add_child(hl)
+	_count_label = Label.new()
+	_count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_count_label.add_theme_color_override("font_color", GOLD)
+	head.add_child(_count_label)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var lines := clampi(ceili(living.size() / float(GALLERY_COLUMNS)), 1, 2)
+	scroll.custom_minimum_size = Vector2(GALLERY_COLUMNS * (TILE_SIZE.x + 8), lines * (TILE_SIZE.y + 8))
+	row.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = GALLERY_COLUMNS
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	scroll.add_child(grid)
+	for h in living:
+		grid.add_child(_make_tile(h))
+	if living.is_empty():
+		var none := Label.new()
+		none.text = "Aucun héros disponible : recrutez-en au moins un."
+		grid.add_child(none)
+
+	# fiche du héros survolé
+	var sheet := PanelContainer.new()
+	sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := UiAssets.panel_box(Color(0.15, 0.15, 0.19))
+	sb.border_color = Color(0.32, 0.32, 0.4)
+	sb.set_border_width_all(1)
+	sheet.add_theme_stylebox_override("panel", sb)
+	row.add_child(sheet)
+	var sv := VBoxContainer.new()
+	sv.add_theme_constant_override("separation", 6)
+	sheet.add_child(sv)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	sv.add_child(top)
+	sheet_mini = TextureRect.new()
+	sheet_mini.custom_minimum_size = Vector2(84, 84)
+	sheet_mini.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sheet_mini.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top.add_child(sheet_mini)
+	sheet_title = _rich()
+	sheet_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(sheet_title)
+	sheet_text = _rich()
+	sheet_text.add_theme_font_size_override("normal_font_size", 14)
+	sheet_text.add_theme_font_size_override("bold_font_size", 14)
+	sv.add_child(sheet_text)
+	sheet_status = _rich()
+	sheet_status.add_theme_font_size_override("normal_font_size", 14)
+	sv.add_child(sheet_status)
+
+
+func _rich() -> RichTextLabel:
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.scroll_active = false
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+## Figurine cliquable d'un héros : bascule son appartenance au groupe.
+func _make_tile(h: Creature) -> Button:
+	var b := Button.new()
+	b.toggle_mode = true
+	b.custom_minimum_size = TILE_SIZE
+	b.focus_mode = Control.FOCUS_NONE
+	var normal := UiAssets.panel_box(Color(0.16, 0.16, 0.2))
+	normal.set_content_margin_all(6)
+	normal.border_color = Color(0.24, 0.24, 0.3)
+	normal.set_border_width_all(1)
+	var hover := normal.duplicate()
+	hover.bg_color = Color(0.21, 0.21, 0.26)
+	hover.border_color = Color(0.5, 0.5, 0.6)
+	var chosen := UiAssets.panel_box(Color(0.24, 0.21, 0.12))
+	chosen.set_content_margin_all(6)
+	chosen.border_color = GOLD
+	chosen.set_border_width_all(3)
+	var chosen_hover := chosen.duplicate()
+	chosen_hover.bg_color = Color(0.3, 0.26, 0.14)
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("disabled", normal)
+	b.add_theme_stylebox_override("pressed", chosen)
+	b.add_theme_stylebox_override("hover_pressed", chosen_hover)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.add_theme_constant_override("separation", 0)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(box)
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(0, 92)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture = UiAssets.hero_mini(h.cls)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(icon)
+	var nm := Label.new()
+	nm.text = h.name
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nm.clip_text = true
+	nm.add_theme_font_size_override("font_size", 16)
+	nm.add_theme_color_override("font_color", Color(h.color))
+	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(nm)
+	var cl := Label.new()
+	cl.text = "%s · niv. %d" % [GameData.CLASSES[h.cls]["name"], h.level]
+	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	cl.clip_text = true
+	cl.add_theme_font_size_override("font_size", 13)
+	cl.add_theme_color_override("font_color", Color(0.65, 0.65, 0.72))
+	cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(cl)
+	# numéro dans l'ordre de marche, en haut à gauche
+	var badge := Label.new()
+	badge.position = Vector2(9, 5)
+	badge.add_theme_font_size_override("font_size", 18)
+	badge.add_theme_color_override("font_color", GOLD)
+	badge.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	badge.add_theme_constant_override("outline_size", 4)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(badge)
+	_badges[h.uid] = badge
+	_checks[h.uid] = b
+	var uid: int = h.uid
+	b.toggled.connect(func(on: bool):
+		_order.erase(uid)
+		if on:
+			_order.append(uid)
+		focus_uid = uid
+		_update())
+	b.mouse_entered.connect(func(): show_sheet(uid))
+	b.mouse_exited.connect(func(): show_sheet(focus_uid))
+	return b
+
+
+## Détaille le héros uid dans la fiche de droite.
+func show_sheet(uid: int) -> void:
+	if sheet_text == null:
+		return
+	var h: Creature = Session.guild.hero(uid) if uid >= 0 else null
+	if h == null:
+		sheet_mini.texture = null
+		sheet_title.text = ""
+		sheet_text.text = "[color=#9a9aa8]Aucun héros disponible : recrutez-en au moins un.[/color]"
+		sheet_status.text = ""
+		return
+	sheet_mini.texture = UiAssets.hero_mini(h.cls)
+	sheet_title.text = hero_title(h)
+	sheet_text.text = hero_details(h)
+	var pos := selected().find(uid)
+	if pos == 0:
+		sheet_status.text = "[color=#ffd75e]N° 1 du groupe : il mène la marche.[/color] [color=#9a9aa8]Cliquez sa figurine pour le retirer.[/color]"
+	elif pos > 0:
+		sheet_status.text = "[color=#ffd75e]N° %d du groupe.[/color] [color=#9a9aa8]Cliquez sa figurine pour le retirer.[/color]" % (pos + 1)
+	elif selected().size() >= MAX_PARTY:
+		sheet_status.text = "[color=#ff8a6a]Le groupe est complet (%d héros) : retirez-en un pour lui faire de la place.[/color]" % MAX_PARTY
+	else:
+		sheet_status.text = "[color=#9a9aa8]Cliquez sa figurine pour l'ajouter au groupe.[/color]"
+
+
+static func hero_title(h: Creature) -> String:
+	var next_xp: int = GameData.XP_THRESHOLDS[h.level] if h.level < GameData.MAX_LEVEL else h.xp
+	return "[font_size=22][b][color=%s]%s[/color][/b][/font_size]\n%s, niveau %d\n[color=#9a9aa8]PX %d / %d[/color]" % [
+		h.color, h.name, h.class_label(), h.level, h.xp, next_xp]
+
+
+## PV, CA, caractéristiques, attaques, sorts et équipement d'un héros.
+static func hero_details(h: Creature) -> String:
+	var t := "[b]PV[/b] %d   [b]CA[/b] %d   [b]Vitesse[/b] %d cases\n" % [h.max_hp, h.ac(), h.speed]
+	var ab_parts: Array = []
+	for ab in GameData.ABILITIES:
+		ab_parts.append("[b]%s[/b] %d" % [GameData.ABILITY_SHORT[ab], h.abilities[ab]])
+	t += "  ".join(ab_parts) + "\n"
+	t += "[b]Attaques[/b] : %s" % h.attack_summary()
+	if not h.spells().is_empty():
+		var names: Array = []
+		for sp in h.spells():
+			names.append(GameData.SPELLS[sp]["name"])
+		t += "\n[b]Sorts[/b] (réserve %d, DD %d) : %s" % [h.slots_max, h.spell_dc(), ", ".join(names)]
+	var gear: Array = []
+	for slot in GameData.EQUIP_SLOTS:
+		var it = h.equipment.get(slot)
+		if it == null:
+			continue
+		var n := GameData.item_name(it)
+		gear.append("[color=%s]%s[/color]" % [GameData.UNIQUE_COLOR, n] if GameData.is_unique(it) else n)
+	if not gear.is_empty():
+		t += "\n[b]Équipement[/b] : %s" % ", ".join(gear)
+	return t
+
+
 ## Conseil du tutoriel ; sans héros, propose de recruter le groupe conseillé.
 func _build_tutorial(v: VBoxContainer, empty: bool) -> void:
 	var sb := UiAssets.panel_box(Color(0.15, 0.14, 0.1))
@@ -249,12 +434,9 @@ func recruit_starter_party() -> void:
 	reload_requested.emit()
 
 
+## Héros choisis, dans l'ordre de marche.
 func selected() -> Array:
-	var out: Array = []
-	for uid in _checks:
-		if _checks[uid].button_pressed:
-			out.append(uid)
-	return out
+	return _order.filter(func(uid): return _checks.has(uid) and _checks[uid].button_pressed)
 
 
 func _update() -> void:
@@ -262,14 +444,19 @@ func _update() -> void:
 		return   # appelé pendant la construction de l'écran
 	var sel := selected()
 	for uid in _checks:
-		var cb: CheckBox = _checks[uid]
+		var cb: Button = _checks[uid]
 		cb.disabled = not cb.button_pressed and sel.size() >= MAX_PARTY
+		cb.modulate = Color(1, 1, 1, 0.5) if cb.disabled else Color.WHITE
+		var pos := sel.find(uid)
+		_badges[uid].text = str(pos + 1) if pos >= 0 else ""
+	_count_label.text = "Groupe : %d / %d" % [sel.size(), MAX_PARTY]
+	show_sheet(focus_uid)
 	start_btn.disabled = sel.is_empty()
 	start_btn.text = "Partir à l'aventure ! (%d héros)" % sel.size()
 	_depth_label.text = "Profondeur au 1er étage : %d" % start_depth(sel) if not sel.is_empty() else ""
 	_depth_label.tooltip_text = "Profondeur du donjon au premier étage avec ce groupe et cette difficulté : elle fixe les monstres rencontrés, l'or et le niveau des objets trouvés."
 	_update_contract(sel)
-	info.text = "Choisissez de 1 à 4 héros. Le donjon s'adapte à leur niveau selon la difficulté. Les %d potion(s) de la guilde partent avec le groupe. Butin et or ne sont rapportés qu'en cas de victoire ; un groupe vaincu est perdu." % Session.guild.potions
+	info.text = "Partez avec 1 à 4 héros. Le donjon s'adapte à leur niveau selon la difficulté. Les %d potion(s) de la guilde partent avec le groupe. Butin et or ne sont rapportés qu'en cas de victoire ; un groupe vaincu est perdu." % Session.guild.potions
 
 
 ## Description du contrat choisi, avec la prime pour ce groupe et cette difficulté.
