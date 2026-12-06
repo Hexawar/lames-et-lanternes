@@ -44,12 +44,28 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
 
    **Campagne** (onglet « Campagne » de la guilde) : « La Lanterne noire », une suite d'expéditions écrites, les **chapitres**, liées par une histoire. Chaque chapitre impose son thème, son nombre d'étages, son objectif et un seigneur nommé, et s'ouvre et se clôt sur un court texte. « Préparer le chapitre » ouvre l'écran du groupe avec le chapitre choisi (il figure aussi parmi les contrats). Le dernier étage d'un chapitre est au moins à sa profondeur minimale, les étages précédents un cran de moins chacun ; un groupe nettement plus fort que conseillé affronte le seigneur ordinaire de la profondeur, s'il est plus redoutable, sous le titre du chapitre. Réussi (retour victorieux, objectif rempli), un chapitre rapporte une prime (son taux × la profondeur du dernier étage, renommée comprise) et un point de renommée (sauf en difficulté facile), et ouvre le suivant ; raté, il peut être retenté. Entre deux chapitres, expéditions libres et contrats font progresser les héros.
 
+   **Choix de campagne** : après les chapitres 2, 3 et 4, la guilde fait un choix (dans l'onglet « Campagne ») avant de pouvoir partir pour le chapitre suivant. Chaque option a un effet immédiat ou règle les chapitres suivants, et l'épilogue en tient compte :
+
+   | Après | Choix | Option | Effet |
+   |---|---|---|---|
+   | Chapitre 2 | Maëlle | Qu'elle guide la guilde | Aux chapitres suivants, l'escalier de chaque étage est repéré dès l'arrivée |
+   | | | Qu'elle prévienne les villages | 500 po tout de suite |
+   | Chapitre 3 | La Lanterne d'aube | La garder pour l'assaut final | Au chapitre 5, le Porte-Nuit ne se régénère plus et perd sa présence terrifiante |
+   | | | La rendre aux nains | Un objet unique au coffre (1 000 po s'il n'en reste aucun) |
+   | Chapitre 4 | La faille | Poursuivre Morvan sur-le-champ | Chapitre 5 en 5 étages, Porte-Nuit à 75 % de ses PV, mais sans jamais se reposer |
+   | | | Préparer l'assaut | Chapitre 5 en 7 étages, repos permis, 3 potions de soins en plus au départ |
+
+   **Fin de la campagne** : le chapitre 5 réussi, un écran de fin raconte l'épilogue selon les choix, avec les héros de la guilde et le bilan de la campagne (expéditions, chapitres manqués). L'onglet « Campagne » permet ensuite de revoir l'épilogue ou de **recommencer la campagne** pour faire d'autres choix ; succès, statistiques et objets restent acquis.
+
    | Chapitre | Thème | Étages | Objectif | Profondeur minimale | Niveau conseillé | Taux |
    |---|---|---|---|---|---|---|
    | 1. La crypte profanée | Crypte | 3 | Vaincre le Profanateur | 3 | 1 | 60 po |
    | 2. Les cavernes du passeur | Cavernes | 4 | Libérer une éclaireuse à l'étage 3 | 5 | 5 | 70 po |
    | 3. La forge scellée | Forteresse naine | 5 | Retrouver la Lanterne d'aube (salle secrète de l'étage 4) | 7 | 6 | 80 po |
    | 4. Le sanctuaire | Donjon | 6 | Vaincre le Bourreau sans jamais se reposer | 9 | 8 | 90 po |
+   | 5. Le cœur des ténèbres | Crypte | 7 (ou 5) | Vaincre le Porte-Nuit | 11 | 10 | 100 po |
+
+   Le **Porte-Nuit**, seigneur du dernier chapitre, n'apparaît nulle part ailleurs : un mort-vivant qui frappe au corps à corps et à distance, crache un souffle de ténèbres, se régénère et terrifie à son premier tour. Il reste le seigneur du chapitre quel que soit le niveau du groupe, avec 10 % de PV en plus par cran de profondeur au-delà de la profondeur minimale.
 
    **Bâtiments de la guilde** (onglet « Bâtiments ») : construits une fois pour toutes, ils donnent un usage à l'or accumulé.
 
@@ -58,7 +74,7 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
    | Forge | 500 po | Améliore une arme, une armure ou un bouclier du coffre d'un point de bonus, jusqu'à +3 : 500 po pour +1, 1000 po pour +2, 1500 po pour +3. Ni anneau, ni cape, ni objet unique. |
    | Temple | 750 po | Ramène à la vie un héros mort, pour 200 po par niveau du héros. L'équipement perdu dans le donjon ne revient pas. |
    | Bibliothèque | 500 po | Un héros étudie et gagne un niveau : 1 po pour 2 PX manquants, sans dépasser le niveau du meilleur héros vivant de la guilde moins 1. Une recrue rattrape ainsi les vétérans. |
-   **Succès et statistiques** (onglet « Succès ») : la guilde cumule les statistiques de toutes ses expéditions (victoires, défaites, monstres et seigneurs vaincus, dragons, plus grande profondeur, héros tombés à 0 PV et héros morts, or rapporté, contrats et chapitres de campagne réussis) et débloque 16 succès, annoncés au bilan de l'expédition ou dans la guilde : première victoire, 10 victoires, 100 puis 1 000 monstres, un dragon, profondeur 10 puis 20, victoire sans qu'aucun héros ne tombe, victoire sans repos, 10 000 po rapportées, 5 contrats, un héros au niveau 10 puis 20, 3 puis 9 objets uniques, les 3 bâtiments. Les succès à venir montrent leur avancement.
+   **Succès et statistiques** (onglet « Succès ») : la guilde cumule les statistiques de toutes ses expéditions (victoires, défaites, monstres et seigneurs vaincus, dragons, plus grande profondeur, héros tombés à 0 PV et héros morts, or rapporté, contrats et chapitres de campagne réussis, campagnes terminées) et débloque 19 succès, annoncés au bilan de l'expédition ou dans la guilde : première victoire, 10 victoires, 100 puis 1 000 monstres, un dragon, profondeur 10 puis 20, victoire sans qu'aucun héros ne tombe, victoire sans repos, 10 000 po rapportées, 5 contrats, un héros au niveau 10 puis 20, 3 puis 9 objets uniques, les 3 bâtiments, un chapitre de campagne réussi, la campagne terminée, puis terminée sans manquer un seul chapitre. Les succès à venir montrent leur avancement.
 
 2. **Nouvelle expédition** : choisissez 1 à 4 héros vivants, la difficulté et, si vous le voulez, un **contrat** (voir plus bas). Les potions et les parchemins de la guilde partent avec eux. Le donjon s'adapte au niveau du groupe : sa **profondeur** (1 à 20) vaut le plus grand de l'étage et du niveau de référence du groupe, et fixe les monstres rencontrés, le seigneur du donjon, l'or et la qualité du butin (+1, +2 dès la profondeur 4, +3 dès 11). On choisit la **difficulté** au départ :
 
@@ -246,7 +262,7 @@ scripts/
   core/dungeon.gd       génération des étages, ligne de vue, champ de vision
   core/guild.gd         la guilde : héros permanents, coffre commun, or, potions, marchand, bâtiments, contrats
   core/contracts.gd     contrats de la guilde : tableau, objectifs, primes
-  core/campaign.gd      campagne : chapitres écrits (thème, étages, objectif, seigneur, textes), avancement
+  core/campaign.gd      campagne : chapitres écrits (thème, étages, objectif, seigneur, textes), choix et leurs effets, épilogue, avancement
   core/achievements.gd  succès de la guilde et statistiques suivies
   core/game_state.gd    état autoritaire : apply_action(), combat, IA des monstres, sauvegarde
   core/auto_player.gd   joueur automatique (tests et démo)
@@ -254,6 +270,7 @@ scripts/
   ui/sons.gd            autoload « Sons » : bruitages, musiques en fondu enchaîné, volumes
   ui/                   menu, création de personnages, écran de jeu, rendu de la carte
   ui/tutorial.gd        tutoriel de la première expédition : conseils en jeu, groupe conseillé
+  ui/epilogue_screen.gd écran de fin de la campagne : épilogue selon les choix, héros, bilan
   ui/updater.gd         mise à jour automatique depuis les releases GitHub (jeu exporté Windows)
 tests/                  tests sans affichage
 assets/minis/           figurines (une par classe de héros et par type de monstre)
@@ -298,7 +315,7 @@ Pour refaire un son (ComfyUI lancé avec `--fp32-vae --disable-dynamic-vram`, n�
 ## Tests
 
 ```
-Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, états, attaques d'opportunité, barbare / paladin / rôdeur, druide / barde / ensorceleur / moine / occultiste, campagne, sauvegarde, 5 × 40 parties simulées (une série par difficulté, plus deux avec les nouvelles classes) + 3 × 24 à haut niveau + 4 × 16 chapitres de campagne
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, états, attaques d'opportunité, barbare / paladin / rôdeur, druide / barde / ensorceleur / moine / occultiste, campagne, sauvegarde, 5 × 40 parties simulées (une série par difficulté, plus deux avec les nouvelles classes) + 3 × 24 à haut niveau + 5 × 16 chapitres de campagne
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise, campagne, tutoriel
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/diag.gd -- 3 4 # journal d'une partie (graine, nb de héros)
 ```

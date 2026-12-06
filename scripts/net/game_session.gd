@@ -30,6 +30,8 @@ var _seen_log: int = 0
 var last_difficulty: String = "normal"
 ## contract_index de start_expedition pour jouer le prochain chapitre de la campagne.
 const CAMPAIGN := -2
+## Vrai quand la dernière expédition vient de terminer la campagne (écran de fin à montrer).
+var campaign_ended := false
 
 func new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, difficulty: String = "normal", contract: Dictionary = {}) -> void:
 	for h in heroes:
@@ -84,8 +86,9 @@ func start_expedition(uids: Array, seed_value: int = 0, difficulty: String = "no
 	var scrolls := guild.scrolls
 	guild.scrolls = {}
 	var contract: Dictionary = {}
+	campaign_ended = false
 	if contract_index == CAMPAIGN:
-		contract = Campaign.chapter_contract(Campaign.next_index(guild), str(guild.campaign.get("id", Campaign.DEFAULT)))
+		contract = Campaign.next_contract(guild) if Campaign.available_index(guild) >= 0 else {}
 		if not contract.is_empty():
 			contract["prime"] = contract_prime(contract, party, difficulty)
 	elif contract_index >= 0 and contract_index < guild.board().size():
@@ -144,12 +147,19 @@ func finish_expedition() -> String:
 	if state.contract.has("campaign"):
 		var idx := int(state.contract["chapter"])
 		var ch := Campaign.chapter(idx, str(state.contract["campaign"]))
+		guild.campaign["id"] = str(state.contract["campaign"])
+		guild.campaign["attempts"] = int(guild.campaign.get("attempts", 0)) + 1
 		if state.victory and state.contract_done():
 			chapter_ok = true
 			prime = int(state.contract.get("prime", 0))
 			guild.gold += prime
 			if Campaign.done(guild) == idx:
-				guild.campaign = {"id": str(state.contract["campaign"]), "done": idx + 1}
+				guild.campaign["done"] = idx + 1
+				if Campaign.finished(guild):
+					campaign_ended = true
+					guild.stats["campaigns"] = guild.stat("campaigns") + 1
+					if int(guild.campaign.get("fails", 0)) == 0:
+						guild.stats["campaigns_flawless"] = guild.stat("campaigns_flawless") + 1
 			var reward := "%s réussi : prime de %d po" % [Contracts.title(state.contract), prime]
 			if Contracts.gives_renown(state.difficulty):
 				guild.renown += 1
@@ -158,7 +168,10 @@ func finish_expedition() -> String:
 				reward += " (pas de renommée en difficulté facile)."
 			lines.append(reward)
 			lines.append(str(ch.get("outro", "")))
+			if campaign_ended:
+				lines.append("La campagne « %s » est terminée !" % Campaign.data(Campaign.id_of(guild))["name"])
 		else:
+			guild.campaign["fails"] = int(guild.campaign.get("fails", 0)) + 1
 			lines.append("%s non réussi : il reste à faire, vous pourrez le retenter." % Contracts.title(state.contract))
 	elif not state.contract.is_empty():
 		if state.victory and state.contract_done():

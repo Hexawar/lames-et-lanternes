@@ -8,14 +8,26 @@ extends RefCounted
 ## objectif rempli), il rapporte une prime et un point de renommée, et ouvre le chapitre suivant.
 ## Raté, il peut être retenté.
 ##
-## L'avancement est rangé dans la guilde : Guild.campaign = {"id", "done" (chapitres réussis)}.
+## Entre deux chapitres, la guilde fait des choix (CHOICES) qui pèsent sur la suite : effet
+## immédiat (or, objet unique) ou réglage des chapitres suivants (contract : clés ajoutées à leur
+## contrat, voir GameState). Le dernier chapitre réussi, l'épilogue raconte la fin selon ces choix.
+##
+## L'avancement est rangé dans la guilde : Guild.campaign = {"id", "done" (chapitres réussis),
+## "choices" (id du choix -> option), "attempts" et "fails" (expéditions de campagne, chapitres
+## manqués, depuis le début de la campagne), "runs" (campagnes terminées puis recommencées)}.
 ##
 ## Un chapitre :
 ##   title, theme (GameData.THEMES), floors (nombre d'étages), kind (type d'objectif : "seigneur"
 ##   ou un type de contrat), floor (étage du sauvetage ou de la relique), min_depth (profondeur
 ##   minimale du dernier étage), level (niveau conseillé), rate (prime : po × profondeur),
 ##   boss (type de monstre préféré), boss_title (« le Profanateur de la crypte »), goal (objectif
-##   en toutes lettres), intro (texte d'ouverture), outro (texte de fin, au bilan).
+##   en toutes lettres), intro (texte d'ouverture), outro (texte de fin, au bilan), boss_name (nom
+##   complet du seigneur, à la place de « Monstre, titre »), boss_fixed (toujours ce seigneur, plus
+##   robuste face à un groupe plus fort que conseillé).
+##
+## Clés de contrat posées par les choix : scout (escalier repéré à l'arrivée), boss_weak (seigneur
+## sans régénération ni présence terrifiante), boss_hp (facteur de PV du seigneur), potions (en
+## plus au départ), goal (objectif réécrit), kind et floors (remplacent ceux du chapitre).
 
 const DEFAULT := "lanterne_noire"
 
@@ -56,7 +68,62 @@ const CAMPAIGNS := {
 				"intro": "Le sanctuaire de la Lanterne noire s'enfonce sous les ruines d'un ancien donjon. Morvan y achève le rituel qui doit éveiller le Porte-Nuit. Il n'y a pas de temps pour le repos : descendez sans vous arrêter.",
 				"outro": "Le Bourreau s'effondre, mais l'autel est déjà froid : Morvan a achevé son rituel et s'est enfui par une faille qui plonge vers le cœur des ténèbres, là où le Porte-Nuit s'éveille.",
 			},
+			{
+				"title": "Le cœur des ténèbres", "theme": "crypte", "floors": 7, "kind": "seigneur",
+				"min_depth": 11, "level": 10, "rate": 100,
+				"boss": "porte_nuit", "boss_title": "le Porte-Nuit", "boss_name": "Le Porte-Nuit", "boss_fixed": true,
+				"goal": "Descendre jusqu'au cœur des ténèbres et vaincre le Porte-Nuit.",
+				"intro": "Par la faille, Morvan a gagné le cœur des ténèbres, une nécropole engloutie sous la vallée où dort le Porte-Nuit. Son éveil a commencé : déjà, les dernières lanternes vacillent. C'est la dernière descente de la guilde.",
+				"outro": "Le Porte-Nuit s'effondre dans un dernier hurlement. Au-dessus de vous, dans la vallée, les lanternes se rallument une à une.",
+			},
 		],
+		"choices": [
+			{
+				"id": "maelle", "after": 1,
+				"question": "Maëlle connaît désormais les chemins du culte. Que lui demander ?",
+				"options": [
+					{"id": "guide", "name": "Qu'elle guide la guilde",
+						"desc": "Aux chapitres suivants, l'escalier de chaque étage est repéré sur la carte dès l'arrivée.",
+						"from": 2, "contract": {"scout": true},
+						"epilogue": "Maëlle, qui a guidé la guilde jusqu'au cœur des ténèbres, en devient la première éclaireuse : on dit qu'aucun chemin de la vallée ne lui est inconnu."},
+					{"id": "villages", "name": "Qu'elle prévienne les villages",
+						"desc": "Les villages de la vallée, reconnaissants, versent tout de suite 500 po à la guilde.",
+						"gold": 500,
+						"epilogue": "Prévenus à temps par Maëlle, les villages ont tenu bon : chaque année, ils fêtent les lanternes en l'honneur de la guilde."},
+				],
+			},
+			{
+				"id": "lanterne", "after": 2,
+				"question": "La Lanterne d'aube est entre vos mains. Qu'en faire ?",
+				"options": [
+					{"id": "garder", "name": "La garder pour l'assaut final",
+						"desc": "Au dernier chapitre, sa lumière empêche le Porte-Nuit de se régénérer et dissipe sa présence terrifiante.",
+						"from": 4, "contract": {"boss_weak": true},
+						"epilogue": "La Lanterne d'aube, dont la lumière a brisé la nuit du Porte-Nuit, brille désormais au-dessus de la porte de la guilde."},
+					{"id": "nains", "name": "La rendre aux nains de Durnheim",
+						"desc": "En remerciement, les nains offrent à la guilde un objet unique (dans le coffre ; 1 000 po s'il n'en reste aucun à trouver).",
+						"unique": true,
+						"epilogue": "Les nains de Durnheim ont rallumé leur forge, où la Lanterne d'aube veille de nouveau : la guilde y sera toujours la bienvenue."},
+				],
+			},
+			{
+				"id": "faille", "after": 3,
+				"question": "Morvan s'est enfui par la faille. Comment le suivre ?",
+				"options": [
+					{"id": "poursuivre", "name": "Le poursuivre sur-le-champ",
+						"desc": "Le dernier chapitre ne compte que 5 étages et le Porte-Nuit, à peine éveillé, a un quart de PV en moins ; mais il faut l'atteindre sans jamais dresser le camp.",
+						"from": 4, "contract": {"kind": "marche", "floors": 5, "boss_hp": 0.75,
+							"goal": "Rattraper Morvan et vaincre le Porte-Nuit, à peine éveillé, sans jamais dresser le camp."},
+						"epilogue": "Rattrapé avant la fin de son rituel, Morvan a été ramené enchaîné dans la vallée pour y être jugé."},
+					{"id": "preparer", "name": "Préparer l'assaut",
+						"desc": "Le dernier chapitre compte 7 étages et le Porte-Nuit est pleinement éveillé ; mais la guilde fournit 3 potions de soins au départ, et le repos est permis.",
+						"from": 4, "contract": {"potions": 3},
+						"epilogue": "Morvan, lui, n'a pas survécu à son maître : le Porte-Nuit l'a dévoré à son éveil. Il ne reste rien de la Lanterne noire."},
+				],
+			},
+		],
+		"epilogue_start": "Le Porte-Nuit n'est plus. L'obscurité qui l'enveloppait se dissipe comme une fumée, et dans toute la vallée, une à une, les lanternes se rallument.",
+		"epilogue_end": "La guilde, dernière lumière de la vallée, est entrée dans la légende.",
 	},
 }
 
@@ -80,22 +147,130 @@ static func next_index(guild: Guild) -> int:
 	return n if n < chapters(str(guild.campaign.get("id", DEFAULT))).size() else -1
 
 
+## Campagne de la guilde (son id).
+static func id_of(guild: Guild) -> String:
+	return str(guild.campaign.get("id", DEFAULT))
+
+
+## Campagne terminée (tous les chapitres réussis) ?
+static func finished(guild: Guild) -> bool:
+	return done(guild) >= chapters(id_of(guild)).size()
+
+
+## Choix faits par la guilde : id du choix -> option.
+static func choices_of(guild: Guild) -> Dictionary:
+	return guild.campaign.get("choices", {})
+
+
+## Choix à faire avant de partir pour le prochain chapitre ({} : aucun).
+static func pending_choice(guild: Guild) -> Dictionary:
+	var made := choices_of(guild)
+	for cho in data(id_of(guild)).get("choices", []):
+		if done(guild) > int(cho["after"]) and not made.has(cho["id"]):
+			return cho
+	return {}
+
+
+## Prochain chapitre qu'on peut lancer : -1 si la campagne est terminée ou si un choix attend.
+static func available_index(guild: Guild) -> int:
+	return next_index(guild) if pending_choice(guild).is_empty() else -1
+
+
+## Contrat du prochain chapitre, choix de la guilde compris.
+static func next_contract(guild: Guild) -> Dictionary:
+	return chapter_contract(next_index(guild), id_of(guild), choices_of(guild))
+
+
+static func option(cho: Dictionary, option_id: String) -> Dictionary:
+	for o in cho.get("options", []):
+		if o["id"] == option_id:
+			return o
+	return {}
+
+
+## Fait un choix : il est retenu et son effet immédiat appliqué (or, objet unique). Retourne le
+## texte à afficher (vide si le choix n'est pas possible).
+static func choose(guild: Guild, choice_id: String, option_id: String) -> String:
+	var cho := pending_choice(guild)
+	if cho.is_empty() or cho["id"] != choice_id:
+		return ""
+	var o := option(cho, option_id)
+	if o.is_empty():
+		return ""
+	var made: Dictionary = choices_of(guild).duplicate()
+	made[choice_id] = option_id
+	guild.campaign["choices"] = made
+	var out := "Choix retenu : %s." % o["name"]
+	if o.has("gold"):
+		guild.gold += int(o["gold"])
+		out += " La guilde reçoit %d po." % int(o["gold"])
+	if o.get("unique", false):
+		var free: Array = GameData.unique_ids().filter(func(u): return not guild.unique_ids().has(u))
+		if free.is_empty():
+			guild.gold += 1000
+			out += " Plus aucun objet unique à offrir : les nains versent 1 000 po."
+		else:
+			var it := GameData.new_item(free[randi() % free.size()])
+			guild.stash.append(it)
+			out += " Objet unique ajouté au coffre : %s." % GameData.item_name(it)
+	return out
+
+
+## Épilogue de la campagne selon les choix de la guilde.
+static func epilogue(guild: Guild) -> String:
+	var cp := data(id_of(guild))
+	var parts: Array = [str(cp.get("epilogue_start", ""))]
+	var made := choices_of(guild)
+	for cho in cp.get("choices", []):
+		var o := option(cho, str(made.get(cho["id"], "")))
+		if not o.is_empty():
+			parts.append(str(o["epilogue"]))
+	parts.append(str(cp.get("epilogue_end", "")))
+	return "\n\n".join(parts.filter(func(t): return t != ""))
+
+
+## Recommence la campagne au chapitre 1 (après l'avoir terminée) ; les succès restent acquis.
+static func restart(guild: Guild) -> void:
+	guild.campaign = {"id": id_of(guild), "done": 0, "runs": int(guild.campaign.get("runs", 0)) + 1}
+
+
 static func chapter(index: int, id: String = DEFAULT) -> Dictionary:
 	var chs := chapters(id)
 	return chs[index] if index >= 0 and index < chs.size() else {}
 
 
 ## Contrat d'un chapitre, prêt pour GameState.setup_new_game (la prime est ajoutée au départ).
-static func chapter_contract(index: int, id: String = DEFAULT) -> Dictionary:
+## choices : choix de la guilde, qui règlent les chapitres suivants.
+static func chapter_contract(index: int, id: String = DEFAULT, choices: Dictionary = {}) -> Dictionary:
 	var ch := chapter(index, id)
 	if ch.is_empty():
 		return {}
 	var c := {"kind": ch["kind"], "theme": ch["theme"], "unique": false, "campaign": id, "chapter": index,
 		"floors": int(ch["floors"]), "min_depth": int(ch["min_depth"]), "rate": int(ch["rate"]),
 		"boss": ch["boss"], "boss_title": ch["boss_title"]}
-	if ch.has("floor"):
-		c["floor"] = int(ch["floor"])
+	for k in ["floor", "boss_name", "boss_fixed"]:
+		if ch.has(k):
+			c[k] = ch[k]
+	for cho in data(id).get("choices", []):
+		var o := option(cho, str(choices.get(cho["id"], "")))
+		if not o.is_empty() and o.has("contract") and index >= int(o.get("from", 0)):
+			for k in o["contract"]:
+				c[k] = o["contract"][k]
 	return c
+
+
+## Effets des choix de la guilde sur ce contrat de chapitre, en toutes lettres.
+static func effects(c: Dictionary) -> Array:
+	var out: Array = []
+	if c.get("scout", false):
+		out.append("Maëlle vous guide : l'escalier de chaque étage est repéré dès l'arrivée")
+	if c.get("boss_weak", false):
+		out.append("la Lanterne d'aube empêche le Porte-Nuit de se régénérer et de vous terrifier")
+	if float(c.get("boss_hp", 1.0)) < 1.0:
+		out.append("le Porte-Nuit, à peine éveillé, a %d %% de ses PV" % roundi(100 * float(c["boss_hp"])))
+	if int(c.get("potions", 0)) > 0:
+		out.append("la guilde fournit %d potions de soins au départ" % int(c["potions"]))
+	return out
 
 
 ## « Chapitre 2 : Les cavernes du passeur ».
@@ -105,6 +280,8 @@ static func title(c: Dictionary) -> String:
 
 
 static func goal(c: Dictionary) -> String:
+	if c.has("goal"):
+		return str(c["goal"])
 	return str(chapter(int(c.get("chapter", 0)), str(c.get("campaign", DEFAULT))).get("goal", ""))
 
 
@@ -126,6 +303,8 @@ static func final_depth(c: Dictionary, party_level: int) -> int:
 static func boss_kind(c: Dictionary, depth: int) -> String:
 	var usual: String = GameData.DEPTH_BOSS[clampi(depth, 1, GameData.MAX_DEPTH)]
 	var kind := str(c.get("boss", ""))
+	if GameData.MONSTERS.has(kind) and c.get("boss_fixed", false):
+		return kind
 	if not GameData.MONSTERS.has(kind) or int(GameData.MONSTERS[usual]["xp"]) > int(GameData.MONSTERS[kind]["xp"]):
 		return usual
 	return kind

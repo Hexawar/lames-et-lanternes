@@ -127,6 +127,13 @@ func setup_new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, 
 		var cp := Campaign.data(str(contract["campaign"]))
 		say("[color=%s][b]%s — %s[/b][/color]" % [C_GOLD, cp["name"], Contracts.title(contract)])
 		say(str(Campaign.chapter(int(contract["chapter"]), str(contract["campaign"])).get("intro", "")))
+		if contract.get("scout", false):
+			say("Maëlle vous guide : l'escalier de chaque étage est repéré sur la carte dès votre arrivée.")
+		if int(contract.get("potions", 0)) > 0:
+			potions += int(contract["potions"])
+			say("La guilde vous confie %d potions de soins pour l'assaut." % int(contract["potions"]))
+		if contract.get("boss_weak", false):
+			say("La Lanterne d'aube brille à votre côté : sa lumière tiendra la nuit en respect.")
 	say("[b]%s[/b] Trouvez l'escalier (>) de chaque étage et terrassez le seigneur du donjon au niveau %d." % [GameData.THEMES[theme]["intro"], floors])
 	if not contract.is_empty():
 		say("[color=%s][b]%s (%s)[/b] : %s Prime : %d po.[/color]" % [C_GOLD, "Objectif" if contract.has("campaign") else "Contrat",
@@ -226,6 +233,11 @@ func build_floor() -> void:
 	_populate()
 	_place_events()
 	_place_hidden()
+	if contract.get("scout", false) and dungeon.stairs.x >= 0:
+		for y in range(dungeon.stairs.y - 1, dungeon.stairs.y + 2):
+			for x in range(dungeon.stairs.x - 1, dungeon.stairs.x + 2):
+				if dungeon.in_bounds(Vector2i(x, y)):
+					dungeon.set_explored(Vector2i(x, y))
 	if floor_num >= floors:
 		say("[color=%s][b]Étage %d[/b] — Un grondement résonne : %s vous attend quelque part ici.[/color]" % [C_FIGHT, floor_num, str(contract.get("boss_title", "le seigneur du donjon"))])
 	else:
@@ -293,8 +305,14 @@ func _populate() -> void:
 			var kind: String = Campaign.boss_kind(contract, depth) if contract.has("boss") else GameData.DEPTH_BOSS[depth]
 			var boss := _spawn(kind, cells.pop_back())
 			boss.boss = true
-			boss.name = "%s, %s" % [boss.name, str(contract.get("boss_title", "seigneur du donjon"))]
+			boss.name = str(contract["boss_name"]) if contract.has("boss_name") and kind == str(contract.get("boss", "")) 				else "%s, %s" % [boss.name, str(contract.get("boss_title", "seigneur du donjon"))]
 			boss.max_hp = maxi(30, int(boss.max_hp * (0.5 + 0.25 * party)))
+			# Seigneur imposé par la campagne : plus robuste face à un groupe plus fort que conseillé.
+			if contract.get("boss_fixed", false) and depth > int(contract.get("min_depth", depth)):
+				boss.max_hp = int(boss.max_hp * (1.0 + 0.1 * (depth - int(contract["min_depth"]))))
+			boss.max_hp = maxi(30, int(boss.max_hp * float(contract.get("boss_hp", 1.0))))
+			if contract.get("boss_weak", false):
+				boss.traits = boss.traits.filter(func(t): return t != "regen" and t != "frightful")
 			boss.hp = boss.max_hp
 			_spawn_encounter(cells, budget / 2)
 			continue
@@ -2343,7 +2361,7 @@ func _breathe(m: Creature, aim: Vector2i) -> void:
 		C_FIGHT, m.name, str(br["name"]).to_lower(), dmg["text"], full, GameData.ABILITY_SHORT[br["save"]], dc])
 	for h in victims:
 		if h.is_down():
-			say("  %s, à terre, est pris dans les flammes." % h.name)
+			say("  %s, à terre, est pris dans le souffle." % h.name)
 			_damage(h, full)
 			continue
 		var sv := saving_throw(h, br["save"], dc)

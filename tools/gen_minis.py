@@ -71,6 +71,8 @@ SUBJECTS = {
     "armure_animee": "An animated suit of empty steel plate armor walking by itself, dark empty helmet visor, holding a longsword, no person inside.",
     "gargouille": "A gargoyle, a crouching winged demonic statue of grey stone with horns, bat wings and claws, stone texture.",
     "golem_chair": "A flesh golem, a hulking patchwork giant stitched together from pale mismatched body parts, crude stitches, metal bolts, ragged trousers.",
+    # seigneur du dernier chapitre de la campagne (P2b) : graine 3
+    "porte_nuit": "A towering gaunt dark lord of shadows in long flowing tattered robes of midnight black and deep violet, a tall crown of black iron spikes, a pale skull-like face with glowing violet eyes, holding up an extinguished black iron lantern in one clawed hand, wisps of dark violet smoke curling around the robes.",
 }
 
 
