@@ -66,6 +66,16 @@ func _run() -> void:
 	# Textes vérifiés en français, quelle que soit la langue du système (fichier de langue de test).
 	Lang.path = "user://test_langue.cfg"
 	Lang.set_language("fr")
+	# Nouveautés en anglais : une section anglaise par version, repli sur le français sinon.
+	var real_en: Array = News.load_sections(News.NOTES_PATH_EN)
+	check(real_en.map(func(s): return s["version"]) == real.map(func(s): return s["version"]) and real_en.all(func(s): return not (s["texte"] as String).is_empty()), "notes en anglais pour chaque version (data/versions.en.md)")
+	check(News.load_notes()[0]["texte"] == real[0]["texte"], "Nouveautés en français dans le jeu en français")
+	Lang.set_language("en", false)
+	var notes_en: Array = News.load_notes()
+	var notes_repli: Array = News.load_notes(News.NOTES_PATH, "res://data/absent.md")
+	Lang.set_language("fr", false)
+	check(notes_en[0]["texte"] == real_en[0]["texte"] and notes_en[0]["texte"] != real[0]["texte"] and notes_en.size() == real.size(), "Nouveautés en anglais dans le jeu en anglais")
+	check(notes_repli[0]["texte"] == real[0]["texte"], "Nouveautés sans traduction anglaise : notes françaises")
 	var Tut = load("res://scripts/ui/tutorial.gd")
 	Tut.path = "user://test_tutoriel.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Tut.path))

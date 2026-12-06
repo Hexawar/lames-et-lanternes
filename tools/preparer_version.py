@@ -3,9 +3,10 @@
 Sous-commandes :
   version                 affiche la version du projet (application/config/version), après contrôle du format
   presets                 recopie cette version dans export_presets.cfg (version de fichier et de produit Windows)
-  notes                   vérifie que data/versions.md contient la section de cette version
+  notes                   vérifie que data/versions.md et data/versions.en.md (notes en anglais, affichées
+                          dans le jeu en anglais) contiennent la section de cette version
   paquet EXE DOSSIER      construit DOSSIER/LamesEtLanternes-<version>-windows.zip (exécutable, LISEZMOI, licence)
-                          et DOSSIER/notes.md (texte de la release), puis affiche le nom du zip et son SHA-256
+                          et DOSSIER/notes.md (texte de la release, en anglais puis en français), puis affiche le nom du zip et son SHA-256
 
 Les sorties « cle=valeur » sont ajoutées à $GITHUB_OUTPUT quand la variable existe.
 Sans dépendance : bibliothèque standard de Python 3 seulement.
@@ -54,11 +55,11 @@ def version_windows(v):
     return ".".join(str(int(p)) for p in v.split("."))
 
 
-def section_notes(v):
-    texte = lire("data/versions.md")
+def section_notes(v, chemin="data/versions.md"):
+    texte = lire(chemin)
     m = re.search(rf"^## {re.escape(v)}[ \t]*\n(.*?)(?=^## |\Z)", texte, re.M | re.S)
     if not m or not m.group(1).strip():
-        erreur(f"data/versions.md n'a pas de section « ## {v} » : ajoutez les notes de cette version")
+        erreur(f"{chemin} n'a pas de section « ## {v} » : ajoutez les notes de cette version")
     return m.group(1).strip()
 
 
@@ -95,7 +96,29 @@ def cmd_paquet(exe, dossier):
         for bloc in iter(lambda: f.read(1 << 20), b""):
             h.update(bloc)
     empreinte = h.hexdigest()
-    notes = f"""## Installer
+    # Texte de la release : l'anglais d'abord, puis le français.
+    notes = f"""# English
+
+## Install
+
+1. Download `{nom}` below (Windows 10/11, 64-bit).
+2. Unzip it into a folder you can write to (not "Program Files"), then run `LamesEtLanternes.exe`. No installation is needed.
+
+If the game is already installed (version 2026.12.03.2 or later), it updates itself the next time it starts. The game can be played in English: Settings → Language.
+
+The game is not signed: on first launch, Windows SmartScreen may show "Windows protected your PC". Click **More info**, then **Run anyway**.
+
+Your heroes and saves are kept from one version to the next.
+
+## What's new
+
+{section_notes(v, "data/versions.en.md")}
+
+---
+
+# Français
+
+## Installer
 
 1. Téléchargez `{nom}` ci-dessous (Windows 10/11, 64 bits).
 2. Décompressez-le dans un dossier où vous pouvez écrire (pas « Program Files »), puis lancez `LamesEtLanternes.exe`. Aucune installation n'est nécessaire.
@@ -110,7 +133,9 @@ Vos héros et sauvegardes sont conservés d'une version à l'autre.
 
 {section_notes(v)}
 
-SHA-256 du zip : `{empreinte}`
+---
+
+SHA-256: `{empreinte}`
 """
     with open(os.path.join(dossier, "notes.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write(notes)
@@ -126,7 +151,9 @@ def main(args):
     elif cmd == "presets":
         cmd_presets()
     elif cmd == "notes":
-        section_notes(version())
+        v = version()
+        section_notes(v)
+        section_notes(v, "data/versions.en.md")
         sortie(notes="ok")
     elif cmd == "paquet" and len(args) == 3:
         cmd_paquet(args[1], args[2])

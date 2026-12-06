@@ -20,6 +20,7 @@ on:
       - project.godot
       - export_presets.cfg
       - data/versions.md
+      - data/versions.en.md
       - tools/LISEZMOI.txt
       - tools/preparer_version.py
       - .github/workflows/publier.yml
