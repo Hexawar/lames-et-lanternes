@@ -7,8 +7,8 @@ func _ready() -> void:
 	columns = 3
 	add_theme_constant_override("h_separation", 14)
 	add_theme_constant_override("v_separation", 12)
-	_slider("Musique", Sons.music_volume, Sons.set_music_volume, "", "Volume de la musique d'ambiance (menu, exploration, combat).")
-	_slider("Bruitages", Sons.sfx_volume, Sons.set_sfx_volume, "touche", "Volume des bruitages (coups, sorts, coffres…). Un bruitage est joué en relâchant le curseur pour juger du niveau.")
+	_slider(Lang.t("Musique"), Sons.music_volume, Sons.set_music_volume, "", Lang.t("Volume de la musique d'ambiance (menu, exploration, combat)."))
+	_slider(Lang.t("Bruitages"), Sons.sfx_volume, Sons.set_sfx_volume, "touche", Lang.t("Volume des bruitages (coups, sorts, coffres…). Un bruitage est joué en relâchant le curseur pour juger du niveau."))
 	add_child(Control.new())
 	var mute := CheckBox.new()
 	mute.text = "Couper le son  [M en partie]"

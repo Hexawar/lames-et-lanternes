@@ -206,9 +206,9 @@ func show_step(id: String, values: Dictionary = {}) -> void:
 	if st.is_empty():
 		return
 	step_id = id
-	_count.text = "Tutoriel · conseil %d sur %d" % [mini(seen().size() + 1, STEPS.size()), STEPS.size()]
-	_title.text = st["title"]
-	_text.text = str(st["text"]).format(values)
+	_count.text = Lang.f("Tutoriel · conseil %d sur %d", [mini(seen().size() + 1, STEPS.size()), STEPS.size()])
+	_title.text = Lang.t(st["title"])
+	_text.text = Lang.t(str(st["text"])).format(values)
 	visible = true
 	reset_size()
 

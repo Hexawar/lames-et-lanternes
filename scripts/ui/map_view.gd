@@ -232,14 +232,14 @@ func play_fx(events: Array) -> void:
 			"hit":
 				var crit: bool = e.get("crit", false)
 				var col := Color("#ffd75e") if crit else (Color("#ff6b6b") if e.get("hero", false) else Color("#fff2c0"))
-				_add_float(e, ("-%d !" if crit else "-%d") % int(e["amount"]), col, crit)
+				_add_float(e, (Lang.t("-%d !") if crit else "-%d") % int(e["amount"]), col, crit)
 				if crit:
 					_flashes.append({"pos": Vector2(e["pos"]), "id": id, "age": 0.0})
 					_shake = SHAKE_TIME
 			"heal":
 				_add_float(e, "+%d" % int(e["amount"]), Color("#7dff8a"), false)
 			"miss":
-				_add_float(e, "raté", Color("#c8c8d4"), false)
+				_add_float(e, Lang.t("raté"), Color("#c8c8d4"), false)
 			"cone":
 				_cones.append({"cells": (e["cells"] as Array).duplicate(), "age": 0.0})
 				_shake = SHAKE_TIME * 2.0
@@ -427,7 +427,7 @@ func _draw_preview(font: Font) -> void:
 		_text(font, Rect2(c - Vector2(tile * 0.14, tile * 0.14), Vector2(tile * 0.28, tile * 0.28)), "!", int(tile * 0.26), Color.BLACK)
 	var n := preview_path.size()
 	var end := tile_rect(preview_path[n - 1])
-	var txt := "%d case%s" % [n, "s" if n > 1 else ""]
+	var txt := Lang.f("%d case%s", [n, "s" if n > 1 else ""])
 	var fsize := maxi(11, int(tile * 0.3))
 	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x + 10
 	var box := Rect2(end.get_center() + Vector2(-w / 2.0, -tile * 0.95), Vector2(w, fsize + 6))

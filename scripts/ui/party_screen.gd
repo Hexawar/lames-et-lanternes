@@ -63,7 +63,7 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
-	v.add_child(UiAssets.title("Nouvelle expédition", 30))
+	v.add_child(UiAssets.title(Lang.t("Nouvelle expédition"), 30))
 	info = Label.new()
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_theme_color_override("font_color", Color(0.72, 0.72, 0.78))
@@ -91,7 +91,7 @@ func _ready() -> void:
 	for key in GameData.DIFFICULTY_ORDER:
 		var d: Dictionary = GameData.DIFFICULTIES[key]
 		var b := Button.new()
-		b.text = d["name"]
+		b.text = Lang.t(d["name"])
 		b.toggle_mode = true
 		b.button_group = group
 		b.custom_minimum_size = Vector2(110, 38)
@@ -105,7 +105,7 @@ func _ready() -> void:
 		b.add_theme_stylebox_override("hover_pressed", sel)
 		b.add_theme_color_override("font_pressed_color", Color("#ffd75e"))
 		b.add_theme_color_override("font_hover_pressed_color", Color("#ffd75e"))
-		b.tooltip_text = GameScreen._wrap(d["desc"])
+		b.tooltip_text = GameScreen._wrap(Lang.t(d["desc"]))
 		b.pressed.connect(func():
 			difficulty = key
 			_update())
@@ -125,15 +125,15 @@ func _ready() -> void:
 	if contract_index == Session.CAMPAIGN and chapter_index < 0:
 		contract_index = -1
 	var cl := Label.new()
-	cl.text = "Contrat :" if chapter_index < 0 else "Contrat ou campagne :"
+	cl.text = "Contrat :" if chapter_index < 0 else Lang.t("Contrat ou campagne :")
 	ctitle.add_child(cl)
 	var renown := Label.new()
 	renown.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	renown.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	renown.add_theme_color_override("font_color", Color("#ffd75e"))
-	renown.text = "Renommée de la guilde : %d" % Session.guild.renown
+	renown.text = Lang.f("Renommée de la guilde : %d", [Session.guild.renown])
 	renown.mouse_filter = Control.MOUSE_FILTER_PASS
-	renown.tooltip_text = "Chaque contrat réussi rapporte 1 point de renommée (sauf en difficulté facile) : +10 %% de prime par point (jusqu'à +100 %%) ; à partir de %d, un contrat du tableau promet aussi un objet unique." % Contracts.UNIQUE_RENOWN
+	renown.tooltip_text = Lang.f("Chaque contrat réussi rapporte 1 point de renommée (sauf en difficulté facile) : +10 %% de prime par point (jusqu'à +100 %%) ; à partir de %d, un contrat du tableau promet aussi un objet unique.", [Contracts.UNIQUE_RENOWN])
 	ctitle.add_child(renown)
 	var cgrid := GridContainer.new()
 	cgrid.columns = 2
@@ -152,8 +152,8 @@ func _ready() -> void:
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cb.custom_minimum_size = Vector2(0, 36)
 		if i == Session.CAMPAIGN:
-			cb.text = "Campagne · " + Contracts.title(Campaign.next_contract(Session.guild))
-			cb.tooltip_text = "Campagne « %s » : le prochain chapitre de l'histoire. Voir l'onglet Campagne de la guilde." % Campaign.data()["name"]
+			cb.text = Lang.t("Campagne · ") + Contracts.title(Campaign.next_contract(Session.guild))
+			cb.tooltip_text = Lang.f("Campagne « %s » : le prochain chapitre de l'histoire. Voir l'onglet Campagne de la guilde.", [Lang.t(Campaign.data()["name"])])
 			campaign_btn = cb
 		else:
 			cb.text = "Expédition libre" if i < 0 else Contracts.title(board[i]) + ("  ★" if board[i].get("unique", false) else "")
@@ -327,7 +327,7 @@ func _make_tile(h: Creature) -> Button:
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(nm)
 	var cl := Label.new()
-	cl.text = "%s · niv. %d" % [GameData.CLASSES[h.cls]["name"], h.level]
+	cl.text = Lang.f("%s · niv. %d", [Lang.t(GameData.CLASSES[h.cls]["name"]), h.level])
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	cl.clip_text = true
@@ -378,32 +378,32 @@ func show_sheet(uid: int) -> void:
 	if pos == 0:
 		sheet_status.text = "[color=#ffd75e]N° 1 du groupe : il mène la marche.[/color] [color=#9a9aa8]Cliquez sa figurine pour le retirer.[/color]"
 	elif pos > 0:
-		sheet_status.text = "[color=#ffd75e]N° %d du groupe.[/color] [color=#9a9aa8]Cliquez sa figurine pour le retirer.[/color]" % (pos + 1)
+		sheet_status.text = Lang.f("[color=#ffd75e]N° %d du groupe.[/color] [color=#9a9aa8]Cliquez sa figurine pour le retirer.[/color]", [(pos + 1)])
 	elif selected().size() >= MAX_PARTY:
-		sheet_status.text = "[color=#ff8a6a]Le groupe est complet (%d héros) : retirez-en un pour lui faire de la place.[/color]" % MAX_PARTY
+		sheet_status.text = Lang.f("[color=#ff8a6a]Le groupe est complet (%d héros) : retirez-en un pour lui faire de la place.[/color]", [MAX_PARTY])
 	else:
 		sheet_status.text = "[color=#9a9aa8]Cliquez sa figurine pour l'ajouter au groupe.[/color]"
 
 
 static func hero_title(h: Creature) -> String:
 	var next_xp: int = GameData.XP_THRESHOLDS[h.level] if h.level < GameData.MAX_LEVEL else h.xp
-	return "[font_size=22][b][color=%s]%s[/color][/b][/font_size]\n%s, niveau %d\n[color=#9a9aa8]PX %d / %d[/color]" % [
-		h.color, h.name, h.class_label(), h.level, h.xp, next_xp]
+	return Lang.f("[font_size=22][b][color=%s]%s[/color][/b][/font_size]\n%s, niveau %d\n[color=#9a9aa8]PX %d / %d[/color]", [
+		h.color, h.name, h.class_label(), h.level, h.xp, next_xp])
 
 
 ## PV, CA, caractéristiques, attaques, sorts et équipement d'un héros.
 static func hero_details(h: Creature) -> String:
-	var t := "[b]PV[/b] %d   [b]CA[/b] %d   [b]Vitesse[/b] %d cases\n" % [h.max_hp, h.ac(), h.speed]
+	var t := Lang.f("[b]PV[/b] %d   [b]CA[/b] %d   [b]Vitesse[/b] %d cases\n", [h.max_hp, h.ac(), h.speed])
 	var ab_parts: Array = []
 	for ab in GameData.ABILITIES:
-		ab_parts.append("[b]%s[/b] %d" % [GameData.ABILITY_SHORT[ab], h.abilities[ab]])
+		ab_parts.append("[b]%s[/b] %d" % [Lang.t(GameData.ABILITY_SHORT[ab]), h.abilities[ab]])
 	t += "  ".join(ab_parts) + "\n"
-	t += "[b]Attaques[/b] : %s" % h.attack_summary()
+	t += Lang.f("[b]Attaques[/b] : %s", [h.attack_summary()])
 	if not h.spells().is_empty():
 		var names: Array = []
 		for sp in h.spells():
-			names.append(GameData.SPELLS[sp]["name"])
-		t += "\n[b]Sorts[/b] (réserve %d, DD %d) : %s" % [h.slots_max, h.spell_dc(), ", ".join(names)]
+			names.append(Lang.t(GameData.SPELLS[sp]["name"]))
+		t += Lang.f("\n[b]Sorts[/b] (réserve %d, DD %d) : %s", [h.slots_max, h.spell_dc(), ", ".join(names)])
 	var gear: Array = []
 	for slot in GameData.EQUIP_SLOTS:
 		var it = h.equipment.get(slot)
@@ -412,7 +412,7 @@ static func hero_details(h: Creature) -> String:
 		var n := GameData.item_name(it)
 		gear.append("[color=%s]%s[/color]" % [GameData.UNIQUE_COLOR, n] if GameData.is_unique(it) else n)
 	if not gear.is_empty():
-		t += "\n[b]Équipement[/b] : %s" % ", ".join(gear)
+		t += Lang.f("\n[b]Équipement[/b] : %s", [", ".join(gear)])
 	return t
 
 
@@ -431,7 +431,7 @@ func _build_tutorial(v: VBoxContainer, empty: bool) -> void:
 	tutorial_label.bbcode_enabled = true
 	tutorial_label.fit_content = true
 	tutorial_label.scroll_active = false
-	tutorial_label.text = "[color=#ffd75e][b]Tutoriel[/b][/color] · " + (Tutorial.PARTY_EMPTY_TEXT if empty else Tutorial.PARTY_TEXT)
+	tutorial_label.text = Lang.t("[color=#ffd75e][b]Tutoriel[/b][/color] · ") + Lang.t(Tutorial.PARTY_EMPTY_TEXT if empty else Tutorial.PARTY_TEXT)
 	box.add_child(tutorial_label)
 	if empty:
 		starter_btn = Button.new()
@@ -462,14 +462,14 @@ func _update() -> void:
 		cb.modulate = Color(1, 1, 1, 0.5) if cb.disabled else Color.WHITE
 		var pos := sel.find(uid)
 		_badges[uid].text = str(pos + 1) if pos >= 0 else ""
-	_count_label.text = "Groupe : %d / %d" % [sel.size(), MAX_PARTY]
+	_count_label.text = Lang.f("Groupe : %d / %d", [sel.size(), MAX_PARTY])
 	show_sheet(focus_uid)
 	start_btn.disabled = sel.is_empty()
-	start_btn.text = "Partir à l'aventure ! (%d héros)" % sel.size()
-	_depth_label.text = "Profondeur au 1er étage : %d" % start_depth(sel) if not sel.is_empty() else ""
+	start_btn.text = Lang.f("Partir à l'aventure ! (%d héros)", [sel.size()])
+	_depth_label.text = Lang.f("Profondeur au 1er étage : %d", [start_depth(sel)]) if not sel.is_empty() else ""
 	_depth_label.tooltip_text = "Profondeur du donjon au premier étage avec ce groupe et cette difficulté : elle fixe les monstres rencontrés, l'or et le niveau des objets trouvés."
 	_update_contract(sel)
-	info.text = "Partez avec 1 à 4 héros. Le donjon s'adapte à leur niveau selon la difficulté. Les %d potion(s) de la guilde partent avec le groupe. Butin et or ne sont rapportés qu'en cas de victoire ; un groupe vaincu est perdu." % Session.guild.potions
+	info.text = Lang.f("Partez avec 1 à 4 héros. Le donjon s'adapte à leur niveau selon la difficulté. Les %d potion(s) de la guilde partent avec le groupe. Butin et or ne sont rapportés qu'en cas de victoire ; un groupe vaincu est perdu.", [Session.guild.potions])
 
 
 ## Description du contrat choisi, avec la prime pour ce groupe et cette difficulté.
@@ -487,7 +487,7 @@ func _update_contract(sel: Array) -> void:
 	var pr: int = Session.contract_prime(c, party, difficulty) if not party.is_empty() else 0
 	_contract_info.text = Contracts.describe(c, pr).replace("\n", "\n[color=#ffd75e]") + "[/color]"
 	if not Contracts.gives_renown(difficulty):
-		_contract_info.text += " [color=#9a9aa8](Pas de renommée en difficulté %s.)[/color]" % str(GameData.DIFFICULTIES[difficulty]["name"]).to_lower()
+		_contract_info.text += Lang.f(" [color=#9a9aa8](Pas de renommée en difficulté %s.)[/color]", [str(Lang.t(GameData.DIFFICULTIES[difficulty]["name"])).to_lower()])
 
 
 ## Description du prochain chapitre de la campagne, avec la prime et le niveau conseillé.
@@ -502,17 +502,17 @@ func _update_chapter(sel: Array) -> void:
 	st.difficulty = difficulty
 	var lvl := st.party_level(party) if not party.is_empty() else 0
 	var pr: int = Session.contract_prime(c, party, difficulty) if not party.is_empty() else 0
-	var t := "[b]%s[/b] — %s, %d étages. %s" % [Contracts.title(c), GameData.THEMES[ch["theme"]]["name"], int(c["floors"]), Contracts.goal(c)]
+	var t := Lang.f("[b]%s[/b] — %s, %d étages. %s", [Contracts.title(c), Lang.t(GameData.THEMES[ch["theme"]]["name"]), int(c["floors"]), Contracts.goal(c)])
 	var fx := Campaign.effects(c)
 	if not fx.is_empty():
-		t += " [color=#8fd3ff]Vos choix : %s.[/color]" % "; ".join(fx)
+		t += Lang.f(" [color=#8fd3ff]Vos choix : %s.[/color]", ["; ".join(fx)])
 	if lvl > 0 and lvl < int(ch["level"]):
-		t += " [color=#ff8a6a]Niveau conseillé : %d (votre groupe : %d).[/color]" % [int(ch["level"]), lvl]
+		t += Lang.f(" [color=#ff8a6a]Niveau conseillé : %d (votre groupe : %d).[/color]", [int(ch["level"]), lvl])
 	else:
-		t += " [color=#9a9aa8]Niveau conseillé : %d.[/color]" % int(ch["level"])
-	t += "\n[color=#ffd75e]Prime : %d po si le groupe revient victorieux, objectif rempli ; le chapitre suivant s'ouvre alors. Raté, le chapitre peut être retenté.[/color]" % pr
+		t += Lang.f(" [color=#9a9aa8]Niveau conseillé : %d.[/color]", [int(ch["level"])])
+	t += Lang.f("\n[color=#ffd75e]Prime : %d po si le groupe revient victorieux, objectif rempli ; le chapitre suivant s'ouvre alors. Raté, le chapitre peut être retenté.[/color]", [pr])
 	if not Contracts.gives_renown(difficulty):
-		t += " [color=#9a9aa8](Pas de renommée en difficulté %s.)[/color]" % str(GameData.DIFFICULTIES[difficulty]["name"]).to_lower()
+		t += Lang.f(" [color=#9a9aa8](Pas de renommée en difficulté %s.)[/color]", [str(Lang.t(GameData.DIFFICULTIES[difficulty]["name"])).to_lower()])
 	_contract_info.text = t
 
 

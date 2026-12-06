@@ -66,7 +66,7 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 20)
 	root.add_child(top)
-	top.add_child(UiAssets.title("La guilde des aventuriers", 30))
+	top.add_child(UiAssets.title(Lang.t("La guilde des aventuriers"), 30))
 	gold_label = Label.new()
 	gold_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gold_label.add_theme_font_size_override("font_size", 20)
@@ -85,7 +85,7 @@ func _ready() -> void:
 
 	# --- colonne 1 : liste des héros
 	var c1 := _column(cols, 300)
-	c1.add_child(UiAssets.title("Héros", 22))
+	c1.add_child(UiAssets.title(Lang.t("Héros"), 22))
 	hero_list = ItemList.new()
 	hero_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	hero_list.fixed_icon_size = Vector2i(44, 44)
@@ -119,7 +119,7 @@ func _ready() -> void:
 	sheet_text.scroll_active = false
 	sheet_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sheet_text)
-	c2.add_child(UiAssets.title("Équipement", 20))
+	c2.add_child(UiAssets.title(Lang.t("Équipement"), 20))
 	# Emplacements sur deux colonnes : les 8 tiennent sous la fiche sans défiler.
 	slots_box = GridContainer.new()
 	slots_box.columns = 2
@@ -247,14 +247,14 @@ func _ready() -> void:
 	message.add_theme_color_override("font_color", Color("#8fd3ff"))
 	root.add_child(message)
 	confirm = ConfirmationDialog.new()
-	confirm.ok_button_text = "Oui"
-	confirm.cancel_button_text = "Annuler"
+	confirm.ok_button_text = Lang.t("Oui")
+	confirm.cancel_button_text = Lang.t("Annuler")
 	confirm.confirmed.connect(_do_dismiss)
 	add_child(confirm)
 	restart_confirm = ConfirmationDialog.new()
-	restart_confirm.ok_button_text = "Recommencer"
-	restart_confirm.cancel_button_text = "Annuler"
-	restart_confirm.dialog_text = "Recommencer la campagne au chapitre 1 ? Les chapitres et les choix seront à refaire ; les succès, les statistiques et les objets restent acquis."
+	restart_confirm.ok_button_text = Lang.t("Recommencer")
+	restart_confirm.cancel_button_text = Lang.t("Annuler")
+	restart_confirm.dialog_text = Lang.t("Recommencer la campagne au chapitre 1 ? Les chapitres et les choix seront à refaire ; les succès, les statistiques et les objets restent acquis.")
 	restart_confirm.confirmed.connect(_restart_campaign)
 	add_child(restart_confirm)
 
@@ -276,7 +276,7 @@ func _unlock_reached() -> void:
 		return
 	Sons.play("niveau")
 	Session.save_guild()
-	_say("Bienvenue à la guilde.")
+	_say(Lang.t("Bienvenue à la guilde."))
 	refresh()
 
 
@@ -313,7 +313,7 @@ func _say(text: String, ok: bool = true) -> void:
 	message.text = text
 	if not _unlocked.is_empty():
 		message.add_theme_color_override("font_color", Color("#ffd75e"))
-		message.text += "   ★ Succès débloqué : %s !" % ", ".join(_unlocked.map(func(a): return a["name"]))
+		message.text += Lang.f("   ★ Succès débloqué : %s !", [", ".join(_unlocked.map(func(a): return Lang.t(a["name"])))])
 		_unlocked.clear()
 
 
@@ -330,12 +330,12 @@ func _save() -> void:
 
 func refresh() -> void:
 	var g: Guild = Session.guild
-	gold_label.text = "Or : %d po   ·   Potions de soins : %d   ·   Parchemins : %d   ·   Renommée : %d" % [g.gold, g.potions, Guild.scrolls_count(g.scrolls), g.renown]
-	gold_label.tooltip_text = "Parchemins de la guilde : %s.\nRenommée : un point par contrat réussi (sauf en difficulté facile) ; +10 %% de prime par point (jusqu'à +100 %%)." % Guild.scrolls_text(g.scrolls)
+	gold_label.text = Lang.f("Or : %d po   ·   Potions de soins : %d   ·   Parchemins : %d   ·   Renommée : %d", [g.gold, g.potions, Guild.scrolls_count(g.scrolls), g.renown])
+	gold_label.tooltip_text = Lang.f("Parchemins de la guilde : %s.\nRenommée : un point par contrat réussi (sauf en difficulté facile) ; +10 %% de prime par point (jusqu'à +100 %%).", [Guild.scrolls_text(g.scrolls)])
 	hero_list.clear()
 	_hero_uids.clear()
 	for h in g.heroes:
-		var txt := "%s — %s niv. %d%s" % [h.name, h.class_label(), h.level, " (mort)" if h.dead else ""]
+		var txt := Lang.f("%s — %s niv. %d%s", [h.name, h.class_label(), h.level, Lang.t(" (mort)") if h.dead else ""])
 		var idx := hero_list.add_item(txt, UiAssets.hero_mini(h.cls))
 		if h.dead:
 			hero_list.set_item_custom_fg_color(idx, Color(0.55, 0.45, 0.45))
@@ -361,33 +361,33 @@ func _refresh_campaign() -> void:
 	var nxt := Campaign.next_index(g)
 	var pending := Campaign.pending_choice(g)
 	var made := Campaign.choices_of(g)
-	var t := "[b][color=#ffd75e]%s[/color][/b]\n[color=#b8b8c4]%s[/color]\n" % [cp["name"], cp["pitch"]]
+	var t := "[b][color=#ffd75e]%s[/color][/b]\n[color=#b8b8c4]%s[/color]\n" % [Lang.t(cp["name"]), Lang.t(cp["pitch"])]
 	for i in chs.size():
 		var ch: Dictionary = chs[i]
-		var head := "Chapitre %d : %s" % [i + 1, ch["title"]]
+		var head := Lang.f("Chapitre %d : %s", [i + 1, Lang.t(ch["title"])])
 		if i < done:
-			t += "\n[color=#ffd75e]✓ [b]%s[/b][/color]\n[color=#9a9aa8][i]%s[/i][/color]\n" % [head, ch["outro"]]
+			t += Lang.f("\n[color=#ffd75e]✓ [b]%s[/b][/color]\n[color=#9a9aa8][i]%s[/i][/color]\n", [head, Lang.t(ch["outro"])])
 			for cho in cp.get("choices", []):
 				var o := Campaign.option(cho, str(made.get(cho["id"], "")))
 				if int(cho["after"]) == i and not o.is_empty():
-					t += "[color=#8fd3ff]Choix : %s.[/color]\n" % o["name"]
+					t += Lang.f("[color=#8fd3ff]Choix : %s.[/color]\n", [Lang.t(o["name"])])
 		elif i == nxt and pending.is_empty():
 			var c := Campaign.next_contract(g)
-			t += "\n[b]▶ %s[/b]\n[color=#9a9aa8]%s, %d étages · niveau conseillé %d[/color]\n%s\n[color=#ffd75e]Objectif : %s[/color]\n" % [
-				head, GameData.THEMES[ch["theme"]]["name"], int(c["floors"]), int(ch["level"]), ch["intro"], Contracts.goal(c)]
+			t += Lang.f("\n[b]▶ %s[/b]\n[color=#9a9aa8]%s, %d étages · niveau conseillé %d[/color]\n%s\n[color=#ffd75e]Objectif : %s[/color]\n", [
+				head, Lang.t(GameData.THEMES[ch["theme"]]["name"]), int(c["floors"]), int(ch["level"]), Lang.t(ch["intro"]), Contracts.goal(c)])
 			var fx := Campaign.effects(c)
 			if not fx.is_empty():
-				t += "[color=#8fd3ff]Vos choix : %s.[/color]\n" % "; ".join(fx)
+				t += Lang.f("[color=#8fd3ff]Vos choix : %s.[/color]\n", ["; ".join(fx)])
 		else:
-			t += "\n[color=#6a6a78]Chapitre %d : à découvrir[/color]\n" % (i + 1)
+			t += Lang.f("\n[color=#6a6a78]Chapitre %d : à découvrir[/color]\n", [(i + 1)])
 	if Campaign.finished(g):
-		t += "\n[b][color=#ffd75e]La campagne est terminée.[/color][/b] [color=#9a9aa8]Expéditions de campagne : %d · chapitres manqués : %d.[/color]" % [
-			int(g.campaign.get("attempts", 0)), int(g.campaign.get("fails", 0))]
+		t += Lang.f("\n[b][color=#ffd75e]La campagne est terminée.[/color][/b] [color=#9a9aa8]Expéditions de campagne : %d · chapitres manqués : %d.[/color]", [
+			int(g.campaign.get("attempts", 0)), int(g.campaign.get("fails", 0))])
 	campaign_text.text = t.strip_edges()
 	campaign_btn.visible = nxt >= 0 and pending.is_empty()
-	campaign_btn.text = "Préparer le chapitre %d" % (nxt + 1)
+	campaign_btn.text = Lang.f("Préparer le chapitre %d", [(nxt + 1)])
 	campaign_btn.disabled = g.living().is_empty()
-	campaign_btn.tooltip_text = "Recrutez au moins un héros pour partir." if g.living().is_empty() else "Choisir le groupe et la difficulté, puis partir pour ce chapitre."
+	campaign_btn.tooltip_text = "Recrutez au moins un héros pour partir." if g.living().is_empty() else Lang.t("Choisir le groupe et la difficulté, puis partir pour ce chapitre.")
 	epilogue_btn.get_parent().visible = Campaign.finished(g)
 	_build_choice(pending)
 
@@ -404,11 +404,11 @@ func _build_choice(cho: Dictionary) -> void:
 	q.bbcode_enabled = true
 	q.fit_content = true
 	q.scroll_active = false
-	q.text = "[b][color=#ffd75e]Un choix vous attend avant le chapitre %d.[/color][/b]\n%s" % [int(cho["after"]) + 2, cho["question"]]
+	q.text = Lang.f("[b][color=#ffd75e]Un choix vous attend avant le chapitre %d.[/color][/b]\n%s", [int(cho["after"]) + 2, Lang.t(cho["question"])])
 	choice_box.add_child(q)
 	for o in cho["options"]:
 		var b := Button.new()
-		b.text = "%s — %s" % [o["name"], o["desc"]]
+		b.text = "%s — %s" % [Lang.t(o["name"]), Lang.t(o["desc"])]
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size = Vector2(0, 52)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -429,24 +429,24 @@ func _choose(choice_id: String, option_id: String) -> void:
 func _restart_campaign() -> void:
 	Campaign.restart(Session.guild)
 	_save()
-	_say("La campagne « %s » recommence au chapitre 1." % Campaign.data(Campaign.id_of(Session.guild))["name"])
+	_say(Lang.f("La campagne « %s » recommence au chapitre 1.", [Lang.t(Campaign.data(Campaign.id_of(Session.guild))["name"])]))
 	refresh()
 
 
 ## Onglet Succès : statistiques cumulées, puis succès débloqués (dorés) et à venir (avec l'avancement).
 func _refresh_achievements() -> void:
 	var g: Guild = Session.guild
-	var t := "[b]Statistiques de la guilde[/b]\n"
+	var t := Lang.t("[b]Statistiques de la guilde[/b]\n")
 	for pair in Achievements.STAT_LABELS:
 		t += "%s : [b]%d[/b]\n" % [pair[1], g.stat(pair[0])]
-	t += "\n[b]Succès : %d / %d[/b]\n" % [g.achievements.size(), Achievements.LIST.size()]
+	t += Lang.f("\n[b]Succès : %d / %d[/b]\n", [g.achievements.size(), Achievements.LIST.size()])
 	for a in Achievements.LIST:
 		if g.achievements.has(a["id"]):
-			t += "[color=#ffd75e]★ [b]%s[/b] — %s[/color]\n" % [a["name"], a["desc"]]
+			t += Lang.f("[color=#ffd75e]★ [b]%s[/b] — %s[/color]\n", [Lang.t(a["name"]), Lang.t(a["desc"])])
 	for a in Achievements.LIST:
 		if not g.achievements.has(a["id"]):
 			var cur := mini(Achievements.value(g, a["stat"]), int(a["target"]))
-			t += "[color=#7a7a88]★ %s — %s (%d / %d)[/color]\n" % [a["name"], a["desc"], cur, int(a["target"])]
+			t += Lang.f("[color=#7a7a88]★ %s — %s (%d / %d)[/color]\n", [Lang.t(a["name"]), Lang.t(a["desc"]), cur, int(a["target"])])
 	achievements_text.text = t.strip_edges()
 
 
@@ -457,28 +457,28 @@ func _refresh_buildings() -> void:
 	for id in Guild.BUILDINGS:
 		var bd: Dictionary = Guild.BUILDINGS[id]
 		var built := g.has_building(id)
-		var state := "[color=#8ef08e]construite[/color]" if built else "[color=#9a9aa8]à construire : %d po[/color]" % int(bd["price"])
+		var state := Lang.t("[color=#8ef08e]construite[/color]") if built else Lang.f("[color=#9a9aa8]à construire : %d po[/color]", [int(bd["price"])])
 		if id == "temple":
 			state = state.replace("construite", "construit")
-		var t := "[b]%s[/b] — %s\n%s" % [bd["name"], state, bd["desc"]]
+		var t := "[b]%s[/b] — %s\n%s" % [Lang.t(bd["name"]), state, Lang.t(bd["desc"])]
 		var b: Button = bld_build[id]
 		b.visible = not built
-		b.text = "Construire (%d po)" % int(bd["price"])
+		b.text = Lang.f("Construire (%d po)", [int(bd["price"])])
 		b.disabled = g.gold < int(bd["price"])
 		if bld_action.has(id):
 			var a: Button = bld_action[id]
 			a.visible = built
 			if id == "temple":
 				if h != null and h.dead:
-					a.text = "Ressusciter %s (%d po)" % [h.name, Guild.raise_cost(h)]
+					a.text = Lang.f("Ressusciter %s (%d po)", [h.name, Guild.raise_cost(h)])
 					a.disabled = g.gold < Guild.raise_cost(h)
 				else:
 					a.text = "Ressusciter (choisir un héros mort)"
 					a.disabled = true
 			else:
-				var why: String = g.study_reason(h) if h != null else "Choisissez un héros."
+				var why: String = g.study_reason(h) if h != null else Lang.t("Choisissez un héros.")
 				if h != null and why == "":
-					a.text = "Faire étudier %s : niveau %d (%d po)" % [h.name, h.level + 1, Guild.study_cost(h)]
+					a.text = Lang.f("Faire étudier %s : niveau %d (%d po)", [h.name, h.level + 1, Guild.study_cost(h)])
 					a.disabled = g.gold < Guild.study_cost(h)
 				else:
 					a.text = "Faire étudier (niveau suivant)"
@@ -486,7 +486,7 @@ func _refresh_buildings() -> void:
 					if built:
 						t += "\n[color=#ff8080]%s[/color]" % why
 		elif built:
-			t += "\n[color=#9a9aa8]Choisissez une arme, une armure ou un bouclier dans le coffre.[/color]"
+			t += Lang.t("\n[color=#9a9aa8]Choisissez une arme, une armure ou un bouclier dans le coffre.[/color]")
 		bld_info[id].text = t
 
 
@@ -498,12 +498,12 @@ func _next_unlock(h: Creature) -> String:
 	for lv in range(h.level + 1, GameData.MAX_LEVEL + 1):
 		var parts: Array = []
 		if feats.has(lv):
-			parts.append(str(feats[lv]).get_slice(" :", 0))
+			parts.append(GameData.feature_name(feats[lv]))
 		for sp_id in GameData.CLASSES[h.cls]["spells"]:
 			if GameData.learn_level(h.cls, sp_id) == lv:
-				parts.append(GameData.SPELLS[sp_id]["name"])
+				parts.append(Lang.t(GameData.SPELLS[sp_id]["name"]))
 		if not parts.is_empty():
-			return "niveau %d — %s" % [lv, ", ".join(parts)]
+			return Lang.f("niveau %d — %s", [lv, ", ".join(parts)])
 	return ""
 
 
@@ -520,26 +520,26 @@ func _refresh_sheet() -> void:
 	sheet_mini.texture = UiAssets.hero_mini(h.cls)
 	sheet_mini.modulate = Color(0.45, 0.45, 0.45) if h.dead else Color.WHITE
 	var next_xp: int = GameData.XP_THRESHOLDS[h.level] if h.level < GameData.MAX_LEVEL else h.xp
-	var t := "[font_size=26][b][color=%s]%s[/color][/b][/font_size]%s\n" % [h.color, h.name, "  [color=#ff6b6b](mort)[/color]" if h.dead else ""]
-	t += "%s, niveau %d — PX %d / %d\n" % [h.class_label(), h.level, h.xp, next_xp]
-	t += "[b]PV[/b] %d   [b]CA[/b] %d   [b]Vitesse[/b] %d cases\n" % [h.max_hp, h.ac(), h.speed]
+	var t := "[font_size=26][b][color=%s]%s[/color][/b][/font_size]%s\n" % [h.color, h.name, Lang.t("  [color=#ff6b6b](mort)[/color]") if h.dead else ""]
+	t += Lang.f("%s, niveau %d — PX %d / %d\n", [h.class_label(), h.level, h.xp, next_xp])
+	t += Lang.f("[b]PV[/b] %d   [b]CA[/b] %d   [b]Vitesse[/b] %d cases\n", [h.max_hp, h.ac(), h.speed])
 	var ab_parts: Array = []
 	for ab in GameData.ABILITIES:
-		ab_parts.append("[b]%s[/b] %d (%s)" % [GameData.ABILITY_SHORT[ab], h.abilities[ab], GameData.signed(h.mod(ab))])
+		ab_parts.append("[b]%s[/b] %d (%s)" % [Lang.t(GameData.ABILITY_SHORT[ab]), h.abilities[ab], GameData.signed(h.mod(ab))])
 	t += "  ".join(ab_parts) + "\n"
-	t += "[b]Attaques[/b] : %s" % h.attack_summary()
+	t += Lang.f("[b]Attaques[/b] : %s", [h.attack_summary()])
 	if not h.spells().is_empty():
 		var names: Array = []
 		for sp in h.spells():
-			names.append(GameData.SPELLS[sp]["name"])
-		t += "\n[b]Sorts[/b] (réserve %d, DD %d) : %s" % [h.slots_max, h.spell_dc(), ", ".join(names)]
+			names.append(Lang.t(GameData.SPELLS[sp]["name"]))
+		t += Lang.f("\n[b]Sorts[/b] (réserve %d, DD %d) : %s", [h.slots_max, h.spell_dc(), ", ".join(names)])
 	var feats: Array = []
 	for f in GameData.features_for(h.cls, h.level):
-		feats.append(str(f).get_slice(" :", 0))
-	t += "\n[b]Capacités[/b] : %s" % ", ".join(feats)
+		feats.append(GameData.feature_name(f))
+	t += Lang.f("\n[b]Capacités[/b] : %s", [", ".join(feats)])
 	var nxt := _next_unlock(h)
 	if nxt != "":
-		t += "\n[color=#9a9aa8]Prochain palier : %s[/color]" % nxt
+		t += Lang.f("\n[color=#9a9aa8]Prochain palier : %s[/color]", [nxt])
 	sheet_text.text = t
 	for slot in GameData.EQUIP_SLOTS:
 		var row := PanelContainer.new()
@@ -563,22 +563,22 @@ func _refresh_sheet() -> void:
 		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if it != null:
-			lab.text = "[color=#9a9aa8]%s[/color]\n[b]%s[/b] — %s" % [GameData.SLOT_NAMES[slot], GameData.item_name(it), GameData.item_stats(it)]
+			lab.text = "[color=#9a9aa8]%s[/color]\n[b]%s[/b] — %s" % [Lang.t(GameData.SLOT_NAMES[slot]), GameData.item_name(it), GameData.item_stats(it)]
 			if GameData.is_unique(it):
 				lab.text = lab.text.replace("[b]%s[/b]" % GameData.item_name(it), "[b][color=%s]%s[/color][/b]" % [GameData.UNIQUE_COLOR, GameData.item_name(it)])
 			lab.tooltip_text = GameData.item_tooltip(it)
 			icon.tooltip_text = lab.tooltip_text
 		else:
-			var empty := "vide"
+			var empty := Lang.t("vide")
 			if slot == "armure" and h.cls == "magicien":
-				empty = "vide (Armure du mage : CA 13 + DEX)"
+				empty = Lang.t("vide (Armure du mage : CA 13 + DEX)")
 			elif slot == "armure" and h.cls == "barbare":
-				empty = "vide (Défense sans armure : CA 10 + DEX + CON)"
+				empty = Lang.t("vide (Défense sans armure : CA 10 + DEX + CON)")
 			elif slot == "armure" and h.cls == "moine":
-				empty = "vide (Défense sans armure : CA 10 + DEX + SAG)"
+				empty = Lang.t("vide (Défense sans armure : CA 10 + DEX + SAG)")
 			elif slot == "armure" and h.cls == "ensorceleur":
-				empty = "vide (Lignée draconique : CA 13 + DEX)"
-			lab.text = "[color=#9a9aa8]%s[/color]\n[color=#6a6a78]— %s —[/color]" % [GameData.SLOT_NAMES[slot], empty]
+				empty = Lang.t("vide (Lignée draconique : CA 13 + DEX)")
+			lab.text = "[color=#9a9aa8]%s[/color]\n[color=#6a6a78]— %s —[/color]" % [Lang.t(GameData.SLOT_NAMES[slot]), empty]
 		hb.add_child(lab)
 		var rm := Button.new()
 		rm.text = "Retirer"
@@ -605,8 +605,8 @@ func _refresh_stash() -> void:
 		if n <= 0:
 			continue
 		_stash_scrolls.append(sid)
-		var sidx := stash_list.add_item("%s × %d" % [GameData.ITEMS[sid]["name"], n], UiAssets.item_icon(sid))
-		stash_list.set_item_tooltip(sidx, "Lisible par : %s." % ", ".join(GameData.scroll_classes(sid)))
+		var sidx := stash_list.add_item(Lang.f("%s × %d", [Lang.t(GameData.ITEMS[sid]["name"]), n]), UiAssets.item_icon(sid))
+		stash_list.set_item_tooltip(sidx, Lang.f("Lisible par : %s.", [", ".join(GameData.scroll_classes(sid))]))
 		if h == null or not GameData.can_use(h.cls, sid):
 			stash_list.set_item_custom_fg_color(sidx, Color(0.55, 0.55, 0.6))
 	if Session.guild.stash.is_empty() and _stash_scrolls.is_empty():
@@ -616,7 +616,7 @@ func _refresh_stash() -> void:
 func _build_shop() -> void:
 	shop_list.clear()
 	_shop_ids.clear()
-	shop_list.add_item("Potion de soins (2d4+2 PV) — %d po" % GameData.POTION_PRICE, UiAssets.item_icon("potion"))
+	shop_list.add_item(Lang.f("Potion de soins (2d4+2 PV) — %d po", [GameData.POTION_PRICE]), UiAssets.item_icon("potion"))
 	_shop_ids.append("potion")
 	# Parchemins juste après les potions, puis l'équipement.
 	var ids: Array = GameData.scroll_ids()
@@ -626,7 +626,7 @@ func _build_shop() -> void:
 		if not d.get("shop", true):
 			continue
 		var it := {"id": id, "bonus": 0}
-		shop_list.add_item("%s — %s — %d po" % [d["name"], GameData.item_stats(it), d["price"]], UiAssets.item_icon(id))
+		shop_list.add_item(Lang.f("%s — %s — %d po", [Lang.t(d["name"]), GameData.item_stats(it), d["price"]]), UiAssets.item_icon(id))
 		shop_list.set_item_tooltip(shop_list.item_count - 1, GameData.item_tooltip(it))
 		_shop_ids.append(id)
 
@@ -635,7 +635,7 @@ func _refresh_buttons() -> void:
 	var h := _hero()
 	var sel := stash_list.get_selected_items()
 	var has_sel := not sel.is_empty()
-	equip_btn.text = "Équiper sur %s" % h.name if h != null else "Équiper"
+	equip_btn.text = Lang.f("Équiper sur %s", [h.name]) if h != null else Lang.t("Équiper")
 	equip_btn.disabled = not has_sel or h == null or h.dead
 	sell_btn.disabled = not has_sel
 	sell_btn.text = "Vendre"
@@ -643,17 +643,17 @@ func _refresh_buttons() -> void:
 		# Parchemin : il ne s'équipe pas, il part avec le groupe.
 		var sid: String = _stash_scrolls[sel[0] - Session.guild.stash.size()]
 		equip_btn.disabled = true
-		sell_btn.text = "Vendre 1 (%d po)" % (GameData.item_value({"id": sid, "bonus": 0}) / 2)
-		var who := "Lisible par : %s." % ", ".join(GameData.scroll_classes(sid))
+		sell_btn.text = Lang.f("Vendre 1 (%d po)", [(GameData.item_value({"id": sid, "bonus": 0}) / 2)])
+		var who := Lang.f("Lisible par : %s.", [", ".join(GameData.scroll_classes(sid))])
 		var readers: Array = Session.guild.living().filter(func(x): return GameData.can_use(x.cls, sid)).map(func(x): return x.name)
-		var dispo := ("Dans la guilde : %s." % ", ".join(readers)) if not readers.is_empty() else "[color=#ff8080]Aucun héros de la guilde ne sait le lire.[/color]"
-		stash_info.text = "%s %s\nLes parchemins ne s'équipent pas : ils partent tous avec le groupe et se lisent pendant l'expédition." % [who, dispo]
+		var dispo := (Lang.f("Dans la guilde : %s.", [", ".join(readers)])) if not readers.is_empty() else Lang.t("[color=#ff8080]Aucun héros de la guilde ne sait le lire.[/color]")
+		stash_info.text = Lang.f("%s %s\nLes parchemins ne s'équipent pas : ils partent tous avec le groupe et se lisent pendant l'expédition.", [who, dispo])
 	elif has_sel:
 		var it: Dictionary = Session.guild.stash[sel[0]]
-		sell_btn.text = "Vendre (%d po)" % (GameData.item_value(it) / 2)
+		sell_btn.text = Lang.f("Vendre (%d po)", [(GameData.item_value(it) / 2)])
 		if h != null:
 			var ok := GameData.can_use(h.cls, it["id"])
-			stash_info.text = ("[color=#8ef08e]%s peut l'utiliser.[/color]" % h.name) if ok else ("[color=#ff8080]Un %s ne sait pas utiliser cet objet.[/color]" % GameData.CLASSES[h.cls]["name"].to_lower())
+			stash_info.text = (Lang.f("[color=#8ef08e]%s peut l'utiliser.[/color]", [h.name])) if ok else (Lang.f("[color=#ff8080]Un %s ne sait pas utiliser cet objet.[/color]", [Lang.t(GameData.CLASSES[h.cls]["name"]).to_lower()]))
 			equip_btn.disabled = equip_btn.disabled or not ok
 	elif not Session.guild.stash.is_empty() or not _stash_scrolls.is_empty():
 		stash_info.text = "[color=#9a9aa8]Sélectionnez un objet. En gris : inutilisable par le héros choisi.[/color]"
@@ -664,16 +664,16 @@ func _refresh_buttons() -> void:
 	if not ssel.is_empty():
 		var id: String = _shop_ids[ssel[0]]
 		var price: int = GameData.POTION_PRICE if id == "potion" else int(GameData.ITEMS[id]["price"])
-		buy_btn.text = "Acheter (%d po)" % price
+		buy_btn.text = Lang.f("Acheter (%d po)", [price])
 		buy_btn.disabled = Session.guild.gold < price
 		if id == "potion":
 			shop_info.text = "Les potions de la guilde partent toutes avec le groupe en expédition."
 		elif GameData.ITEMS[id]["slot"] == "parchemin":
 			var who := ", ".join(GameData.scroll_classes(id))
-			shop_info.text = "À usage unique, lu pendant l'expédition par un héros de cette classe : %s. Les parchemins de la guilde partent tous avec le groupe." % who
+			shop_info.text = Lang.f("À usage unique, lu pendant l'expédition par un héros de cette classe : %s. Les parchemins de la guilde partent tous avec le groupe.", [who])
 		elif h != null:
 			var ok := GameData.can_use(h.cls, id)
-			shop_info.text = ("[color=#8ef08e]%s saurait l'utiliser.[/color]" % h.name) if ok else ("[color=#ff8080]Un %s ne sait pas utiliser cet objet.[/color]" % GameData.CLASSES[h.cls]["name"].to_lower())
+			shop_info.text = (Lang.f("[color=#8ef08e]%s saurait l'utiliser.[/color]", [h.name])) if ok else (Lang.f("[color=#ff8080]Un %s ne sait pas utiliser cet objet.[/color]", [Lang.t(GameData.CLASSES[h.cls]["name"]).to_lower()]))
 	else:
 		shop_info.text = "[color=#9a9aa8]Prix du SRD. Le marchand rachète vos objets à moitié prix.[/color]"
 
@@ -694,7 +694,7 @@ func _refresh_forge(sel: PackedInt32Array) -> void:
 		forge_btn.tooltip_text = why
 		forge_btn.disabled = true
 		return
-	forge_btn.text = "Forger : %s +%d (%d po)" % [GameData.ITEMS[it["id"]]["name"], int(it.get("bonus", 0)) + 1, Guild.forge_cost(it)]
+	forge_btn.text = Lang.f("Forger : %s +%d (%d po)", [Lang.t(GameData.ITEMS[it["id"]]["name"]), int(it.get("bonus", 0)) + 1, Guild.forge_cost(it)])
 	forge_btn.disabled = g.gold < Guild.forge_cost(it)
 
 
@@ -715,7 +715,7 @@ func _on_unequip(slot: String) -> void:
 	Session.guild.unequip(h.uid, slot)
 	_save()
 	Sons.play("equiper")
-	_say("%s range son équipement dans le coffre." % h.name)
+	_say(Lang.f("%s range son équipement dans le coffre.", [h.name]))
 	refresh()
 
 
@@ -731,7 +731,7 @@ func _on_equip() -> void:
 		return
 	_save()
 	Sons.play("equiper")
-	_say("%s s'équipe : %s." % [h.name, item_label])
+	_say(Lang.f("%s s'équipe : %s.", [h.name, item_label]))
 	refresh()
 
 
@@ -744,14 +744,14 @@ func _on_sell() -> void:
 		var gain := Session.guild.sell_scroll(sid)
 		_save()
 		Sons.play("pieces")
-		_say("Vendu : %s pour %d po." % [GameData.ITEMS[sid]["name"], gain])
+		_say(Lang.f("Vendu : %s pour %d po.", [Lang.t(GameData.ITEMS[sid]["name"]), gain]))
 		refresh()
 		return
 	var item_label := GameData.item_name(Session.guild.stash[sel[0]])
 	var value := Session.guild.sell(sel[0])
 	_save()
 	Sons.play("pieces")
-	_say("Vendu : %s pour %d po." % [item_label, value])
+	_say(Lang.f("Vendu : %s pour %d po.", [item_label, value]))
 	refresh()
 
 
@@ -766,7 +766,7 @@ func _on_buy() -> void:
 		return
 	_save()
 	Sons.play("pieces")
-	_say("Acheté : %s." % ("Potion de soins" if id == "potion" else GameData.ITEMS[id]["name"]))
+	_say(Lang.f("Acheté : %s.", [(Lang.t("Potion de soins") if id == "potion" else Lang.t(GameData.ITEMS[id]["name"]))]))
 	refresh()
 
 
@@ -777,7 +777,7 @@ func _on_build(id: String) -> void:
 		return
 	_save()
 	Sons.play("pieces")
-	_say("%s construite pour la guilde !" % Guild.BUILDINGS[id]["name"] if id != "temple" else "Temple construit pour la guilde !")
+	_say(Lang.f("%s construite pour la guilde !", [Lang.t(Guild.BUILDINGS[id]["name"])]) if id != "temple" else Lang.t("Temple construit pour la guilde !"))
 	refresh()
 
 
@@ -793,7 +793,7 @@ func _on_forge() -> void:
 	_save()
 	Sons.play("equiper")
 	var it: Dictionary = Session.guild.stash[index]
-	_say("La forge rend son œuvre : %s." % GameData.item_name(it))
+	_say(Lang.f("La forge rend son œuvre : %s.", [GameData.item_name(it)]))
 	refresh()
 	stash_list.select(index)
 	_refresh_buttons()
@@ -809,7 +809,7 @@ func _on_raise() -> void:
 		return
 	_save()
 	Sons.play("soin")
-	_say("Les prêtres du temple ramènent %s à la vie !" % h.name)
+	_say(Lang.f("Les prêtres du temple ramènent %s à la vie !", [h.name]))
 	refresh()
 
 
@@ -823,7 +823,7 @@ func _on_study() -> void:
 		return
 	_save()
 	Sons.play("niveau")
-	_say("Après de longues heures à la bibliothèque, %s passe au niveau %d." % [h.name, h.level])
+	_say(Lang.f("Après de longues heures à la bibliothèque, %s passe au niveau %d.", [h.name, h.level]))
 	refresh()
 
 
@@ -831,8 +831,8 @@ func _on_dismiss() -> void:
 	var h := _hero()
 	if h == null:
 		return
-	confirm.dialog_text = "Renvoyer définitivement %s ? Son équipement sera rangé dans le coffre." % h.name if not h.dead \
-		else "Retirer %s de la liste des héros ? Son équipement sera rangé dans le coffre." % h.name
+	confirm.dialog_text = Lang.f("Renvoyer définitivement %s ? Son équipement sera rangé dans le coffre.", [h.name]) if not h.dead \
+		else Lang.f("Retirer %s de la liste des héros ? Son équipement sera rangé dans le coffre.", [h.name])
 	confirm.popup_centered()
 
 
@@ -842,6 +842,6 @@ func _do_dismiss() -> void:
 		return
 	Session.guild.dismiss(h.uid)
 	_save()
-	_say("%s a quitté la guilde." % h.name)
+	_say(Lang.f("%s a quitté la guilde.", [h.name]))
 	selected_uid = Session.guild.heroes[0].uid if not Session.guild.heroes.is_empty() else -1
 	refresh()

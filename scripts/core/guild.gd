@@ -89,7 +89,7 @@ func dismiss(uid: int) -> void:
 func equip(uid: int, index: int) -> String:
 	var h := hero(uid)
 	if h == null or index < 0 or index >= stash.size():
-		return "Objet introuvable."
+		return Lang.t("Objet introuvable.")
 	var it: Dictionary = stash[index]
 	var err := h.cannot_equip_reason(it)
 	if err != "":
@@ -112,7 +112,7 @@ func unequip(uid: int, slot: String) -> void:
 func buy(item_id: String) -> String:
 	var price: int = GameData.POTION_PRICE if item_id == "potion" else int(GameData.ITEMS[item_id]["price"])
 	if gold < price:
-		return "Pas assez d'or (%d po nécessaires)." % price
+		return Lang.f("Pas assez d'or (%d po nécessaires).", [price])
 	gold -= price
 	if item_id == "potion":
 		potions += 1
@@ -155,12 +155,12 @@ func has_building(id: String) -> bool:
 ## Construit un bâtiment. Retourne un message d'erreur ou "".
 func build(id: String) -> String:
 	if not BUILDINGS.has(id):
-		return "Bâtiment inconnu."
+		return Lang.t("Bâtiment inconnu.")
 	if has_building(id):
-		return "%s : déjà construite." % BUILDINGS[id]["name"]
+		return Lang.f("%s : déjà construite.", [Lang.t(BUILDINGS[id]["name"])])
 	var price: int = BUILDINGS[id]["price"]
 	if gold < price:
-		return "Pas assez d'or (%d po nécessaires)." % price
+		return Lang.f("Pas assez d'or (%d po nécessaires).", [price])
 	gold -= price
 	buildings.append(id)
 	return ""
@@ -175,27 +175,27 @@ static func forge_cost(it: Dictionary) -> int:
 static func forge_reason(it: Dictionary) -> String:
 	var d: Dictionary = GameData.ITEMS[it["id"]]
 	if not FORGE_SLOTS.has(d["slot"]):
-		return "La forge ne travaille que les armes, les armures et les boucliers."
+		return Lang.t("La forge ne travaille que les armes, les armures et les boucliers.")
 	if d.get("unique", false):
-		return "Un objet unique ne se reforge pas."
+		return Lang.t("Un objet unique ne se reforge pas.")
 	if int(it.get("bonus", 0)) >= FORGE_MAX:
-		return "Déjà au plus haut (+%d)." % FORGE_MAX
+		return Lang.f("Déjà au plus haut (+%d).", [FORGE_MAX])
 	return ""
 
 
 ## Améliore l'objet n° index du coffre d'un point de bonus. Retourne un message d'erreur ou "".
 func forge(index: int) -> String:
 	if not has_building("forge"):
-		return "Il faut d'abord construire la forge."
+		return Lang.t("Il faut d'abord construire la forge.")
 	if index < 0 or index >= stash.size():
-		return "Objet introuvable."
+		return Lang.t("Objet introuvable.")
 	var it: Dictionary = stash[index]
 	var err := forge_reason(it)
 	if err != "":
 		return err
 	var price := forge_cost(it)
 	if gold < price:
-		return "Pas assez d'or (%d po nécessaires)." % price
+		return Lang.f("Pas assez d'or (%d po nécessaires).", [price])
 	gold -= price
 	it["bonus"] = int(it.get("bonus", 0)) + 1
 	return ""
@@ -209,15 +209,15 @@ static func raise_cost(h: Creature) -> int:
 ## Ressuscite un héros mort au temple. Retourne un message d'erreur ou "".
 func raise_dead(uid: int) -> String:
 	if not has_building("temple"):
-		return "Il faut d'abord construire le temple."
+		return Lang.t("Il faut d'abord construire le temple.")
 	var h := hero(uid)
 	if h == null:
-		return "Héros introuvable."
+		return Lang.t("Héros introuvable.")
 	if not h.dead:
-		return "%s est bien vivant." % h.name
+		return Lang.f("%s est bien vivant.", [h.name])
 	var price := raise_cost(h)
 	if gold < price:
-		return "Pas assez d'or (%d po nécessaires)." % price
+		return Lang.f("Pas assez d'or (%d po nécessaires).", [price])
 	gold -= price
 	h.dead = false
 	h.hp = h.max_hp
@@ -252,27 +252,27 @@ static func study_cost(h: Creature) -> int:
 ## Pourquoi le héros ne peut pas étudier ("" s'il le peut, or mis à part).
 func study_reason(h: Creature) -> String:
 	if h.dead:
-		return "%s est mort." % h.name
+		return Lang.f("%s est mort.", [h.name])
 	if h.level >= GameData.MAX_LEVEL:
-		return "%s a atteint le niveau maximal." % h.name
+		return Lang.f("%s a atteint le niveau maximal.", [h.name])
 	if h.level + 1 > study_cap():
-		return "Les livres n'apprennent rien à %s : on ne dépasse pas, en étudiant, le niveau du meilleur héros de la guilde moins 1 (niveau %d)." % [h.name, maxi(1, study_cap())]
+		return Lang.f("Les livres n'apprennent rien à %s : on ne dépasse pas, en étudiant, le niveau du meilleur héros de la guilde moins 1 (niveau %d).", [h.name, maxi(1, study_cap())])
 	return ""
 
 
 ## Le héros étudie à la bibliothèque et gagne un niveau. Retourne un message d'erreur ou "".
 func study(uid: int) -> String:
 	if not has_building("bibliotheque"):
-		return "Il faut d'abord construire la bibliothèque."
+		return Lang.t("Il faut d'abord construire la bibliothèque.")
 	var h := hero(uid)
 	if h == null:
-		return "Héros introuvable."
+		return Lang.t("Héros introuvable.")
 	var err := study_reason(h)
 	if err != "":
 		return err
 	var price := study_cost(h)
 	if gold < price:
-		return "Pas assez d'or (%d po nécessaires)." % price
+		return Lang.f("Pas assez d'or (%d po nécessaires).", [price])
 	gold -= price
 	GameState.new().gain_xp(h, study_xp(h))
 	h.hp = h.max_hp
@@ -338,7 +338,7 @@ func record_expedition(st: GameState, prime: int = 0, contract_ok: bool = false,
 		_add_stat("chapters", 1)
 	var lines: Array = []
 	for a in unlock_achievements():
-		lines.append("Succès débloqué : %s — %s" % [a["name"], a["desc"]])
+		lines.append(Lang.f("Succès débloqué : %s — %s", [Lang.t(a["name"]), Lang.t(a["desc"])]))
 	return lines
 
 
@@ -364,8 +364,8 @@ static func scrolls_text(bag: Dictionary) -> String:
 	var parts: Array = []
 	for id in GameData.scroll_ids():
 		if int(bag.get(id, 0)) > 0:
-			parts.append("%d × %s" % [int(bag[id]), GameData.ITEMS[id]["name"]])
-	return ", ".join(parts) if not parts.is_empty() else "aucun"
+			parts.append(Lang.f("%d × %s", [int(bag[id]), Lang.t(GameData.ITEMS[id]["name"])]))
+	return ", ".join(parts) if not parts.is_empty() else Lang.t("aucun")
 
 
 ## Nombre total de parchemins.

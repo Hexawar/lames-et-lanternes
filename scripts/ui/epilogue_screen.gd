@@ -31,7 +31,7 @@ func _ready() -> void:
 	panel.add_child(box)
 
 	var sub := Label.new()
-	sub.text = "Campagne « %s »" % cp["name"]
+	sub.text = Lang.f("Campagne « %s »", [Lang.t(cp["name"])])
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 18)
 	sub.add_theme_color_override("font_color", Color(0.72, 0.72, 0.78))
@@ -57,7 +57,7 @@ func _ready() -> void:
 		tr.custom_minimum_size = Vector2(72, 72)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.tooltip_text = "%s — %s niv. %d" % [h.name, h.class_label(), h.level]
+		tr.tooltip_text = Lang.f("%s — %s niv. %d", [h.name, h.class_label(), h.level])
 		col.add_child(tr)
 		var nm := Label.new()
 		nm.text = h.name
@@ -98,16 +98,16 @@ static func _recap(g: Guild, cp: Dictionary) -> String:
 	for cho in cp.get("choices", []):
 		var o := Campaign.option(cho, str(made.get(cho["id"], "")))
 		if not o.is_empty():
-			lines.append("[color=#8fd3ff]•[/color] %s" % o["name"])
+			lines.append("[color=#8fd3ff]•[/color] %s" % Lang.t(o["name"]))
 	var t := ""
 	if not lines.is_empty():
-		t += "[b]Vos choix[/b]
-" + "
+		t += Lang.t("[b]Vos choix[/b]
+") + "
 ".join(lines) + "
 
 "
-	t += "[color=#b8b8c4]Chapitres réussis : %d · expéditions de campagne : %d · chapitres manqués : %d · renommée de la guilde : %d[/color]" % [
-		Campaign.done(g), int(g.campaign.get("attempts", 0)), int(g.campaign.get("fails", 0)), g.renown]
+	t += Lang.f("[color=#b8b8c4]Chapitres réussis : %d · expéditions de campagne : %d · chapitres manqués : %d · renommée de la guilde : %d[/color]", [
+		Campaign.done(g), int(g.campaign.get("attempts", 0)), int(g.campaign.get("fails", 0)), g.renown])
 	return t
 
 

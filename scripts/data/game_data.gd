@@ -1190,8 +1190,14 @@ static func features_for(cls: String, level: int) -> Array:
 	keys.sort()
 	for k in keys:
 		if int(k) <= level:
-			out.append(f[k])
+			out.append(Lang.t(f[k]))
 	return out
+
+
+## Nom court d'une capacité de classe (« Attaque supplémentaire : deux attaques... » → « Attaque
+## supplémentaire »), dans la langue du jeu.
+static func feature_name(text) -> String:
+	return Lang.t(str(text)).get_slice(":", 0).strip_edges()
 
 
 ## Le niveau donne-t-il une amélioration de caractéristique ?
@@ -1227,7 +1233,7 @@ static func assign_scores(cls: String, values: Array) -> Dictionary:
 
 ## Nom affiché d'un objet (avec son bonus magique éventuel).
 static func item_name(it: Dictionary) -> String:
-	var n: String = ITEMS[it["id"]]["name"]
+	var n: String = Lang.t(ITEMS[it["id"]]["name"])
 	var b: int = it.get("bonus", 0)
 	return n + (" +%d" % b if b > 0 else "")
 
@@ -1245,38 +1251,38 @@ static func item_stats(it: Dictionary) -> String:
 		"arme", "distance":
 			var t := "%s%s" % [d["dice"], " +%d" % b if b > 0 else ""]
 			if d["ability"] == "finesse":
-				t += ", finesse"
+				t += Lang.t(", finesse")
 			if d.get("two_handed", false):
-				t += ", à deux mains"
+				t += Lang.t(", à deux mains")
 			if int(d["range"]) > 1:
-				t += ", portée %d" % d["range"]
+				t += Lang.f(", portée %d", [d["range"]])
 			if d.has("short"):
-				t += ", " + d["short"]
+				t += ", " + Lang.t(d["short"])
 			return t
 		"armure":
 			var dm: int = d["dex_max"]
-			var dex := " + DEX" if dm < 0 else ("" if dm == 0 else " + DEX (max %d)" % dm)
-			return "CA %d%s%s" % [int(d["base"]) + b, dex, ", " + d["short"] if d.has("short") else ""]
+			var dex := Lang.t(" + DEX") if dm < 0 else ("" if dm == 0 else Lang.f(" + DEX (max %d)", [dm]))
+			return Lang.f("CA %d%s%s", [int(d["base"]) + b, dex, ", " + Lang.t(d["short"]) if d.has("short") else ""])
 		"baguette":
 			var maxc: int = d["charges"]
-			var t := "%s, %d/%d charges" % [SPELLS[d["spell"]]["name"], int(it.get("charges", maxc)), maxc]
+			var t := Lang.f("%s, %d/%d charges", [Lang.t(SPELLS[d["spell"]]["name"]), int(it.get("charges", maxc)), maxc])
 			if d.has("dc"):
-				t += ", DD %d" % int(d["dc"])
+				t += Lang.f(", DD %d", [int(d["dc"])])
 			return t
 		"parchemin":
-			return "%s, à usage unique (%s)" % [SPELLS[d["spell"]]["name"], ", ".join(scroll_classes(it["id"]))]
+			return Lang.f("%s, à usage unique (%s)", [Lang.t(SPELLS[d["spell"]]["name"]), ", ".join(scroll_classes(it["id"]))])
 		_:
 			if d.has("immune"):
-				return "insensible : " + ", ".join((d["immune"] as Array).map(func(c): return CONDITIONS[c]["name"].to_lower()))
+				return Lang.t("insensible : ") + ", ".join((d["immune"] as Array).map(func(c): return Lang.t(CONDITIONS[c]["name"]).to_lower()))
 			if d.has("regen"):
-				return "régénère %s PV par tour" % d["regen"]
+				return Lang.f("régénère %s PV par tour", [d["regen"]])
 			if d.get("displacement", false):
-				return "attaques contre lui avec désavantage"
+				return Lang.t("attaques contre lui avec désavantage")
 			if d.has("short"):
-				return d["short"]
-			var t := "CA +%d" % (int(d["ac"]) + b)
+				return Lang.t(d["short"])
+			var t := Lang.f("CA +%d", [(int(d["ac"]) + b)])
 			if d.has("save"):
-				t += ", JS +%d" % (int(d["save"]) + b)
+				t += Lang.f(", JS +%d", [(int(d["save"]) + b)])
 			return t
 
 
@@ -1286,41 +1292,41 @@ static func item_tooltip(it: Dictionary) -> String:
 	var b: int = it.get("bonus", 0)
 	var lines: Array = [item_name(it)]
 	if d.get("unique", false):
-		lines[0] += " (objet unique)"
-		lines.append(d["desc"])
+		lines[0] += Lang.t(" (objet unique)")
+		lines.append(Lang.t(d["desc"]))
 	match d["slot"]:
 		"arme", "distance":
 			var ab: String = d["ability"]
-			var mod_txt: String = "Force ou de Dextérité, le meilleur des deux (finesse)" if ab == "finesse" else ABILITY_LONG[ab]
-			lines.append("Dégâts : %s + modificateur de %s." % [d["dice"], mod_txt])
+			var mod_txt: String = Lang.t("Force ou de Dextérité, le meilleur des deux (finesse)") if ab == "finesse" else Lang.t(ABILITY_LONG[ab])
+			lines.append(Lang.f("Dégâts : %s + modificateur de %s.", [d["dice"], mod_txt]))
 			if b > 0:
-				lines.append("Arme magique +%d : +%d aux jets d'attaque et aux dégâts." % [b, b])
+				lines.append(Lang.f("Arme magique +%d : +%d aux jets d'attaque et aux dégâts.", [b, b]))
 			if d.get("two_handed", false):
-				lines.append("À deux mains : pas de bouclier en même temps.")
+				lines.append(Lang.t("À deux mains : pas de bouclier en même temps."))
 			if int(d["range"]) > 1:
-				lines.append("Portée : %d cases." % int(d["range"]))
+				lines.append(Lang.f("Portée : %d cases.", [int(d["range"])]))
 		"armure":
 			var dm: int = d["dex_max"]
-			var dex := " + modificateur de Dextérité" if dm < 0 else ("" if dm == 0 else " + modificateur de Dextérité (%d au plus)" % dm)
-			lines.append("CA (classe d'armure) : %d%s." % [int(d["base"]) + b, dex])
+			var dex := Lang.t(" + modificateur de Dextérité") if dm < 0 else ("" if dm == 0 else Lang.f(" + modificateur de Dextérité (%d au plus)", [dm]))
+			lines.append(Lang.f("CA (classe d'armure) : %d%s.", [int(d["base"]) + b, dex]))
 			if b > 0:
-				lines.append("Armure magique : +%d compris." % b)
-			lines.append("Plus la CA est haute, plus le porteur est difficile à toucher.")
+				lines.append(Lang.f("Armure magique : +%d compris.", [b]))
+			lines.append(Lang.t("Plus la CA est haute, plus le porteur est difficile à toucher."))
 		"baguette":
-			lines.append(d["desc"])
-			lines.append("Charges restantes : %d sur %d." % [int(it.get("charges", d["charges"])), int(d["charges"])])
+			lines.append(Lang.t(d["desc"]))
+			lines.append(Lang.f("Charges restantes : %d sur %d.", [int(it.get("charges", d["charges"])), int(d["charges"])]))
 			if d.has("dc"):
-				lines.append("DD (degré de difficulté) : le score que la cible doit atteindre à son jet de sauvegarde pour résister.")
+				lines.append(Lang.t("DD (degré de difficulté) : le score que la cible doit atteindre à son jet de sauvegarde pour résister."))
 		"parchemin":
-			lines.append("Lance %s une seule fois, sans puiser dans la réserve de sorts." % SPELLS[d["spell"]]["name"])
-			lines.append("Lisible par : %s." % ", ".join(scroll_classes(it["id"])))
+			lines.append(Lang.f("Lance %s une seule fois, sans puiser dans la réserve de sorts.", [Lang.t(SPELLS[d["spell"]]["name"])]))
+			lines.append(Lang.f("Lisible par : %s.", [", ".join(scroll_classes(it["id"]))]))
 		_:
 			if d.has("ac"):
-				lines.append("CA +%d : classe d'armure ; plus elle est haute, plus le porteur est difficile à toucher." % (int(d["ac"]) + b))
+				lines.append(Lang.f("CA +%d : classe d'armure ; plus elle est haute, plus le porteur est difficile à toucher.", [(int(d["ac"]) + b)]))
 				if d.has("save"):
-					lines.append("JS +%d : bonus à tous les jets de sauvegarde, pour résister aux sorts, poisons, souffles…" % (int(d["save"]) + b))
+					lines.append(Lang.f("JS +%d : bonus à tous les jets de sauvegarde, pour résister aux sorts, poisons, souffles…", [(int(d["save"]) + b)]))
 			elif d.has("desc") and not d.get("unique", false):
-				lines.append(d["desc"])
+				lines.append(Lang.t(d["desc"]))
 	return "\n".join(lines)
 
 
@@ -1351,7 +1357,7 @@ static func scroll_classes(item_id: String) -> Array:
 	var out: Array = []
 	for cls in CLASSES:
 		if (CLASSES[cls]["spells"] as Array).has(ITEMS[item_id]["spell"]):
-			out.append(CLASSES[cls]["name"].to_lower())
+			out.append(Lang.t(CLASSES[cls]["name"]).to_lower())
 	return out
 
 
@@ -1384,7 +1390,7 @@ static func cond_bbcode(conditions: Dictionary) -> String:
 	for cid in conditions:
 		var cd: Dictionary = CONDITIONS.get(cid, {})
 		if not cd.is_empty():
-			parts.append("[color=%s]%s[/color]" % [cd["color"], cd["name"]])
+			parts.append("[color=%s]%s[/color]" % [cd["color"], Lang.t(cd["name"])])
 	return " · ".join(parts)
 
 
@@ -1396,13 +1402,13 @@ static func cond_help(conditions: Dictionary) -> String:
 		if cd.is_empty():
 			continue
 		var st: Dictionary = conditions[cid]
-		var t: String = "%s : %s" % [cd["name"], cd["desc"]]
+		var t: String = "%s : %s" % [Lang.t(cd["name"]), Lang.t(cd["desc"])]
 		var rounds := int(st.get("rounds", 0))
 		if st.get("repeat", false):
-			t += " Nouveau JS de %s (DD %d) à la fin de chacun de ses tours ; %d round(s) au plus." % [
-				ABILITY_LONG.get(st.get("save", ""), "?"), int(st.get("dc", 0)), rounds]
+			t += Lang.f(" Nouveau JS de %s (DD %d) à la fin de chacun de ses tours ; %d round(s) au plus.", [
+				Lang.t(ABILITY_LONG.get(st.get("save", ""), "?")), int(st.get("dc", 0)), rounds])
 		elif rounds > 0:
-			t += " Encore %d round(s)." % rounds
+			t += Lang.f(" Encore %d round(s).", [rounds])
 		parts.append(t)
 	return "\n\n".join(parts)
 

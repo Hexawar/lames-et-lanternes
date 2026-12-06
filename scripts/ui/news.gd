@@ -79,7 +79,7 @@ static func to_bbcode(md: String) -> String:
 static func sections_bbcode(sections: Array) -> String:
 	var parts: Array = []
 	for s in sections:
-		parts.append("[font_size=22][color=#ffd75e]Version %s[/color][/font_size]\n%s" % [s["version"], to_bbcode(s["texte"])])
+		parts.append(Lang.f("[font_size=22][color=#ffd75e]Version %s[/color][/font_size]\n%s", [s["version"], to_bbcode(s["texte"])]))
 	return "\n\n".join(parts)
 
 
@@ -178,20 +178,20 @@ func _ready() -> void:
 func show_sections(sections: Array, updated: String = "", all_versions: bool = false) -> void:
 	if updated != "":
 		_title.text = "Mise à jour terminée"
-		_sub.text = "Lames & Lanternes est maintenant en version %s. Vos héros et vos sauvegardes sont conservés." % updated
+		_sub.text = Lang.f("Lames & Lanternes est maintenant en version %s. Vos héros et vos sauvegardes sont conservés.", [updated])
 		_btn.text = "Jouer"
 	elif all_versions:
 		_title.text = "Nouveautés"
-		_sub.text = "Vous jouez à la version %s. Toutes les versions parues :" % Updater.current_version()
+		_sub.text = Lang.f("Vous jouez à la version %s. Toutes les versions parues :", [Updater.current_version()])
 	else:
 		_title.text = "Nouveautés"
-		_sub.text = "Vous jouez maintenant à la version %s." % Updater.current_version()
+		_sub.text = Lang.f("Vous jouez maintenant à la version %s.", [Updater.current_version()])
 		_btn.text = "Jouer"
 	if sections.is_empty():
 		_text.text = "[color=#9a9aa8]Pas de notes pour cette version.[/color]"
 	else:
 		if not all_versions and sections.size() > 1:
-			_sub.text += " Nouveautés depuis votre dernière version :"
+			_sub.text += Lang.t(" Nouveautés depuis votre dernière version :")
 		_text.text = sections_bbcode(sections)
 	_btn.grab_focus()
 

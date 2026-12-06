@@ -90,9 +90,9 @@ static func prime(c: Dictionary, depth: int, renown: int) -> int:
 static func title(c: Dictionary) -> String:
 	if c.has("campaign"):
 		return Campaign.title(c)
-	var t: String = KINDS[c["kind"]]["name"]
+	var t: String = Lang.t(KINDS[c["kind"]]["name"])
 	if str(c.get("theme", "")) != "":
-		t += " — %s" % GameData.THEMES[c["theme"]]["name"]
+		t += " — %s" % Lang.t(GameData.THEMES[c["theme"]]["name"])
 	return t
 
 
@@ -102,21 +102,21 @@ static func goal(c: Dictionary) -> String:
 		return Campaign.goal(c)
 	match c["kind"]:
 		"purge":
-			return "Vaincre le seigneur du donjon sans perdre aucun héros (un héros ramené à la vie compte comme vivant)."
+			return Lang.t("Vaincre le seigneur du donjon sans perdre aucun héros (un héros ramené à la vie compte comme vivant).")
 		"chasse":
-			return "Abattre %d %s pendant l'expédition." % [int(c["count"]), HUNTS[c["family"]]["label"]]
+			return Lang.f("Abattre %d %s pendant l'expédition.", [int(c["count"]), Lang.t(HUNTS[c["family"]]["label"])])
 		"sauvetage":
-			return "Un aventurier est retenu prisonnier à l'étage %d : le libérer avant de quitter l'étage." % int(c["floor"])
+			return Lang.f("Un aventurier est retenu prisonnier à l'étage %d : le libérer avant de quitter l'étage.", [int(c["floor"])])
 		"relique":
-			return "Une relique est cachée à l'étage %d, dans une salle secrète : la retrouver avant de quitter l'étage." % int(c["floor"])
+			return Lang.f("Une relique est cachée à l'étage %d, dans une salle secrète : la retrouver avant de quitter l'étage.", [int(c["floor"])])
 		"marche":
-			return "Vaincre le seigneur du donjon sans jamais dresser le camp pour se reposer."
+			return Lang.t("Vaincre le seigneur du donjon sans jamais dresser le camp pour se reposer.")
 	return ""
 
 
 ## Texte complet d'un contrat proposé : objectif, condition, récompense.
 static func describe(c: Dictionary, prime_value: int) -> String:
-	var t := "%s %s\nPrime : %d po si le groupe revient victorieux, objectif rempli." % [title(c) + " :", goal(c), prime_value]
+	var t := Lang.f("%s %s\nPrime : %d po si le groupe revient victorieux, objectif rempli.", [title(c) + " :", goal(c), prime_value])
 	if c.get("unique", false):
-		t += " En plus : un objet unique, s'il en reste à trouver."
+		t += Lang.t(" En plus : un objet unique, s'il en reste à trouver.")
 	return t

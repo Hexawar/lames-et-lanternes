@@ -134,7 +134,8 @@ static func make_monster(kind: String, dice: Dice) -> Creature:
 	c.is_hero = false
 	c.team = 1
 	c.mtype = kind
-	c.name = md["name"]
+	# Nom dans la langue du jeu au moment de l'apparition (numéroté ensuite : « Goule 3 »).
+	c.name = Lang.t(md["name"])
 	c.abilities = {"str": 10, "dex": int(md["dex"]), "con": 10, "int": 10, "wis": 10, "cha": 10}
 	c.max_hp = maxi(1, int(dice.roll(md["hp"])["total"]))
 	c.hp = c.max_hp
@@ -390,7 +391,7 @@ func attacks() -> Array:
 	var out: Array = []
 	if is_hero and wild_shape:
 		# Forme sauvage du druide : ses griffes remplacent ses armes.
-		return [{"name": "Griffes", "to_hit": prof() + mod("wis"), "dice": GameData.wild_claws(level),
+		return [{"name": Lang.t("Griffes"), "to_hit": prof() + mod("wis"), "dice": GameData.wild_claws(level),
 			"dmg_mod": mod("wis"), "range": 1, "finesse": false}]
 	if is_hero:
 		var monk := cls == "moine"
@@ -422,11 +423,11 @@ func attacks() -> Array:
 		if monk:
 			# Arts martiaux : mains nues au dé du moine, avec la Force ou la Dextérité.
 			var mm := maxi(mod("str"), mod("dex"))
-			out.append({"name": "Mains nues", "to_hit": prof() + mm, "dice": "1d%d" % GameData.martial_die(level),
+			out.append({"name": Lang.t("Mains nues"), "to_hit": prof() + mm, "dice": "1d%d" % GameData.martial_die(level),
 				"dmg_mod": mm, "range": 1, "finesse": false, "unarmed": true})
 		elif equipment.get("arme") == null:
 			# mains nues : 1 + FOR
-			out.push_front({"name": "Mains nues", "to_hit": prof() + mod("str"), "dice": "1",
+			out.push_front({"name": Lang.t("Mains nues"), "to_hit": prof() + mod("str"), "dice": "1",
 				"dmg_mod": mod("str"), "range": 1, "finesse": false})
 	else:
 		for a in monster_attacks:
@@ -441,13 +442,13 @@ func attacks() -> Array:
 ## Pourquoi ce héros ne peut pas porter cet objet ("" s'il le peut).
 func cannot_equip_reason(it: Dictionary) -> String:
 	if not is_hero:
-		return "Seuls les héros portent de l'équipement."
+		return Lang.t("Seuls les héros portent de l'équipement.")
 	if dead:
-		return "%s est mort." % name
+		return Lang.f("%s est mort.", [name])
 	if GameData.ITEMS[it["id"]]["slot"] == "parchemin":
-		return "Un parchemin ne s'équipe pas : on le lit pendant l'expédition."
+		return Lang.t("Un parchemin ne s'équipe pas : on le lit pendant l'expédition.")
 	if not GameData.can_use(cls, it["id"]):
-		return "Un %s ne sait pas utiliser : %s." % [GameData.CLASSES[cls]["name"].to_lower(), GameData.item_name(it)]
+		return Lang.f("Un %s ne sait pas utiliser : %s.", [Lang.t(GameData.CLASSES[cls]["name"]).to_lower(), GameData.item_name(it)])
 	return ""
 
 
@@ -481,25 +482,28 @@ func unequip_slot(slot: String):
 
 func class_label() -> String:
 	if not is_hero:
-		return "Monstre"
-	return "%s %s" % [GameData.CLASSES[cls]["name"], GameData.RACES[race]["name"].to_lower()]
+		return Lang.t("Monstre")
+	var cname := Lang.t(GameData.CLASSES[cls]["name"])
+	var rname := Lang.t(GameData.RACES[race]["name"])
+	# « Guerrier nain » en français, « Dwarf Fighter » en anglais.
+	return "%s %s" % [cname, rname.to_lower()] if Lang.is_french() else "%s %s" % [rname, cname]
 
 
 func attack_summary() -> String:
 	var parts: Array = []
 	for a in attacks():
-		var s := "%s (%s, %s%s)" % [a["name"], GameData.signed(a["to_hit"]), a["dice"], GameData.signed(a["dmg_mod"]) if a["dmg_mod"] != 0 else ""]
+		var s := "%s (%s, %s%s)" % [Lang.t(a["name"]), GameData.signed(a["to_hit"]), a["dice"], GameData.signed(a["dmg_mod"]) if a["dmg_mod"] != 0 else ""]
 		if a["range"] > 1:
-			s += " portée %d" % a["range"]
+			s += Lang.f(" portée %d", [a["range"]])
 		var cond: Dictionary = a.get("cond", {})
 		if not cond.is_empty():
-			s += " — peut rendre %s (JS %s DD %d)" % [GameData.CONDITIONS[cond["id"]]["name"].to_lower(),
-				GameData.ABILITY_SHORT[cond["save"]], int(cond["dc"])]
+			s += Lang.f(" — peut rendre %s (JS %s DD %d)", [Lang.t(GameData.CONDITIONS[cond["id"]]["name"]).to_lower(),
+				Lang.t(GameData.ABILITY_SHORT[cond["save"]]), int(cond["dc"])])
 		parts.append(s)
 	var br := breath()
 	if not br.is_empty():
-		parts.append("%s (cône de %d cases, %s, JS %s DD %d pour moitié, recharge 5-6)%s" % [br["name"], int(br["range"]), br["dice"],
-			GameData.ABILITY_SHORT[br["save"]], int(br["dc"]), "" if breath_ready() else " — à recharger"])
+		parts.append(Lang.f("%s (cône de %d cases, %s, JS %s DD %d pour moitié, recharge 5-6)%s", [Lang.t(br["name"]), int(br["range"]), br["dice"],
+			Lang.t(GameData.ABILITY_SHORT[br["save"]]), int(br["dc"]), "" if breath_ready() else Lang.t(" — à recharger")]))
 	return ", ".join(parts)
 
 

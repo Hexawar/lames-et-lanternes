@@ -41,7 +41,7 @@ func _ready() -> void:
 	box.add_child(sub)
 	var ver := Label.new()
 	ver.name = "Version"
-	ver.text = "Version %s" % ProjectSettings.get_setting("application/config/version", "?")
+	ver.text = Lang.f("Version %s", [ProjectSettings.get_setting("application/config/version", "?")])
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ver.add_theme_font_size_override("font_size", 15)
 	ver.add_theme_color_override("font_color", Color("#c9a94a"))
@@ -50,21 +50,21 @@ func _ready() -> void:
 	var summary := Label.new()
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	summary.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
-	summary.text = "Guilde : %d héros · %d po · %d potion(s)" % [g.living().size(), g.gold, g.potions]
+	summary.text = Lang.f("Guilde : %d héros · %d po · %d potion(s)", [g.living().size(), g.gold, g.potions])
 	box.add_child(summary)
 	box.add_child(HSeparator.new())
 
-	_button(box, "Nouvelle expédition", func(): new_game_pressed.emit())
-	var cont := _button(box, "Continuer l'expédition", func(): continue_pressed.emit())
+	_button(box, Lang.t("Nouvelle expédition"), func(): new_game_pressed.emit())
+	var cont := _button(box, Lang.t("Continuer l'expédition"), func(): continue_pressed.emit())
 	cont.disabled = not Session.has_save()
-	var load_btn := _button(box, "Charger une partie", _open_load)
+	var load_btn := _button(box, Lang.t("Charger une partie"), _open_load)
 	load_btn.disabled = cont.disabled
-	_button(box, "Héros et équipement", func(): guild_pressed.emit())
-	_button(box, "Réglages", func(): settings_pressed.emit())
-	_button(box, "Nouveautés", func(): news_pressed.emit())
-	var multi := _button(box, "Multijoueur (bientôt)", func(): pass)
+	_button(box, Lang.t("Héros et équipement"), func(): guild_pressed.emit())
+	_button(box, Lang.t("Réglages"), func(): settings_pressed.emit())
+	_button(box, Lang.t("Nouveautés"), func(): news_pressed.emit())
+	var multi := _button(box, Lang.t("Multijoueur (bientôt)"), func(): pass)
 	multi.disabled = true
-	_button(box, "Quitter", func(): quit_pressed.emit())
+	_button(box, Lang.t("Quitter"), func(): quit_pressed.emit())
 
 	var foot := Label.new()
 	foot.text = "Règles inspirées du SRD 5.1 (Wizards of the Coast, CC-BY-4.0)."
