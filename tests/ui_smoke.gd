@@ -838,6 +838,58 @@ func _run() -> void:
 	await _frames(2)
 	check(main._screen.campaign_text.text.contains("✓") and main._screen.campaign_btn.text == "Préparer le chapitre 2", "guilde : chapitre 1 réussi, chapitre 2 à préparer")
 
+	# --- campagne, étape 2 : choix entre deux chapitres, dernier chapitre, épilogue
+	session.guild.campaign["done"] = 2
+	main.show_guild()
+	await _frames(2)
+	gc = main._screen
+	check(gc.choice_box.visible and gc.choice_btns.has("guide") and gc.choice_btns.has("villages") and not gc.campaign_btn.visible, "guilde : choix de Maëlle avant le chapitre 3, chapitre bloqué")
+	main.show_party(true)
+	await _frames(2)
+	check(main._screen.contract_index == -1 and main._screen.campaign_btn == null, "écran du groupe : pas de chapitre tant qu'un choix attend")
+	main.show_guild()
+	await _frames(2)
+	gc = main._screen
+	gc.choice_btns["guide"].pressed.emit()
+	await _frames(2)
+	check(Campaign.choices_of(session.guild).get("maelle", "") == "guide" and gc.campaign_btn.visible and gc.campaign_btn.text == "Préparer le chapitre 3", "choix fait : chapitre 3 à préparer")
+	check(gc.campaign_text.text.contains("Choix : Qu'elle guide la guilde") and gc.campaign_text.text.contains("Vos choix"), "guilde : choix rappelé et effet sur le chapitre")
+	session.guild.campaign["done"] = 4
+	session.guild.campaign["choices"]["lanterne"] = "garder"
+	gc.refresh()
+	await _frames(2)
+	check(gc.choice_btns.has("poursuivre"), "guilde : choix de la faille avant le dernier chapitre")
+	gc.choice_btns["poursuivre"].pressed.emit()
+	await _frames(2)
+	check(gc.campaign_btn.text == "Préparer le chapitre 5" and gc.campaign_text.text.contains("Le cœur des ténèbres") and gc.campaign_text.text.contains("5 étages"), "guilde : dernier chapitre réglé par les choix")
+	gc.campaign_btn.pressed.emit()
+	await _frames(2)
+	pc = main._screen
+	check(pc.campaign_btn.button_pressed and pc._contract_info.text.contains("Vos choix") and pc._contract_info.text.contains("Rattraper Morvan"), "écran du groupe : dernier chapitre et effets des choix")
+	pc._start()
+	await _frames(10)
+	st = session.state
+	check(st.floors == 5 and st.contract["kind"] == "marche" and st.contract.get("boss_weak", false) and st.contract.get("scout", false), "chapitre 5 : 5 étages sans repos, Lanterne et éclaireuse")
+	var renown_5: int = session.guild.renown
+	st.boss_killed = true
+	st.victory = true
+	session.state_changed.emit()
+	await _frames(3)
+	check(Campaign.finished(session.guild) and session.campaign_ended and main._screen.overlay_btn.text == "Épilogue de la campagne", "campagne terminée : bouton de l'épilogue au bilan")
+	check(main._screen.overlay_summary.text.contains("est terminée") and session.guild.stat("campaigns") == 1 and session.guild.achievements.has("lanterne_rallumee"), "bilan : campagne terminée, statistique et succès")
+	main._screen.overlay_btn.pressed.emit()
+	await _frames(2)
+	var ep = main._screen
+	check(ep.get("epilogue_text") != null and ep.epilogue_text.text.contains("première éclaireuse") and ep.epilogue_text.text.contains("enchaîné") and ep.recap_text.text.contains("Le poursuivre sur-le-champ"), "écran de fin : épilogue selon les choix")
+	ep.back_requested.emit()
+	await _frames(2)
+	gc = main._screen
+	check(gc.epilogue_btn.get_parent().visible and not gc.campaign_btn.visible and gc.campaign_text.text.contains("La campagne est terminée"), "guilde : campagne terminée, épilogue à revoir")
+	gc._restart_campaign()
+	await _frames(2)
+	check(Campaign.done(session.guild) == 0 and gc.campaign_btn.text == "Préparer le chapitre 1" and session.guild.stat("campaigns") == 1, "campagne recommencée, succès conservés")
+	renown_c += session.guild.renown - renown_5
+
 	# --- défaite : le groupe meurt, l'équipement est perdu
 	main.show_party()
 	await _frames(2)

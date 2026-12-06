@@ -7,11 +7,12 @@ extends RefCounted
 ## dragons, downs (héros tombés à 0 PV), deaths (héros morts), max_depth (plus grande
 ## profondeur atteinte), gold (or rapporté, primes comprises), flawless (victoires sans qu'aucun
 ## héros ne tombe), no_rest (victoires sans repos), contracts (contrats réussis), chapters
-## (chapitres de campagne réussis).
+## (chapitres de campagne réussis), campaigns (campagnes terminées), campaigns_flawless (campagnes
+## terminées sans manquer un chapitre).
 ## Valeurs calculées sur la guilde : max_level, uniques, buildings.
 
 const STATS := ["expeditions", "victories", "defeats", "kills", "bosses", "dragons", "downs", "deaths",
-	"max_depth", "gold", "flawless", "no_rest", "contracts", "chapters"]
+	"max_depth", "gold", "flawless", "no_rest", "contracts", "chapters", "campaigns", "campaigns_flawless"]
 
 ## Statistiques affichées, dans l'ordre, avec leur libellé.
 const STAT_LABELS := [
@@ -19,7 +20,7 @@ const STAT_LABELS := [
 	["kills", "Monstres vaincus"], ["bosses", "Seigneurs du donjon vaincus"], ["dragons", "Dragons vaincus"],
 	["max_depth", "Plus grande profondeur"], ["downs", "Héros tombés à 0 PV"], ["deaths", "Héros morts"],
 	["gold", "Or rapporté (po)"], ["contracts", "Contrats réussis"],
-	["chapters", "Chapitres de campagne réussis"],
+	["chapters", "Chapitres de campagne réussis"], ["campaigns", "Campagnes terminées"],
 ]
 
 const LIST := [
@@ -39,6 +40,9 @@ const LIST := [
 	{"id": "collection", "name": "Collectionneurs", "desc": "Posséder 3 objets uniques.", "stat": "uniques", "target": 3},
 	{"id": "tresor", "name": "Le trésor complet", "desc": "Posséder les 9 objets uniques.", "stat": "uniques", "target": 9},
 	{"id": "batisseurs", "name": "Bâtisseurs", "desc": "Construire les 3 bâtiments de la guilde.", "stat": "buildings", "target": 3},
+	{"id": "il_etait_une_fois", "name": "Il était une fois", "desc": "Réussir un chapitre de la campagne.", "stat": "chapters", "target": 1},
+	{"id": "lanterne_rallumee", "name": "La Lanterne rallumée", "desc": "Terminer la campagne « La Lanterne noire ».", "stat": "campaigns", "target": 1},
+	{"id": "sans_faillir", "name": "Sans faillir", "desc": "Terminer la campagne sans manquer un seul chapitre.", "stat": "campaigns_flawless", "target": 1},
 ]
 
 

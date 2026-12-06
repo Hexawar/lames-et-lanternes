@@ -2,6 +2,8 @@ extends Control
 ## Écran de jeu : carte à gauche, panneau d'information et d'actions à droite.
 
 signal menu_requested
+## Retour du dernier chapitre réussi de la campagne : écran de fin.
+signal epilogue_requested
 signal load_slot_requested(slot: String)
 
 const SoundSettings := preload("res://scripts/ui/sound_settings.gd")
@@ -65,6 +67,7 @@ const BANNER_BG := Color(0.06, 0.06, 0.08, 0.35)
 var overlay: Control
 var overlay_label: Label
 var overlay_summary: Label
+var overlay_btn: Button
 
 var target_id := -1
 var ally_id := -1
@@ -323,11 +326,11 @@ func _build_overlay() -> void:
 	overlay_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	overlay_summary.custom_minimum_size = Vector2(760, 0)
 	box.add_child(overlay_summary)
-	var b := Button.new()
-	b.text = "Retour à la guilde"
-	b.custom_minimum_size = Vector2(300, 50)
-	b.pressed.connect(_on_overlay_menu)
-	box.add_child(b)
+	overlay_btn = Button.new()
+	overlay_btn.text = "Retour à la guilde"
+	overlay_btn.custom_minimum_size = Vector2(300, 50)
+	overlay_btn.pressed.connect(_on_overlay_menu)
+	box.add_child(overlay_btn)
 
 
 ## Cadre opaque bordé d'or (comme la fenêtre de sauvegarde) : le texte reste lisible
@@ -351,7 +354,10 @@ static func _framed_box(parent: Control, separation: int) -> VBoxContainer:
 
 
 func _on_overlay_menu() -> void:
-	menu_requested.emit()
+	if Session.campaign_ended:
+		epilogue_requested.emit()
+	else:
+		menu_requested.emit()
 
 
 # ---------------------------------------------------------------- boucle
@@ -1228,6 +1234,8 @@ func _refresh() -> void:
 	if s.game_over or s.victory:
 		if not s.settled:
 			overlay_summary.text = Session.finish_expedition()
+			if Session.campaign_ended:
+				overlay_btn.text = "Épilogue de la campagne"
 		overlay_label.text = "VICTOIRE !" if s.victory else "Le groupe a péri..."
 		overlay_label.add_theme_color_override("font_color", Color("#ffd75e") if s.victory else Color("#ff6b6b"))
 		overlay.visible = true

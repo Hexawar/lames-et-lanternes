@@ -139,7 +139,8 @@ func _ready() -> void:
 	# contrat
 	var ctitle := HBoxContainer.new()
 	v.add_child(ctitle)
-	var chapter_index := Campaign.next_index(Session.guild)
+	# Chapitre proposé seulement s'il n'attend pas un choix de la guilde (onglet Campagne).
+	var chapter_index := Campaign.available_index(Session.guild)
 	if contract_index == Session.CAMPAIGN and chapter_index < 0:
 		contract_index = -1
 	var cl := Label.new()
@@ -170,7 +171,7 @@ func _ready() -> void:
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cb.custom_minimum_size = Vector2(0, 36)
 		if i == Session.CAMPAIGN:
-			cb.text = "Campagne · " + Contracts.title(Campaign.chapter_contract(chapter_index))
+			cb.text = "Campagne · " + Contracts.title(Campaign.next_contract(Session.guild))
 			cb.tooltip_text = "Campagne « %s » : le prochain chapitre de l'histoire. Voir l'onglet Campagne de la guilde." % Campaign.data()["name"]
 			campaign_btn = cb
 		else:
@@ -293,8 +294,8 @@ func _update_contract(sel: Array) -> void:
 ## Description du prochain chapitre de la campagne, avec la prime et le niveau conseillé.
 func _update_chapter(sel: Array) -> void:
 	var idx := Campaign.next_index(Session.guild)
-	var c := Campaign.chapter_contract(idx)
-	var ch := Campaign.chapter(idx)
+	var c := Campaign.next_contract(Session.guild)
+	var ch := Campaign.chapter(idx, Campaign.id_of(Session.guild))
 	var party: Array = []
 	for uid in sel:
 		party.append(Session.guild.hero(uid))
@@ -302,7 +303,10 @@ func _update_chapter(sel: Array) -> void:
 	st.difficulty = difficulty
 	var lvl := st.party_level(party) if not party.is_empty() else 0
 	var pr: int = Session.contract_prime(c, party, difficulty) if not party.is_empty() else 0
-	var t := "[b]%s[/b] — %s, %d étages. %s" % [Contracts.title(c), GameData.THEMES[ch["theme"]]["name"], int(ch["floors"]), Contracts.goal(c)]
+	var t := "[b]%s[/b] — %s, %d étages. %s" % [Contracts.title(c), GameData.THEMES[ch["theme"]]["name"], int(c["floors"]), Contracts.goal(c)]
+	var fx := Campaign.effects(c)
+	if not fx.is_empty():
+		t += " [color=#8fd3ff]Vos choix : %s.[/color]" % "; ".join(fx)
 	if lvl > 0 and lvl < int(ch["level"]):
 		t += " [color=#ff8a6a]Niveau conseillé : %d (votre groupe : %d).[/color]" % [int(ch["level"]), lvl]
 	else:
@@ -329,6 +333,6 @@ func start_depth(uids: Array) -> int:
 		party.append(Session.guild.hero(uid))
 	var floor_min := 0
 	if contract_index == Session.CAMPAIGN:
-		var c := Campaign.chapter_contract(Campaign.next_index(Session.guild))
+		var c := Campaign.next_contract(Session.guild)
 		floor_min = Campaign.min_depth_at(c, 1, int(c.get("floors", GameData.FLOORS)))
 	return clampi(maxi(maxi(1, st.party_level(party)), floor_min), 1, GameData.MAX_DEPTH)

@@ -13,6 +13,7 @@ const GameScreen := preload("res://scripts/ui/game_screen.gd")
 const PartyScreen := preload("res://scripts/ui/party_screen.gd")
 const GuildScreen := preload("res://scripts/ui/guild_screen.gd")
 const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
+const EpilogueScreen := preload("res://scripts/ui/epilogue_screen.gd")
 const Updater := preload("res://scripts/ui/updater.gd")
 const News := preload("res://scripts/ui/news.gd")
 
@@ -164,6 +165,14 @@ func show_guild() -> void:
 	s.back_requested.connect(show_menu)
 	s.recruit_requested.connect(func(): show_creation("guild"))
 	s.campaign_requested.connect(func(): show_party(true))
+	s.epilogue_requested.connect(show_epilogue)
+	_switch(s)
+
+
+## Fin de la campagne : épilogue, puis retour à la guilde.
+func show_epilogue() -> void:
+	var s := EpilogueScreen.new()
+	s.back_requested.connect(show_guild)
 	_switch(s)
 
 
@@ -181,6 +190,7 @@ func show_game(autoplay: bool = false) -> void:
 	var s := GameScreen.new()
 	s.autoplay = autoplay
 	s.menu_requested.connect(show_menu)
+	s.epilogue_requested.connect(show_epilogue)
 	s.load_slot_requested.connect(_on_load_slot)
 	_switch(s)
 

@@ -942,6 +942,16 @@ const MONSTERS := {
 		"multi": 2, "save": 1, "traits": ["construct"],
 		"attacks": [{"name": "Coup", "to_hit": 7, "dice": "2d8", "dmg": 4, "range": 1}],
 	},
+	# Seigneur du dernier chapitre de la campagne (Campaign) : il n'apparaît nulle part ailleurs.
+	"porte_nuit": {
+		"name": "Porte-Nuit", "letter": "N", "color": "#8a5ad0", "ac": 17, "hp": "14d10+42", "speed": 8, "dex": 14, "xp": 5900,
+		"multi": 2, "save": 5, "traits": ["undead", "regen", "frightful"],
+		"attacks": [
+			{"name": "Griffes d'ombre", "to_hit": 9, "dice": "2d10", "dmg": 5, "range": 1},
+			{"name": "Trait de nuit", "to_hit": 9, "dice": "3d8", "dmg": 5, "range": 12},
+		],
+		"breath": {"name": "Souffle de ténèbres", "dice": "6d8", "dc": 15, "save": "con", "range": 6},
+	},
 }
 
 ## Monstres rencontrés selon la profondeur (1 à MAX_DEPTH).

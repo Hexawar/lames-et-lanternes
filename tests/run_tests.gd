@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_test_guild_buildings()
 	_test_contracts()
 	_test_campaign()
+	_test_campaign_choices()
 	_test_achievements()
 	_test_dragon_breath()
 	_test_themes()
@@ -829,6 +830,85 @@ func _test_campaign() -> void:
 	var old := g.to_dict()
 	old.erase("campaign")
 	check(Guild.from_dict(old).campaign.is_empty(), "guilde d'avant la campagne : aucun chapitre réussi")
+
+
+func _test_campaign_choices() -> void:
+	print("- Campagne : choix, dernier chapitre, épilogue")
+	var chs := Campaign.chapters()
+	var cp := Campaign.data()
+	var last: Dictionary = chs[chs.size() - 1]
+	check(chs.size() == 5 and last["boss"] == "porte_nuit" and last.get("boss_fixed", false), "5 chapitres, le Porte-Nuit au dernier")
+	check(GameData.MONSTERS.has("porte_nuit") and not GameData.DEPTH_BOSS.values().has("porte_nuit"), "Porte-Nuit : monstre propre à la campagne")
+	for d in GameData.DEPTH_MONSTERS:
+		check(not GameData.DEPTH_MONSTERS[d].has("porte_nuit"), "Porte-Nuit absent des rencontres de la profondeur %d" % d)
+	for cho in cp["choices"]:
+		check(int(cho["after"]) >= 0 and int(cho["after"]) < chs.size() - 1 and str(cho["question"]) != "" and (cho["options"] as Array).size() == 2, "choix %s décrit" % cho["id"])
+		for o in cho["options"]:
+			check(str(o["name"]) != "" and str(o["desc"]) != "" and str(o["epilogue"]) != "", "option %s.%s décrite" % [cho["id"], o["id"]])
+	# Seigneur imposé : le Porte-Nuit même à la profondeur 20
+	var c5 := Campaign.chapter_contract(4)
+	check(Campaign.boss_kind(c5, 11) == "porte_nuit" and Campaign.boss_kind(c5, 20) == "porte_nuit", "dernier chapitre : toujours le Porte-Nuit")
+	# Choix en attente : ils bloquent le chapitre suivant, dans l'ordre
+	var g := Guild.new()
+	g.campaign = {"id": Campaign.DEFAULT, "done": 1}
+	check(Campaign.pending_choice(g).is_empty() and Campaign.available_index(g) == 1, "après le chapitre 1 : pas de choix")
+	g.campaign["done"] = 2
+	check(Campaign.pending_choice(g)["id"] == "maelle" and Campaign.available_index(g) == -1 and Campaign.next_index(g) == 2, "après le chapitre 2 : choix de Maëlle avant le chapitre 3")
+	check(Campaign.choose(g, "lanterne", "garder") == "" and Campaign.choose(g, "maelle", "rien") == "", "choix hors de propos refusé")
+	var gold0 := g.gold
+	var txt := Campaign.choose(g, "maelle", "villages")
+	check(g.gold == gold0 + 500 and "500 po" in txt and Campaign.choices_of(g)["maelle"] == "villages", "Maëlle prévient les villages : 500 po")
+	check(Campaign.pending_choice(g).is_empty() and Campaign.available_index(g) == 2, "choix fait : chapitre 3 disponible")
+	check(Campaign.choose(g, "maelle", "guide") == "", "un choix ne se refait pas")
+	# Guilde qui avait déjà fini les 4 chapitres avant les choix : les trois choix, dans l'ordre
+	g = Guild.new()
+	g.campaign = {"id": Campaign.DEFAULT, "done": 4}
+	var order: Array = []
+	for o in ["guide", "nains", "poursuivre"]:
+		var cho := Campaign.pending_choice(g)
+		order.append(cho.get("id", ""))
+		Campaign.choose(g, cho["id"], o)
+	check(order == ["maelle", "lanterne", "faille"] and Campaign.available_index(g) == 4, "choix rattrapés dans l'ordre (%s)" % [order])
+	check(g.stash.size() == 1 and GameData.ITEMS[g.stash[0]["id"]].get("unique", false), "Lanterne rendue aux nains : un objet unique au coffre")
+	# Effets sur les contrats de chapitre
+	var made := {"maelle": "guide", "lanterne": "garder", "faille": "poursuivre"}
+	check(not Campaign.chapter_contract(1, Campaign.DEFAULT, made).has("scout") and Campaign.chapter_contract(2, Campaign.DEFAULT, made).get("scout", false), "Maëlle guide la guilde à partir du chapitre 3")
+	var cf := Campaign.chapter_contract(4, Campaign.DEFAULT, made)
+	check(cf["kind"] == "marche" and int(cf["floors"]) == 5 and float(cf["boss_hp"]) == 0.75 and cf.get("boss_weak", false) and cf.get("scout", false), "poursuite : 5 étages sans repos, Porte-Nuit affaibli")
+	check(Contracts.goal(cf).begins_with("Rattraper Morvan") and Campaign.effects(cf).size() == 3, "objectif réécrit et effets listés (%s)" % [Campaign.effects(cf)])
+	var cp5 := Campaign.chapter_contract(4, Campaign.DEFAULT, {"lanterne": "nains", "faille": "preparer"})
+	check(cp5["kind"] == "seigneur" and int(cp5["floors"]) == 7 and int(cp5["potions"]) == 3 and not cp5.has("boss_weak"), "assaut préparé : 7 étages, 3 potions")
+	# En jeu : potions, escalier repéré, Porte-Nuit affaibli et nommé
+	var s := GameState.new()
+	s.setup_new_game(_leveled_party(10), 71, 3, "normal", "", cp5)
+	check(s.potions == 6 and s.floors == 7, "assaut préparé : 3 + 3 potions, 7 étages")
+	s = GameState.new()
+	s.setup_new_game(_leveled_party(10), 72, 3, "normal", "", cf)
+	check(s.floors == 5 and s.dungeon.is_explored(s.dungeon.stairs), "poursuite : 5 étages, escalier repéré dès l'arrivée")
+	s.floor_num = 5
+	s.build_floor()
+	var bosses: Array = s.creatures.filter(func(c): return c.boss)
+	var ref := GameState.new()
+	ref.setup_new_game(_leveled_party(10), 72, 3, "normal", "", Campaign.chapter_contract(4))
+	ref.floor_num = 7
+	ref.build_floor()
+	var rb: Array = ref.creatures.filter(func(c): return c.boss)
+	check(bosses.size() == 1 and bosses[0].name == "Le Porte-Nuit" and not bosses[0].traits.has("regen") and not bosses[0].traits.has("frightful"), "Porte-Nuit nommé, sans régénération ni présence terrifiante")
+	check(rb.size() == 1 and rb[0].traits.has("regen") and rb[0].traits.has("frightful") and GameData.MONSTERS["porte_nuit"]["traits"].has("regen"), "sans la Lanterne : régénération et présence terrifiante (données intactes)")
+	# PV tirés aux dés (14d10+42), × 1,5 pour 4 héros : au plus 273, au plus 204 aux trois quarts
+	check(bosses[0].max_hp <= 204 and rb[0].max_hp >= 84, "poursuite : Porte-Nuit aux trois quarts de ses PV (%d, contre %d)" % [bosses[0].max_hp, rb[0].max_hp])
+	s.creatures.erase(bosses[0])
+	s.boss_killed = true
+	check(s.contract_done(), "poursuite : objectif rempli, Porte-Nuit vaincu")
+	# Épilogue et nouvelle partie
+	var ep := Campaign.epilogue(g)
+	check(cp["epilogue_start"] in ep and "première éclaireuse" in ep and "nains de Durnheim" in ep and "enchaîné" in ep, "épilogue selon les choix")
+	g.campaign["done"] = chs.size()
+	check(Campaign.finished(g) and Campaign.next_index(g) == -1, "campagne terminée")
+	Campaign.restart(g)
+	check(Campaign.done(g) == 0 and Campaign.choices_of(g).is_empty() and int(g.campaign["runs"]) == 1, "campagne recommencée : chapitre 1, choix à refaire")
+	var gb := Guild.from_dict(str_to_var(var_to_str(g.to_dict())))
+	check(int(gb.campaign["runs"]) == 1, "campagne recommencée sauvegardée")
 
 
 func _test_achievements() -> void:
@@ -2211,8 +2291,9 @@ func _simulate_many(diff: String = "normal", specs: Array = []) -> void:
 ## Chapitres de la campagne joués par AutoPlayer avec un groupe du niveau conseillé : aucune partie
 ## bloquée, et un aperçu de l'équilibre (victoires, objectif rempli).
 func _simulate_campaign() -> void:
-	print("- Campagne simulée (groupe du niveau conseillé)")
+	print("- Campagne simulée (groupe du niveau conseillé ; choix : Maëlle guide, Lanterne rendue, assaut préparé)")
 	var chs := Campaign.chapters()
+	var made := {"maelle": "guide", "lanterne": "nains", "faille": "preparer"}
 	for i in chs.size():
 		var lvl := int(chs[i]["level"])
 		var wins := 0
@@ -2222,7 +2303,7 @@ func _simulate_campaign() -> void:
 		for seed_value in range(1, n + 1):
 			var size := (seed_value % 2) + 3
 			var s := GameState.new()
-			s.setup_new_game(_leveled_party(lvl, size), 500 + seed_value, 3, "normal", "", Campaign.chapter_contract(i).merged({"prime": 100}))
+			s.setup_new_game(_leveled_party(lvl, size), 500 + seed_value, 3, "normal", "", Campaign.chapter_contract(i, Campaign.DEFAULT, made).merged({"prime": 100}))
 			var steps := _play(s, 30000)
 			if s.victory:
 				wins += 1
