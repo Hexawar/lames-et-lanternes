@@ -2812,11 +2812,17 @@ func _act_attack(target_id: int, peer: int) -> bool:
 	return _perform_attack(c, t, atk)
 
 
+## Le sort de c peut-il atteindre t : à max_range cases au plus, sans mur entre eux (ligne de
+## tir) ? Même règle pour le jeu et pour l'interface (cibles proposées, sorts grisés).
+func spell_reaches(c: Creature, t: Creature, max_range: int) -> bool:
+	return GameData.dist(c.pos, t.pos) <= max_range and dungeon.line_clear(c.pos, t.pos)
+
+
 func _valid_enemy_target(c: Creature, t: Creature, max_range: int) -> bool:
 	if t == null or t.is_hero or t.dead or not visible_tiles.has(t.pos):
 		say("Choisissez d'abord une cible visible (clic sur un monstre ou [Tab]).")
 		return false
-	if GameData.dist(c.pos, t.pos) > max_range or not dungeon.line_clear(c.pos, t.pos):
+	if not spell_reaches(c, t, max_range):
 		say("%s est hors de portée." % t.name)
 		return false
 	return true

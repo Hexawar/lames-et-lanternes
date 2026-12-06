@@ -699,7 +699,7 @@ func _cast(index: int) -> void:
 	# sinon on vise à la souris parmi ceux qui le sont.
 	var ts := enemies_in_range(Session.state, c, sp)
 	if ts.is_empty():
-		_note("%s : aucun ennemi à portée (%d cases au plus)." % [sp["name"], int(sp["range"])])
+		_note("%s : aucun ennemi à portée (%d cases au plus, sans mur entre eux)." % [sp["name"], int(sp["range"])])
 		return
 	var t := Session.state.get_creature(target_id)
 	if t != null and ts.has(t):
@@ -1802,7 +1802,7 @@ func _open_spell_menu(c: Creature, spells: Array) -> void:
 		if sp.get("bonus", false):
 			details.append("action bonus")
 		if no_enemy_in_range(Session.state, c, sp):
-			details.append("aucun ennemi à portée (%d cases)" % int(sp["range"]))
+			details.append("aucun ennemi à portée (%d cases, sans mur entre eux)" % int(sp["range"]))
 		label += "  ·  " + ", ".join(details)
 		if combat and i < 10 and entry == sp_id:
 			label = "[%d]  %s" % [(i + 1) % 10, label]
@@ -1841,7 +1841,7 @@ static func aim_side(sp: Dictionary) -> String:
 ## Ennemis en vue que c peut viser avec ce sort (à portée).
 static func enemies_in_range(s: GameState, c: Creature, sp: Dictionary) -> Array:
 	var rng := int(sp["range"])
-	return s.monsters().filter(func(m): return s.visible_tiles.has(m.pos) and (rng <= 0 or GameData.dist(c.pos, m.pos) <= rng))
+	return s.monsters().filter(func(m): return s.visible_tiles.has(m.pos) and s.spell_reaches(c, m, rng))
 
 
 ## Seul ennemi à portée du sort : la cible évidente, sans visée (null s'il y en a plusieurs ou aucun).
@@ -1931,6 +1931,10 @@ func _aim_click(tile: Vector2i) -> void:
 	var t := _aim_target_at(tile, info["side"])
 	if t == null:
 		_note("Cliquez sur %s (clic droit ou Échap pour annuler)." % ("un ennemi" if info["side"] == "enemy" else "un allié"))
+		return
+	if info["side"] == "enemy" and not enemies_in_range(Session.state, c, sp).has(t):
+		var why := "un mur bloque la ligne de tir" if GameData.dist(c.pos, t.pos) <= int(sp["range"]) else "%d cases au plus" % int(sp["range"])
+		_note("%s est hors de portée de %s (%s)." % [t.name, sp["name"], why])
 		return
 	if int(sp["range"]) > 0 and GameData.dist(c.pos, t.pos) > int(sp["range"]):
 		_note("%s est hors de portée de %s (%d cases au plus)." % [t.name, sp["name"], int(sp["range"])])
@@ -2028,9 +2032,8 @@ func _update_aim_preview(tile: Vector2i) -> void:
 	map_view.mouse_default_cursor_shape = Control.CURSOR_CROSS
 	var ids: Array = []
 	if side == "enemy":
-		for m in s.monsters():
-			if s.visible_tiles.has(m.pos) and (rng <= 0 or GameData.dist(c.pos, m.pos) <= rng):
-				ids.append(m.id)
+		for m in enemies_in_range(s, c, sp):
+			ids.append(m.id)
 	elif side == "ally":
 		for h in s.living_heroes():
 			if rng <= 0 or GameData.dist(c.pos, h.pos) <= rng:

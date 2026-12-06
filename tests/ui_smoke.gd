@@ -443,6 +443,26 @@ func _run() -> void:
 		game0._cast(pe_i)
 		after = ms.log_lines.slice(ms.log_lines.rfind("-- touche --") + 1)
 		check(game0._aim.is_empty() and not mage2.action_used and not after.any(func(l): return "Poigne" in str(l)), "touche d'un sort sans ennemi à portée : rien n'est lancé (%s)" % [after])
+	# Ennemi visible et assez proche, mais un mur coupe la ligne de tir : ce n'est pas une cible
+	var wall_cell := Vector2i(-1, -1)
+	var wall_keep := 0
+	if GameData.dist(mage2.pos, rat.pos) >= 2:
+		for q in ms._cells_near(mage2.pos, 10):
+			if q == mage2.pos or q == rat.pos or ms.dungeon.get_tile(q) == Dungeon.WALL:
+				continue
+			wall_keep = ms.dungeon.get_tile(q)
+			ms.dungeon.tiles[q.y * ms.dungeon.width + q.x] = Dungeon.WALL
+			if not ms.dungeon.line_clear(mage2.pos, rat.pos):
+				wall_cell = q
+				break
+			ms.dungeon.tiles[q.y * ms.dungeon.width + q.x] = wall_keep
+	check(wall_cell.x >= 0 and ms.visible_tiles.has(rat.pos) and GameData.dist(mage2.pos, rat.pos) <= int(tdf["range"]), "mur entre le magicien et un ennemi visible, à portée")
+	if wall_cell.x >= 0:
+		check(game0.enemies_in_range(ms, mage2, tdf).is_empty() and game0.no_enemy_in_range(ms, mage2, tdf) and not game0._can_cast_now(mage2, "trait_de_feu"),
+			"mur sur la ligne de tir : ennemi hors de portée, Trait de feu grisé")
+		check(not ms.spell_reaches(mage2, rat, int(tdf["range"])), "même règle que le jeu (ligne de tir)")
+		ms.dungeon.tiles[wall_cell.y * ms.dungeon.width + wall_cell.x] = wall_keep
+		check(game0.enemies_in_range(ms, mage2, tdf).has(rat), "mur retiré : l'ennemi redevient une cible")
 	mage2.pos = mage_pos
 	check(not game0.no_enemy_in_range(ms, mage2, GameData.SPELLS["soins"]), "sort de soutien : jamais grisé par la portée")
 	ms.mode = GameState.EXPLORE
