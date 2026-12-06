@@ -200,32 +200,32 @@ static func choose(guild: Guild, choice_id: String, option_id: String) -> String
 	var made: Dictionary = choices_of(guild).duplicate()
 	made[choice_id] = option_id
 	guild.campaign["choices"] = made
-	var out := "Choix retenu : %s." % o["name"]
+	var out := Lang.f("Choix retenu : %s.", [Lang.t(o["name"])])
 	if o.has("gold"):
 		guild.gold += int(o["gold"])
-		out += " La guilde reçoit %d po." % int(o["gold"])
+		out += Lang.f(" La guilde reçoit %d po.", [int(o["gold"])])
 	if o.get("unique", false):
 		var free: Array = GameData.unique_ids().filter(func(u): return not guild.unique_ids().has(u))
 		if free.is_empty():
 			guild.gold += 1000
-			out += " Plus aucun objet unique à offrir : les nains versent 1 000 po."
+			out += Lang.t(" Plus aucun objet unique à offrir : les nains versent 1 000 po.")
 		else:
 			var it := GameData.new_item(free[randi() % free.size()])
 			guild.stash.append(it)
-			out += " Objet unique ajouté au coffre : %s." % GameData.item_name(it)
+			out += Lang.f(" Objet unique ajouté au coffre : %s.", [GameData.item_name(it)])
 	return out
 
 
 ## Épilogue de la campagne selon les choix de la guilde.
 static func epilogue(guild: Guild) -> String:
 	var cp := data(id_of(guild))
-	var parts: Array = [str(cp.get("epilogue_start", ""))]
+	var parts: Array = [Lang.t(str(cp.get("epilogue_start", "")))]
 	var made := choices_of(guild)
 	for cho in cp.get("choices", []):
 		var o := option(cho, str(made.get(cho["id"], "")))
 		if not o.is_empty():
-			parts.append(str(o["epilogue"]))
-	parts.append(str(cp.get("epilogue_end", "")))
+			parts.append(str(Lang.t(o["epilogue"])))
+	parts.append(Lang.t(str(cp.get("epilogue_end", ""))))
 	return "\n\n".join(parts.filter(func(t): return t != ""))
 
 
@@ -263,26 +263,26 @@ static func chapter_contract(index: int, id: String = DEFAULT, choices: Dictiona
 static func effects(c: Dictionary) -> Array:
 	var out: Array = []
 	if c.get("scout", false):
-		out.append("Maëlle vous guide : l'escalier de chaque étage est repéré dès l'arrivée")
+		out.append(Lang.t("Maëlle vous guide : l'escalier de chaque étage est repéré dès l'arrivée"))
 	if c.get("boss_weak", false):
-		out.append("la Lanterne d'aube empêche le Porte-Nuit de se régénérer et de vous terrifier")
+		out.append(Lang.t("la Lanterne d'aube empêche le Porte-Nuit de se régénérer et de vous terrifier"))
 	if float(c.get("boss_hp", 1.0)) < 1.0:
-		out.append("le Porte-Nuit, à peine éveillé, a %d %% de ses PV" % roundi(100 * float(c["boss_hp"])))
+		out.append(Lang.f("le Porte-Nuit, à peine éveillé, a %d %% de ses PV", [roundi(100 * float(c["boss_hp"]))]))
 	if int(c.get("potions", 0)) > 0:
-		out.append("la guilde fournit %d potions de soins au départ" % int(c["potions"]))
+		out.append(Lang.f("la guilde fournit %d potions de soins au départ", [int(c["potions"])]))
 	return out
 
 
 ## « Chapitre 2 : Les cavernes du passeur ».
 static func title(c: Dictionary) -> String:
 	var ch := chapter(int(c.get("chapter", 0)), str(c.get("campaign", DEFAULT)))
-	return "Chapitre %d : %s" % [int(c.get("chapter", 0)) + 1, ch.get("title", "?")]
+	return Lang.f("Chapitre %d : %s", [int(c.get("chapter", 0)) + 1, Lang.t(ch.get("title", "?"))])
 
 
 static func goal(c: Dictionary) -> String:
 	if c.has("goal"):
-		return str(c["goal"])
-	return str(chapter(int(c.get("chapter", 0)), str(c.get("campaign", DEFAULT))).get("goal", ""))
+		return str(Lang.t(c["goal"]))
+	return str(Lang.t(chapter(int(c.get("chapter", 0)), str(c.get("campaign", DEFAULT))).get("goal", "")))
 
 
 ## Profondeur minimale de l'étage floor_num pour ce contrat (0 : pas de minimum) : le dernier

@@ -1,12 +1,15 @@
 extends Control
-## Écran Réglages (depuis le menu principal) : son et tutoriel.
+## Écran Réglages (depuis le menu principal) : langue, son et tutoriel.
 
 signal back_requested
+## Langue changée : main reconstruit l'écran pour l'afficher dans la nouvelle langue.
+signal language_changed
 
 const SoundSettings := preload("res://scripts/ui/sound_settings.gd")
 const Tutorial := preload("res://scripts/ui/tutorial.gd")
 
 var tutorial_btn: Button
+var language_opt: OptionButton
 var _tutorial_hint: Label
 
 
@@ -26,6 +29,26 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 44)
 	title.add_theme_color_override("font_color", Color("#ffd75e"))
 	box.add_child(title)
+	var lsec := Label.new()
+	lsec.text = "Langue"
+	lsec.add_theme_font_size_override("font_size", 22)
+	box.add_child(lsec)
+	language_opt = OptionButton.new()
+	language_opt.custom_minimum_size = Vector2(0, 40)
+	# Noms des langues jamais traduits : chacun reconnaît la sienne.
+	language_opt.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	var codes := ["auto"] + Lang.LANGUAGES.keys()
+	for code in codes:
+		var label: String = Lang.LANGUAGES.get(code, "")
+		if code == "auto":
+			label = Lang.f("Langue du système (%s)", [Lang.LANGUAGES[Lang.system_language()]])
+		language_opt.add_item(label)
+		language_opt.set_item_metadata(language_opt.item_count - 1, code)
+	language_opt.select(codes.find(Lang.setting()))
+	language_opt.item_selected.connect(func(i: int):
+		Lang.set_language(str(language_opt.get_item_metadata(i)))
+		language_changed.emit())
+	box.add_child(language_opt)
 	var section := Label.new()
 	section.text = "Son"
 	section.add_theme_font_size_override("font_size", 22)

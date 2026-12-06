@@ -192,10 +192,10 @@ func _ready() -> void:
 	v.add_child(help)
 	_help_dialog = AcceptDialog.new()
 	_help_dialog.title = "Commandes"
-	_help_dialog.ok_button_text = "Fermer"
+	_help_dialog.ok_button_text = Lang.t("Fermer")
 	_help_dialog.dialog_autowrap = true
 	_help_dialog.min_size = Vector2i(620, 0)
-	_help_dialog.dialog_text = HELP_TEXT
+	_help_dialog.dialog_text = Lang.t(HELP_TEXT)
 	add_child(_help_dialog)
 	_spell_menu = PopupMenu.new()
 	_spell_menu.id_pressed.connect(_on_spell_menu)
@@ -452,7 +452,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if k.keycode == KEY_M and not k.echo:
 		Sons.set_muted(not Sons.muted)
-		_note("Son coupé." if Sons.muted else "Son rétabli.")
+		_note(Lang.t("Son coupé.") if Sons.muted else Lang.t("Son rétabli."))
 		get_viewport().set_input_as_handled()
 		return
 	if k.keycode == KEY_F9:
@@ -586,7 +586,7 @@ func _cycle_target() -> void:
 func _attack() -> void:
 	_ensure_target()
 	if target_id < 0:
-		_note("Aucune cible en vue.")
+		_note(Lang.t("Aucune cible en vue."))
 		return
 	# Cible hors d'atteinte : le héros s'en approche (en enjambant ses alliés), puis frappe.
 	var s: GameState = Session.state
@@ -699,7 +699,7 @@ func _cast(index: int) -> void:
 	# sinon on vise à la souris parmi ceux qui le sont.
 	var ts := enemies_in_range(Session.state, c, sp)
 	if ts.is_empty():
-		_note("%s : aucun ennemi à portée (%d cases au plus, sans mur entre eux)." % [sp["name"], int(sp["range"])])
+		_note(Lang.f("%s : aucun ennemi à portée (%d cases au plus, sans mur entre eux).", [Lang.t(sp["name"]), int(sp["range"])]))
 		return
 	var t := Session.state.get_creature(target_id)
 	if t != null and ts.has(t):
@@ -894,7 +894,7 @@ func _disengage() -> void:
 
 func _save() -> void:
 	if Session.state.mode != GameState.EXPLORE:
-		_note("Impossible de sauvegarder pendant un combat.")
+		_note(Lang.t("Impossible de sauvegarder pendant un combat."))
 		return
 	_open_panel("save")
 
@@ -913,7 +913,7 @@ func _open_panel(panel_mode: String) -> void:
 		_modal.queue_free()
 	var p := SavePanel.new()
 	p.mode = panel_mode
-	p.saved.connect(func(slot): _note("Partie sauvegardée dans l'emplacement %s." % slot))
+	p.saved.connect(func(slot): _note(Lang.f("Partie sauvegardée dans l'emplacement %s.", [slot])))
 	p.load_requested.connect(func(slot): load_slot_requested.emit(slot))
 	p.closed.connect(func(): _modal = null)
 	_modal = p
@@ -942,10 +942,10 @@ func _open_pause() -> void:
 	box.add_child(title)
 	var in_combat := Session.state.mode == GameState.COMBAT
 	var entries := [
-		["Reprendre [Échap]", _close_modal, true],
-		["Sauvegarder [F5]" if not in_combat else "Sauvegarder (impossible en combat)", func(): _open_panel("save"), not in_combat],
-		["Charger une partie [F9]", func(): _open_panel("load"), true],
-		["Retour au menu principal", _to_menu, true],
+		[Lang.t("Reprendre [Échap]"), _close_modal, true],
+		[Lang.t("Sauvegarder [F5]") if not in_combat else Lang.t("Sauvegarder (impossible en combat)"), func(): _open_panel("save"), not in_combat],
+		[Lang.t("Charger une partie [F9]"), func(): _open_panel("load"), true],
+		[Lang.t("Retour au menu principal"), _to_menu, true],
 	]
 	for e in entries:
 		var b := Button.new()
@@ -1010,12 +1010,12 @@ func _open_event(ev: Dictionary) -> void:
 	head_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(head_text)
 	var title := Label.new()
-	title.text = ed["name"]
+	title.text = Lang.t(ed["name"])
 	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color("#ffd75e"))
 	head_text.add_child(title)
 	var desc := Label.new()
-	desc.text = ed["desc"]
+	desc.text = Lang.t(ed["desc"])
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(420, 0)
 	desc.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
@@ -1024,7 +1024,7 @@ func _open_event(ev: Dictionary) -> void:
 	for o in s.event_options(ev):
 		_event_choices.append(o["id"] if o["enabled"] else "")
 		var b := Button.new()
-		b.text = "%d. %s" % [_event_choices.size(), o["label"]]
+		b.text = "%d. %s" % [_event_choices.size(), Lang.t(o["label"])]
 		b.custom_minimum_size = Vector2(0, 42)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_size_override("font_size", 17)
@@ -1033,7 +1033,7 @@ func _open_event(ev: Dictionary) -> void:
 		b.pressed.connect(_event_choice.bind(o["id"]))
 		box.add_child(b)
 		var tip := Label.new()
-		tip.text = o["tip"] if o["enabled"] else "%s %s" % [o["why"], o["tip"]]
+		tip.text = Lang.t(o["tip"]) if o["enabled"] else "%s %s" % [o["why"], Lang.t(o["tip"])]
 		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tip.custom_minimum_size = Vector2(520, 0)
 		tip.add_theme_font_size_override("font_size", 13)
@@ -1114,7 +1114,7 @@ func _on_tile_clicked(tile: Vector2i, button: int) -> void:
 	if s.mode == GameState.COMBAT:
 		path = s.find_path(actor.pos, tile, false, true, actor.team)
 		if path.size() > actor.moves_left:
-			_note("Trop loin : %d cases de déplacement restantes." % actor.moves_left)
+			_note(Lang.f("Trop loin : %d cases de déplacement restantes.", [actor.moves_left]))
 			return
 	else:
 		path = s.find_path(actor.pos, tile, true, true)
@@ -1136,41 +1136,41 @@ func _describe(tile: Vector2i) -> void:
 		return
 	var c := s.creature_at(tile)
 	if c != null and (c.is_hero or s.visible_tiles.has(tile)):
-		var desc := "%s — %s, PV %d/%d, CA %d. Attaques : %s" % [c.name, c.class_label(), c.hp, c.max_hp, c.ac(), c.attack_summary()]
+		var desc := Lang.f("%s — %s, PV %d/%d, CA %d. Attaques : %s", [c.name, c.class_label(), c.hp, c.max_hp, c.ac(), c.attack_summary()])
 		if not c.conditions.is_empty():
 			desc += "\n" + GameData.cond_help(c.conditions)
 		_note(desc)
 		return
 	match s.dungeon.get_tile(tile):
 		Dungeon.WALL:
-			_note("Un mur de pierre.")
+			_note(Lang.t("Un mur de pierre."))
 		Dungeon.STAIRS:
-			_note("Un escalier qui descend vers l'étage suivant.")
+			_note(Lang.t("Un escalier qui descend vers l'étage suivant."))
 		_:
 			for ch in s.chests:
 				if ch["pos"] == tile:
-					_note("Un coffre (vide)." if ch["opened"] else "Un coffre fermé. Marchez dessus pour l'ouvrir.")
+					_note(Lang.t("Un coffre (vide).") if ch["opened"] else Lang.t("Un coffre fermé. Marchez dessus pour l'ouvrir."))
 					return
 			var ev = s.event_at(tile)
 			if ev != null:
 				var ed: Dictionary = GameData.EVENTS[ev["kind"]]
-				_note("%s : %s" % [ed["name"], "il n'y a plus rien à faire ici." if ev["done"] else ed["desc"] + "\nMarchez dessus pour choisir quoi faire."])
+				_note("%s : %s" % [Lang.t(ed["name"]), Lang.t("il n'y a plus rien à faire ici.") if ev["done"] else Lang.t(ed["desc"]) + Lang.t("\nMarchez dessus pour choisir quoi faire.")])
 				return
 			var t = s.trap_at(tile)
 			if t != null and t["found"]:
 				var td: Dictionary = GameData.TRAPS[t["kind"]]
 				if t.get("disarmed", false):
-					_note("%s, désamorcé." % td["name"])
+					_note(Lang.f("%s, désamorcé.", [Lang.t(td["name"])]))
 				elif t["spent"]:
-					_note("%s, déjà déclenché." % td["name"])
+					_note(Lang.f("%s, déjà déclenché.", [Lang.t(td["name"])]))
 				else:
-					_note("%s (DD %d). %s\nLes héros refusent d'y marcher : contournez-le, ou désamorcez-le [N] depuis une case voisine." % [td["name"], t["dc"], td["desc"]])
+					_note(Lang.f("%s (DD %d). %s\nLes héros refusent d'y marcher : contournez-le, ou désamorcez-le [N] depuis une case voisine.", [Lang.t(td["name"]), t["dc"], Lang.t(td["desc"])]))
 				return
 			for sd in s.dungeon.secrets:
 				if sd["pos"] == tile and sd["found"]:
-					_note("Une porte secrète, ouverte.")
+					_note(Lang.t("Une porte secrète, ouverte."))
 					return
-			_note("Le sol du donjon.")
+			_note(Lang.t("Le sol du donjon."))
 
 
 # ---------------------------------------------------------------- affichage
@@ -1212,10 +1212,10 @@ func _refresh() -> void:
 	if s.floor_num != _last_floor and s.mode == GameState.EXPLORE and not s.game_over:
 		_last_floor = s.floor_num
 		if Session.save_game("auto"):
-			_note("Nouvel étage : sauvegarde automatique.")
-	header.text = "%s  ·  étage %d / %d  ·  prof. %d\n%s · %d po · Potions : %d · Parchemins : %d" % [GameData.THEMES[s.theme]["name"], s.floor_num, s.floors,
-		s.depth, GameData.DIFFICULTIES[s.difficulty]["name"], s.gold, s.potions, s.scrolls.values().reduce(func(acc, n): return acc + int(n), 0)]
-	header.tooltip_text = _wrap("%s.\n\nProfondeur : niveau de danger de l'étage (monstres, or, objets).\n\n%s" % [GameData.THEMES[s.theme]["intro"].trim_suffix("."), GameData.DIFFICULTIES[s.difficulty]["desc"]])
+			_note(Lang.t("Nouvel étage : sauvegarde automatique."))
+	header.text = Lang.f("%s  ·  étage %d / %d  ·  prof. %d\n%s · %d po · Potions : %d · Parchemins : %d", [Lang.t(GameData.THEMES[s.theme]["name"]), s.floor_num, s.floors,
+		s.depth, Lang.t(GameData.DIFFICULTIES[s.difficulty]["name"]), s.gold, s.potions, s.scrolls.values().reduce(func(acc, n): return acc + int(n), 0)])
+	header.tooltip_text = _wrap(Lang.f("%s.\n\nProfondeur : niveau de danger de l'étage (monstres, or, objets).\n\n%s", [Lang.t(GameData.THEMES[s.theme]["intro"]).trim_suffix("."), Lang.t(GameData.DIFFICULTIES[s.difficulty]["desc"])]))
 	if not s.contract.is_empty():
 		header.text += "\n" + s.contract_progress()
 		header.tooltip_text += "\n\n" + _wrap(Contracts.describe(s.contract, int(s.contract.get("prime", 0))))
@@ -1236,7 +1236,7 @@ func _refresh() -> void:
 			overlay_summary.text = Session.finish_expedition()
 			if Session.campaign_ended:
 				overlay_btn.text = "Épilogue de la campagne"
-		overlay_label.text = "VICTOIRE !" if s.victory else "Le groupe a péri..."
+		overlay_label.text = "VICTOIRE !" if s.victory else Lang.t("Le groupe a péri...")
 		overlay_label.add_theme_color_override("font_color", Color("#ffd75e") if s.victory else Color("#ff6b6b"))
 		overlay.visible = true
 
@@ -1255,9 +1255,9 @@ func _refresh_party(s: GameState) -> void:
 		line.scroll_active = false
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var mark := "► " if h == actor else ""
-		var lead_mark := " [color=#ffd75e](chef)[/color]" if s.mode == GameState.EXPLORE and h == s.leader() else ""
-		line.text = "%s[b][color=%s]%s[/color][/b] — %s niv. %d%s" % [
-			mark, h.color, h.name, GameData.CLASSES[h.cls]["name"], h.level, lead_mark]
+		var lead_mark := Lang.t(" [color=#ffd75e](chef)[/color]") if s.mode == GameState.EXPLORE and h == s.leader() else ""
+		line.text = Lang.f("%s[b][color=%s]%s[/color][/b] — %s niv. %d%s", [
+			mark, h.color, h.name, Lang.t(GameData.CLASSES[h.cls]["name"]), h.level, lead_mark])
 		box.add_child(line)
 		var row := HBoxContainer.new()
 		box.add_child(row)
@@ -1268,10 +1268,10 @@ func _refresh_party(s: GameState) -> void:
 			hp_text.text = "MORT"
 			hp_text.add_theme_color_override("font_color", Color("#ff6b6b"))
 		elif h.hp <= 0:
-			hp_text.text = "INCONSCIENT (stabilisé)" if h.stable else "INCONSCIENT (%d✓ %d✗)" % [h.death_successes, h.death_failures]
+			hp_text.text = "INCONSCIENT (stabilisé)" if h.stable else Lang.f("INCONSCIENT (%d✓ %d✗)", [h.death_successes, h.death_failures])
 			hp_text.add_theme_color_override("font_color", Color("#ff9a50"))
 		else:
-			hp_text.text = "PV %d / %d%s · CA %d" % [h.hp, h.max_hp, " (+%d)" % h.temp_hp if h.temp_hp > 0 else "", h.ac()]
+			hp_text.text = Lang.f("PV %d / %d%s · CA %d", [h.hp, h.max_hp, " (+%d)" % h.temp_hp if h.temp_hp > 0 else "", h.ac()])
 		row.add_child(hp_text)
 		var bar := ProgressBar.new()
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1289,37 +1289,37 @@ func _refresh_party(s: GameState) -> void:
 		row.add_child(bar)
 		var extras: Array = []
 		if h.level < GameData.MAX_LEVEL:
-			extras.append("PX %d %%" % int(100.0 * (h.xp - GameData.XP_THRESHOLDS[h.level - 1]) / (GameData.XP_THRESHOLDS[h.level] - GameData.XP_THRESHOLDS[h.level - 1])))
+			extras.append(Lang.f("PX %d %%", [int(100.0 * (h.xp - GameData.XP_THRESHOLDS[h.level - 1]) / (GameData.XP_THRESHOLDS[h.level] - GameData.XP_THRESHOLDS[h.level - 1]))]))
 		if h.slots_max > 0:
-			extras.append("Sorts %d/%d" % [h.slots, h.slots_max])
+			extras.append(Lang.f("Sorts %d/%d", [h.slots, h.slots_max]))
 		if h.cls == "guerrier":
-			extras.append("Second souffle " + ("prêt" if h.second_wind_ready else "utilisé"))
+			extras.append(Lang.t("Second souffle ") + (Lang.t("prêt") if h.second_wind_ready else Lang.t("utilisé")))
 		if h.uses.has("surge"):
-			extras.append("Fougue %d" % h.uses_left("surge"))
+			extras.append(Lang.f("Fougue %d", [h.uses_left("surge")]))
 		if h.uses.has("channel"):
-			extras.append("Renvoi " + ("prêt" if h.uses_left("channel") > 0 else "utilisé"))
+			extras.append(Lang.t("Renvoi ") + (Lang.t("prêt") if h.uses_left("channel") > 0 else Lang.t("utilisé")))
 		if h.uses.has("luck"):
-			extras.append("Coup de chance " + ("prêt" if h.uses_left("luck") > 0 else "utilisé"))
+			extras.append(Lang.t("Coup de chance ") + (Lang.t("prêt") if h.uses_left("luck") > 0 else Lang.t("utilisé")))
 		if h.uses.has("rage"):
-			extras.append("EN RAGE" if h.raging else ("Rage illimitée" if h.level >= 20 else "Rage %d" % h.uses_left("rage")))
+			extras.append(Lang.t("EN RAGE") if h.raging else (Lang.t("Rage illimitée") if h.level >= 20 else Lang.f("Rage %d", [h.uses_left("rage")])))
 		if h.uses.has("lay"):
-			extras.append("Imposition %d PV" % h.uses_left("lay"))
+			extras.append(Lang.f("Imposition %d PV", [h.uses_left("lay")]))
 		if h.smite_armed:
-			extras.append("Châtiment armé")
+			extras.append(Lang.t("Châtiment armé"))
 		if h.wild_shape:
-			extras.append("FORME SAUVAGE")
+			extras.append(Lang.t("FORME SAUVAGE"))
 		elif h.uses.has("wild"):
-			extras.append("Forme sauvage illimitée" if h.level >= 20 else "Forme sauvage %d" % h.uses_left("wild"))
+			extras.append(Lang.t("Forme sauvage illimitée") if h.level >= 20 else Lang.f("Forme sauvage %d", [h.uses_left("wild")]))
 		if h.uses.has("inspiration"):
-			extras.append("Inspiration %d" % h.uses_left("inspiration"))
+			extras.append(Lang.f("Inspiration %d", [h.uses_left("inspiration")]))
 		if h.uses.has("sorcery"):
-			extras.append("Sorcellerie %d" % h.uses_left("sorcery"))
+			extras.append(Lang.f("Sorcellerie %d", [h.uses_left("sorcery")]))
 		if h.quickened:
-			extras.append("Sort accéléré")
+			extras.append(Lang.t("Sort accéléré"))
 		if h.uses.has("ki"):
-			extras.append("Ki %d" % h.uses_left("ki"))
+			extras.append(Lang.f("Ki %d", [h.uses_left("ki")]))
 		if h.stun_armed:
-			extras.append("Frappe étourdissante armée")
+			extras.append(Lang.t("Frappe étourdissante armée"))
 		var w = h.equipment.get("arme")
 		if w != null and int(w.get("bonus", 0)) > 0:
 			extras.append(GameData.item_name(w))
@@ -1330,7 +1330,7 @@ func _refresh_party(s: GameState) -> void:
 			st.scroll_active = false
 			st.mouse_filter = Control.MOUSE_FILTER_PASS
 			st.add_theme_font_size_override("normal_font_size", 13)
-			st.text = "   États : " + GameData.cond_bbcode(h.conditions)
+			st.text = Lang.t("   États : ") + GameData.cond_bbcode(h.conditions)
 			st.tooltip_text = _wrap(GameData.cond_help(h.conditions))
 			box.add_child(st)
 		if not extras.is_empty() and s.mode == GameState.COMBAT:
@@ -1350,7 +1350,7 @@ func _refresh_party(s: GameState) -> void:
 
 
 func _yes(b: bool) -> String:
-	return "[color=#8ef08e]disponible[/color]" if b else "[color=#9a9a9a]utilisée[/color]"
+	return Lang.t("[color=#8ef08e]disponible[/color]") if b else Lang.t("[color=#9a9a9a]utilisée[/color]")
 
 
 ## Ordre d'initiative sur une seule ligne, à partir du combattant dont c'est le tour : ceux qui
@@ -1368,72 +1368,72 @@ func _initiative_line(s: GameState) -> String:
 	var font := turn_label.get_theme_font("normal_font")
 	var fsize := turn_label.get_theme_font_size("normal_font_size")
 	var width: float = (turn_label.size.x if turn_label.size.x > 50.0 else 456.0) - 12.0
-	var plain := "Initiative : "
+	var plain := Lang.t("Initiative : ")
 	var shown: Array = []
 	for j in entries.size():
 		var cand: String = plain + ("" if j == 0 else " › ") + entries[j][1]
 		var rest: int = entries.size() - j - 1
-		var suffix := (" › +%d" % rest) if rest > 0 else ""
+		var suffix := (Lang.f(" › +%d", [rest])) if rest > 0 else ""
 		if j > 0 and font.get_string_size(cand + suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x > width:
 			break
 		plain = cand
 		shown.append(entries[j][0])
-	var line := "Initiative : " + " › ".join(shown)
+	var line := Lang.t("Initiative : ") + " › ".join(shown)
 	var hidden := entries.size() - shown.size()
 	if hidden > 0:
-		line += " › [color=#9a9aa8]+%d[/color]" % hidden
+		line += Lang.f(" › [color=#9a9aa8]+%d[/color]", [hidden])
 	return line
 
 
 func _refresh_turn(s: GameState) -> void:
 	var c := s.current_actor()
 	round_banner.visible = s.mode == GameState.COMBAT and not s.game_over and not s.victory
-	round_banner.text = "Combat — round %d" % s.round_num
+	round_banner.text = Lang.f("Combat — round %d", [s.round_num])
 	if s.mode == GameState.EXPLORE:
 		var lead_name: String = c.name if c != null else "?"
-		turn_label.text = "[b]Exploration[/b] — %s mène le groupe. Ouvrez les coffres et trouvez l'escalier qui descend.%s" % [lead_name, _bless_text(s)]
+		turn_label.text = Lang.f("[b]Exploration[/b] — %s mène le groupe. Ouvrez les coffres et trouvez l'escalier qui descend.%s", [lead_name, _bless_text(s)])
 		return
 	var t := _initiative_line(s) + "\n"
 	if c != null and c.is_hero:
 		var act := _yes(not c.action_used)
 		if c.attacks_left > 0:
-			act = "[color=#8ef08e]encore %d attaque(s)[/color]" % c.attacks_left
-		t += "Tour de [b]%s[/b] : déplacement %d/%d · action %s · action bonus %s" % [c.name, c.moves_left, c.speed, act, _yes(not c.bonus_used)]
+			act = Lang.f("[color=#8ef08e]encore %d attaque(s)[/color]", [c.attacks_left])
+		t += Lang.f("Tour de [b]%s[/b] : déplacement %d/%d · action %s · action bonus %s", [c.name, c.moves_left, c.speed, act, _yes(not c.bonus_used)])
 		if c.slots_max > 0:
-			t += " · réserve de sorts [b]%d/%d[/b]" % [c.slots, c.slots_max]
+			t += Lang.f(" · réserve de sorts [b]%d/%d[/b]", [c.slots, c.slots_max])
 		if not c.conditions.is_empty():
 			t += "\n%s : %s" % [c.name, GameData.cond_bbcode(c.conditions)]
 			var fear := s.fear_source(c)
 			if fear != null:
-				t += " (ne peut pas s'approcher de %s)" % fear.name
+				t += Lang.f(" (ne peut pas s'approcher de %s)", [fear.name])
 		var stances: Array = []
 		if c.raging:
-			stances.append("en rage")
+			stances.append(Lang.t("en rage"))
 		if c.reckless:
-			stances.append("téméraire")
+			stances.append(Lang.t("téméraire"))
 		if c.smite_armed:
-			stances.append("châtiment armé")
+			stances.append(Lang.t("châtiment armé"))
 		var marked := s.get_creature(c.marked_id) if c.marked_id >= 0 else null
 		if marked != null:
-			stances.append("marque sur %s" % marked.name)
+			stances.append(Lang.f("marque sur %s", [marked.name]))
 		if not stances.is_empty():
 			t += "
 [color=#ffd75e]%s : %s[/color]" % [c.name, ", ".join(stances)]
 		var threats := s.threatening(c, c.pos)
 		if not threats.is_empty():
-			t += "\n[color=#ff9a50]Au contact de %s : s'en éloigner provoque une attaque d'opportunité (sauf en se désengageant [E]).[/color]" % \
-				", ".join(threats.map(func(e): return e.name))
+			t += Lang.f("\n[color=#ff9a50]Au contact de %s : s'en éloigner provoque une attaque d'opportunité (sauf en se désengageant [E]).[/color]",
+				[", ".join(threats.map(func(e): return Lang.t(e.name)))])
 		elif c.disengaged:
-			t += "\n[color=#8ef08e]Désengagé : se déplace sans provoquer d'attaque d'opportunité.[/color]"
+			t += Lang.t("\n[color=#8ef08e]Désengagé : se déplace sans provoquer d'attaque d'opportunité.[/color]")
 	elif c != null:
-		t += "[color=#ff9a50]%s agit...[/color]" % c.name
+		t += Lang.f("[color=#ff9a50]%s agit...[/color]", [c.name])
 	turn_label.text = t + _bless_text(s)
 
 
 func _bless_text(s: GameState) -> String:
 	if not s.blessed:
 		return ""
-	return "\n[color=#ffd75e]Groupe béni : +1d4 aux attaques avec une arme et aux jets de sauvegarde, jusqu'à la fin de l'étage.[/color]"
+	return Lang.t("\n[color=#ffd75e]Groupe béni : +1d4 aux attaques avec une arme et aux jets de sauvegarde, jusqu'à la fin de l'étage.[/color]")
 
 
 func _refresh_target(s: GameState) -> void:
@@ -1443,12 +1443,12 @@ func _refresh_target(s: GameState) -> void:
 	if c != null and not c.is_hero:
 		c = s.leader()   # pendant le tour d'un monstre, distance mesurée depuis le groupe
 	if t != null and c != null:
-		lines.append("[b]Cible[/b] : [color=%s]%s[/color] — PV %d/%d, CA %d, à %d case(s)" % [t.color, t.name, t.hp, t.max_hp, t.ac(), GameData.dist(c.pos, t.pos)])
+		lines.append(Lang.f("[b]Cible[/b] : [color=%s]%s[/color] — PV %d/%d, CA %d, à %d case(s)", [t.color, t.name, t.hp, t.max_hp, t.ac(), GameData.dist(c.pos, t.pos)]))
 		if not t.conditions.is_empty():
 			lines.append("   " + GameData.cond_bbcode(t.conditions))
 	var a := s.get_creature(ally_id)
 	if a != null:
-		lines.append("[b]Allié sélectionné[/b] : %s (soins, potion)" % a.name)
+		lines.append(Lang.f("[b]Allié sélectionné[/b] : %s (soins, potion)", [a.name]))
 	target_label.text = "\n".join(lines)
 	_fit_side.call_deferred()
 	# Créature survolée : bulle posée près de sa figurine sur la carte (plus dans ce panneau).
@@ -1462,8 +1462,8 @@ func _refresh_target(s: GameState) -> void:
 func _hover_text(h: Creature) -> String:
 	var t := "[b][color=%s]%s[/color][/b]" % [h.color, h.name]
 	if h.is_hero:
-		t += " — %s, niv. %d" % [h.class_label(), h.level]
-	t += "\nPV %d/%d · CA %d" % [h.hp, h.max_hp, h.ac()]
+		t += Lang.f(" — %s, niv. %d", [h.class_label(), h.level])
+	t += Lang.f("\nPV %d/%d · CA %d", [h.hp, h.max_hp, h.ac()])
 	if not h.conditions.is_empty():
 		t += "\n" + GameData.cond_bbcode(h.conditions)
 	return t
@@ -1490,7 +1490,7 @@ func _btn(text: String, cb: Callable, enabled: bool = true, tip: String = "", wh
 	b.text = text
 	var full := tip
 	if not enabled and why != "":
-		full += ("\n\n" if tip != "" else "") + "Indisponible : " + why
+		full += ("\n\n" if tip != "" else "") + Lang.t("Indisponible : ") + why
 	b.tooltip_text = _wrap(full)
 	# Libellés longs (sorts de haut niveau) : tronqués pour ne pas élargir le panneau.
 	b.clip_text = true
@@ -1563,112 +1563,112 @@ func _fill_actions(s: GameState) -> void:
 	if s.mode == GameState.COMBAT:
 		if c == null or not c.is_hero:
 			return
-		var action_why := "%s a déjà utilisé son action ce tour-ci." % c.name
-		var bonus_why := "%s a déjà utilisé son action bonus ce tour-ci." % c.name
+		var action_why := Lang.f("%s a déjà utilisé son action ce tour-ci.", [c.name])
+		var bonus_why := Lang.f("%s a déjà utilisé son action bonus ce tour-ci.", [c.name])
 		var can_attack := not c.action_used or c.attacks_left > 0
 		var n_att := c.num_attacks()
-		_btn("Attaquer la cible [F]", _attack, can_attack,
-			"Attaque la cible sélectionnée avec l'arme adaptée à la distance (contact ou tir). Hors d'atteinte, le héros s'en approche d'abord s'il le peut (en enjambant ses alliés), puis frappe.\n%s : %s.\nArmes : %s" % [
-				c.name, "%d attaques par action" % n_att if n_att > 1 else "1 attaque par action", c.attack_summary()],
+		_btn(Lang.t("Attaquer la cible [F]"), _attack, can_attack,
+			Lang.f("Attaque la cible sélectionnée avec l'arme adaptée à la distance (contact ou tir). Hors d'atteinte, le héros s'en approche d'abord s'il le peut (en enjambant ses alliés), puis frappe.\n%s : %s.\nArmes : %s", [
+				c.name, Lang.t("%d attaques par action") % n_att if n_att > 1 else Lang.t("1 attaque par action"), c.attack_summary()]),
 			action_why)
 		var spells := _usable_spells(c)
 		if not spells.is_empty():
 			var n_ready := spells.filter(func(id): return _can_cast_now(c, id)).size()
-			_btn("Sorts (%d) [1-9] ▾" % n_ready, _open_spell_menu.bind(c, spells), n_ready > 0,
-				"Ouvre la liste des sorts de %s : %d sort(s) lançable(s) maintenant, réserve de sorts %d/%d, DD des sorts %d.\nLes touches 1 à 9 et 0 lancent directement un sort." % [
-					c.name, n_ready, c.slots, c.slots_max, c.spell_dc()],
-				"%s, sous forme de bête, ne peut pas lancer de sort." % c.name if c.wild_shape and c.level < 18 else "réserve de sorts insuffisante, ou action déjà utilisée ce tour-ci.")
+			_btn(Lang.f("Sorts (%d) [1-9] ▾", [n_ready]), _open_spell_menu.bind(c, spells), n_ready > 0,
+				Lang.f("Ouvre la liste des sorts de %s : %d sort(s) lançable(s) maintenant, réserve de sorts %d/%d, DD des sorts %d.\nLes touches 1 à 9 et 0 lancent directement un sort.", [
+					c.name, n_ready, c.slots, c.slots_max, c.spell_dc()]),
+				Lang.f("%s, sous forme de bête, ne peut pas lancer de sort.", [c.name]) if c.wild_shape and c.level < 18 else Lang.t("réserve de sorts insuffisante, ou action déjà utilisée ce tour-ci."))
 		var magic_items := _item_entries(c)
 		if not magic_items.is_empty():
 			var n_items := magic_items.filter(func(id): return _can_cast_now(c, id)).size()
-			_btn("Objets magiques (%d) ▾" % n_items, _open_spell_menu.bind(c, magic_items), n_items > 0,
-				"Baguette et parchemins que %s peut utiliser : une action chacun, sans rien coûter sur la réserve de sorts.\nParchemins du groupe : %s." % [
-					c.name, Guild.scrolls_text(s.scrolls)],
-				"baguette vide, ou action déjà utilisée ce tour-ci.")
+			_btn(Lang.f("Objets magiques (%d) ▾", [n_items]), _open_spell_menu.bind(c, magic_items), n_items > 0,
+				Lang.f("Baguette et parchemins que %s peut utiliser : une action chacun, sans rien coûter sur la réserve de sorts.\nParchemins du groupe : %s.", [
+					c.name, Guild.scrolls_text(s.scrolls)]),
+				Lang.t("baguette vide, ou action déjà utilisée ce tour-ci."))
 		if c.cls == "guerrier":
-			_btn("Second souffle [B]", _bonus, c.second_wind_ready and not c.bonus_used,
-				"Action bonus : %s récupère 1d10 + %d PV (PV actuels %d / %d).\nUne fois par repos." % [c.name, c.level, c.hp, c.max_hp],
-				"déjà utilisé depuis le dernier repos." if not c.second_wind_ready else bonus_why)
+			_btn(Lang.t("Second souffle [B]"), _bonus, c.second_wind_ready and not c.bonus_used,
+				Lang.f("Action bonus : %s récupère 1d10 + %d PV (PV actuels %d / %d).\nUne fois par repos.", [c.name, c.level, c.hp, c.max_hp]),
+				Lang.t("déjà utilisé depuis le dernier repos.") if not c.second_wind_ready else bonus_why)
 			if c.uses.has("surge"):
 				var surge_ok := c.uses_left("surge") > 0 and c.action_used and c.attacks_left == 0
-				_btn("Fougue (%d) [C]" % c.uses_left("surge"), func(): Session.submit({"type": "surge"}), surge_ok,
-					"Une fois l'action utilisée (toutes ses attaques comprises), %s en regagne une nouvelle ce tour-ci : attaquer encore, foncer, boire une potion...\nReste %d utilisation(s) avant le prochain repos." % [c.name, c.uses_left("surge")],
-					"plus d'utilisation avant le prochain repos." if c.uses_left("surge") <= 0 else "utilisez d'abord votre action et toutes vos attaques.")
+				_btn(Lang.f("Fougue (%d) [C]", [c.uses_left("surge")]), func(): Session.submit({"type": "surge"}), surge_ok,
+					Lang.f("Une fois l'action utilisée (toutes ses attaques comprises), %s en regagne une nouvelle ce tour-ci : attaquer encore, foncer, boire une potion...\nReste %d utilisation(s) avant le prochain repos.", [c.name, c.uses_left("surge")]),
+					Lang.t("plus d'utilisation avant le prochain repos.") if c.uses_left("surge") <= 0 else Lang.t("utilisez d'abord votre action et toutes vos attaques."))
 		elif c.cls == "roublard":
-			_btn("Ruse : foncer [B]", _bonus, not c.bonus_used,
-				"Action bonus : %s gagne %d cases de déplacement ce tour-ci et garde son action pour attaquer." % [c.name, c.speed],
+			_btn(Lang.t("Ruse : foncer [B]"), _bonus, not c.bonus_used,
+				Lang.f("Action bonus : %s gagne %d cases de déplacement ce tour-ci et garde son action pour attaquer.", [c.name, c.speed]),
 				bonus_why)
 		elif c.cls == "barbare":
-			var rage_why := "%s est déjà en rage." % c.name if c.raging else ("plus de rage avant le prochain repos." if c.uses_left("rage") <= 0 else bonus_why)
-			_btn("Rage (%s) [B]" % ("∞" if c.level >= 20 else str(c.uses_left("rage"))), _bonus,
+			var rage_why := Lang.f("%s est déjà en rage.", [c.name]) if c.raging else (Lang.t("plus de rage avant le prochain repos.") if c.uses_left("rage") <= 0 else bonus_why)
+			_btn(Lang.f("Rage (%s) [B]", [("∞" if c.level >= 20 else str(c.uses_left("rage")))]), _bonus,
 				not c.raging and not c.bonus_used and c.uses_left("rage") > 0,
-				"Action bonus : jusqu'à la fin du combat, +%d aux dégâts au contact, dégâts des attaques subies divisés par deux, avantage aux JS de Force." % GameData.rage_damage(c.level),
+				Lang.f("Action bonus : jusqu'à la fin du combat, +%d aux dégâts au contact, dégâts des attaques subies divisés par deux, avantage aux JS de Force.", [GameData.rage_damage(c.level)]),
 				rage_why)
 			if c.level >= 2:
-				_btn("Attaque téméraire [C]", _class_key_c, not c.reckless,
-					"Sans coût : avantage à ses attaques au contact pendant ce tour, mais les ennemis l'attaquent avec l'avantage jusqu'à son prochain tour.",
-					"%s attaque déjà avec témérité ce tour-ci." % c.name)
+				_btn(Lang.t("Attaque téméraire [C]"), _class_key_c, not c.reckless,
+					Lang.t("Sans coût : avantage à ses attaques au contact pendant ce tour, mais les ennemis l'attaquent avec l'avantage jusqu'à son prochain tour."),
+					Lang.f("%s attaque déjà avec témérité ce tour-ci.", [c.name]))
 		elif c.cls == "paladin":
-			_btn("Imposition des mains (%d) [T]" % c.uses_left("lay"), _lay_on_hands.bind(c), not c.action_used and c.uses_left("lay") > 0,
-				"Action : rend jusqu'à %d PV (réserve restante) à l'allié sélectionné s'il est au contact, sinon au héros le plus blessé au contact (%s compris)." % [c.uses_left("lay"), c.name],
-				"réserve épuisée : reposez-vous." if c.uses_left("lay") <= 0 else action_why)
+			_btn(Lang.f("Imposition des mains (%d) [T]", [c.uses_left("lay")]), _lay_on_hands.bind(c), not c.action_used and c.uses_left("lay") > 0,
+				Lang.f("Action : rend jusqu'à %d PV (réserve restante) à l'allié sélectionné s'il est au contact, sinon au héros le plus blessé au contact (%s compris).", [c.uses_left("lay"), c.name]),
+				Lang.t("réserve épuisée : reposez-vous.") if c.uses_left("lay") <= 0 else action_why)
 			if c.level >= 2:
-				_btn("Châtiment divin [C]", _class_key_c, not c.smite_armed and c.slots >= 1,
-					"Sans coût immédiat : le prochain coup au contact coûte 1 sur la réserve de sorts pour +2d8 dégâts radiants (+1d8 contre un mort-vivant, doublés sur un critique).",
-					"le châtiment est déjà armé." if c.smite_armed else "réserve de sorts vide : reposez-vous.")
+				_btn(Lang.t("Châtiment divin [C]"), _class_key_c, not c.smite_armed and c.slots >= 1,
+					Lang.t("Sans coût immédiat : le prochain coup au contact coûte 1 sur la réserve de sorts pour +2d8 dégâts radiants (+1d8 contre un mort-vivant, doublés sur un critique)."),
+					Lang.t("le châtiment est déjà armé.") if c.smite_armed else Lang.t("réserve de sorts vide : reposez-vous."))
 		elif c.cls == "druide" and c.level >= 2:
-			_btn("Forme sauvage (%s) [B]" % ("∞" if c.level >= 20 else str(c.uses_left("wild"))), _bonus,
+			_btn(Lang.f("Forme sauvage (%s) [B]", [("∞" if c.level >= 20 else str(c.uses_left("wild")))]), _bonus,
 				not c.wild_shape and not c.bonus_used and c.uses_left("wild") > 0,
-				"Action bonus : jusqu'à la fin du combat, %s prend la forme d'une bête : %d PV temporaires, griffes %s + SAG.%s" % [
-					c.name, GameData.wild_temp_hp(c.level), GameData.wild_claws(c.level), "" if c.level >= 18 else " Il ne peut plus lancer de sort sous cette forme."],
-				"%s est déjà sous forme de bête." % c.name if c.wild_shape else ("plus d'utilisation avant le prochain repos." if c.uses_left("wild") <= 0 else bonus_why))
+				Lang.f("Action bonus : jusqu'à la fin du combat, %s prend la forme d'une bête : %d PV temporaires, griffes %s + SAG.%s", [
+					c.name, GameData.wild_temp_hp(c.level), GameData.wild_claws(c.level), "" if c.level >= 18 else Lang.t(" Il ne peut plus lancer de sort sous cette forme.")]),
+				Lang.f("%s est déjà sous forme de bête.", [c.name]) if c.wild_shape else (Lang.t("plus d'utilisation avant le prochain repos.") if c.uses_left("wild") <= 0 else bonus_why))
 		elif c.cls == "barde":
-			_btn("Inspiration bardique (%d) [B]" % c.uses_left("inspiration"), _bonus, not c.bonus_used and c.uses_left("inspiration") > 0,
-				"Action bonus : l'allié sélectionné (sinon l'allié au contact d'un ennemi) à 12 cases ou moins reçoit un dé d'inspiration (1d%d) qu'il ajoute à son prochain jet d'attaque ou de sauvegarde." % GameData.bardic_die(c.level),
-				"plus d'inspiration avant le prochain repos." if c.uses_left("inspiration") <= 0 else bonus_why)
+			_btn(Lang.f("Inspiration bardique (%d) [B]", [c.uses_left("inspiration")]), _bonus, not c.bonus_used and c.uses_left("inspiration") > 0,
+				Lang.f("Action bonus : l'allié sélectionné (sinon l'allié au contact d'un ennemi) à 12 cases ou moins reçoit un dé d'inspiration (1d%d) qu'il ajoute à son prochain jet d'attaque ou de sauvegarde.", [GameData.bardic_die(c.level)]),
+				Lang.t("plus d'inspiration avant le prochain repos.") if c.uses_left("inspiration") <= 0 else bonus_why)
 		elif c.cls == "ensorceleur" and c.level >= 3:
-			_btn("Sort accéléré (%d pts) [C]" % c.uses_left("sorcery"), _class_key_c, not c.quickened and not c.bonus_used and c.uses_left("sorcery") >= 2,
-				"Pour 2 points de sorcellerie : le prochain sort de %s se lance en action bonus, et il garde son action (pour un autre sort, une attaque...)." % c.name,
-				"le prochain sort est déjà accéléré." if c.quickened else ("pas assez de points de sorcellerie (2)." if c.uses_left("sorcery") < 2 else bonus_why))
+			_btn(Lang.f("Sort accéléré (%d pts) [C]", [c.uses_left("sorcery")]), _class_key_c, not c.quickened and not c.bonus_used and c.uses_left("sorcery") >= 2,
+				Lang.f("Pour 2 points de sorcellerie : le prochain sort de %s se lance en action bonus, et il garde son action (pour un autre sort, une attaque...).", [c.name]),
+				Lang.t("le prochain sort est déjà accéléré.") if c.quickened else (Lang.t("pas assez de points de sorcellerie (2).") if c.uses_left("sorcery") < 2 else bonus_why))
 		elif c.cls == "moine":
-			var strike_why := bonus_why if c.bonus_used else "attaquez d'abord avec votre action."
-			_btn("Frappe à mains nues [B]", _bonus, c.struck and not c.bonus_used,
-				"Action bonus, après avoir attaqué avec son action : une frappe à mains nues (1d%d + %d) sur la cible au contact." % [GameData.martial_die(c.level), maxi(c.mod("str"), c.mod("dex"))],
+			var strike_why := bonus_why if c.bonus_used else Lang.t("attaquez d'abord avec votre action.")
+			_btn(Lang.t("Frappe à mains nues [B]"), _bonus, c.struck and not c.bonus_used,
+				Lang.f("Action bonus, après avoir attaqué avec son action : une frappe à mains nues (1d%d + %d) sur la cible au contact.", [GameData.martial_die(c.level), maxi(c.mod("str"), c.mod("dex"))]),
 				strike_why)
 			if c.level >= 2:
-				_btn("Déluge de coups (ki %d) [C]" % c.uses_left("ki"), _class_key_c, c.struck and not c.bonus_used and c.uses_left("ki") >= 1,
-					"Action bonus, après avoir attaqué avec son action, pour 1 point de ki : deux frappes à mains nues.",
-					"plus de ki avant le prochain repos." if c.uses_left("ki") < 1 else strike_why)
+				_btn(Lang.f("Déluge de coups (ki %d) [C]", [c.uses_left("ki")]), _class_key_c, c.struck and not c.bonus_used and c.uses_left("ki") >= 1,
+					Lang.t("Action bonus, après avoir attaqué avec son action, pour 1 point de ki : deux frappes à mains nues."),
+					Lang.t("plus de ki avant le prochain repos.") if c.uses_left("ki") < 1 else strike_why)
 			if c.level >= 5:
-				_btn("Frappe étourdissante [T]", _class_key_t, not c.stun_armed and c.uses_left("ki") >= 1,
-					"Sans coût immédiat : le prochain coup au contact qui touche coûte 1 point de ki ; la cible doit réussir un JS de Constitution (DD %d) ou être étourdie jusqu'à la fin de son prochain tour." % c.ki_dc(),
-					"la frappe est déjà armée." if c.stun_armed else "plus de ki avant le prochain repos.")
+				_btn(Lang.t("Frappe étourdissante [T]"), _class_key_t, not c.stun_armed and c.uses_left("ki") >= 1,
+					Lang.f("Sans coût immédiat : le prochain coup au contact qui touche coûte 1 point de ki ; la cible doit réussir un JS de Constitution (DD %d) ou être étourdie jusqu'à la fin de son prochain tour.", [c.ki_dc()]),
+					Lang.t("la frappe est déjà armée.") if c.stun_armed else Lang.t("plus de ki avant le prochain repos."))
 		elif c.cls == "clerc" and c.uses.has("channel"):
 			var destroy := GameData.destroy_undead_xp(c.level) > 0
-			_btn("Renvoi des morts-vivants [T]", func(): Session.submit({"type": "turn_undead"}),
+			_btn(Lang.t("Renvoi des morts-vivants [T]"), func(): Session.submit({"type": "turn_undead"}),
 				c.uses_left("channel") > 0 and not c.action_used,
-				"Action : les morts-vivants (squelettes, zombies, goules, nécrophages) à 6 cases ou moins font un jet de sauvegarde de Sagesse contre DD %d. En cas d'échec, ils fuient pendant 3 rounds%s.\nUne fois par repos." % [
-					c.spell_dc(), " ; les plus faibles sont détruits" if destroy else ""],
-				"déjà utilisé depuis le dernier repos." if c.uses_left("channel") <= 0 else action_why)
+				Lang.f("Action : les morts-vivants (squelettes, zombies, goules, nécrophages) à 6 cases ou moins font un jet de sauvegarde de Sagesse contre DD %d. En cas d'échec, ils fuient pendant 3 rounds%s.\nUne fois par repos.", [
+					c.spell_dc(), Lang.t(" ; les plus faibles sont détruits") if destroy else ""]),
+				Lang.t("déjà utilisé depuis le dernier repos.") if c.uses_left("channel") <= 0 else action_why)
 		var ki_bonus := _monk_ki_bonus(c)
-		_btn("Foncer%s [G]" % (" (Pas du vent)" if ki_bonus else ""), _dash, not c.action_used or ki_bonus,
-			"%s : %s gagne %d cases de déplacement ce tour-ci%s." % ["Action bonus pour 1 point de ki (Pas du vent)" if ki_bonus else "Action", c.name, c.speed, "" if ki_bonus else " (il ne pourra plus attaquer)"], action_why)
-		_btn("Esquiver%s [V]" % (" (Défense patiente)" if ki_bonus else ""), _dodge, not c.dodging and (not c.action_used or ki_bonus),
-			"%s : jusqu'au prochain tour de %s, les attaques contre lui ont le désavantage (deux d20, on garde le plus faible)." % ["Action bonus pour 1 point de ki (Défense patiente)" if ki_bonus else "Action", c.name],
-			"%s esquive déjà." % c.name if c.dodging else action_why)
+		_btn(Lang.f("Foncer%s [G]", [(Lang.t(" (Pas du vent)") if ki_bonus else "")]), _dash, not c.action_used or ki_bonus,
+			Lang.f("%s : %s gagne %d cases de déplacement ce tour-ci%s.", [Lang.t("Action bonus pour 1 point de ki (Pas du vent)") if ki_bonus else Lang.t("Action"), c.name, c.speed, "" if ki_bonus else Lang.t(" (il ne pourra plus attaquer)")]), action_why)
+		_btn(Lang.f("Esquiver%s [V]", [(Lang.t(" (Défense patiente)") if ki_bonus else "")]), _dodge, not c.dodging and (not c.action_used or ki_bonus),
+			Lang.f("%s : jusqu'au prochain tour de %s, les attaques contre lui ont le désavantage (deux d20, on garde le plus faible).", [Lang.t("Action bonus pour 1 point de ki (Défense patiente)") if ki_bonus else Lang.t("Action"), c.name]),
+			Lang.f("%s esquive déjà.", [c.name]) if c.dodging else action_why)
 		var rogue_bonus := (c.cls == "roublard" and not c.bonus_used) or ki_bonus
-		_btn("Se désengager%s [E]" % ((" (Ruse)" if c.cls == "roublard" else " (Pas du vent)") if rogue_bonus else ""), _disengage,
+		_btn(Lang.f("Se désengager%s [E]", [((Lang.t(" (Ruse)") if c.cls == "roublard" else Lang.t(" (Pas du vent)")) if rogue_bonus else "")]), _disengage,
 			not c.disengaged and (rogue_bonus or not c.action_used),
-			"%s : jusqu'à la fin du tour, %s peut s'éloigner des ennemis au contact sans subir d'attaque d'opportunité." % [
-				("Action bonus (Ruse du roublard)" if c.cls == "roublard" else "Action bonus pour 1 point de ki (Pas du vent)") if rogue_bonus else "Action", c.name],
-			"%s s'est déjà désengagé ce tour-ci." % c.name if c.disengaged else action_why)
-		_btn("Potion (%d) [P]" % s.potions, _potion, s.potions > 0 and not c.action_used,
-			"Action : fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné s'il est au contact, sinon au héros le plus blessé à portée de main (%s compris). Permet de relever un allié inconscient." % c.name,
-			"le groupe n'a plus de potion." if s.potions <= 0 else action_why)
+			Lang.f("%s : jusqu'à la fin du tour, %s peut s'éloigner des ennemis au contact sans subir d'attaque d'opportunité.", [
+				(Lang.t("Action bonus (Ruse du roublard)") if c.cls == "roublard" else Lang.t("Action bonus pour 1 point de ki (Pas du vent)")) if rogue_bonus else Lang.t("Action"), c.name]),
+			Lang.f("%s s'est déjà désengagé ce tour-ci.", [c.name]) if c.disengaged else action_why)
+		_btn(Lang.f("Potion (%d) [P]", [s.potions]), _potion, s.potions > 0 and not c.action_used,
+			Lang.f("Action : fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné s'il est au contact, sinon au héros le plus blessé à portée de main (%s compris). Permet de relever un allié inconscient.", [c.name]),
+			Lang.t("le groupe n'a plus de potion.") if s.potions <= 0 else action_why)
 		# Plus de déplacement ni d'action : seul reste de finir le tour, le bouton le signale.
 		var spent := c.moves_left <= 0 and c.action_used and c.attacks_left <= 0
-		end_turn_btn.text = "Fin du tour [Espace]%s" % (" — plus rien à faire" if spent else "")
-		end_turn_btn.tooltip_text = _wrap("Termine le tour de %s (déplacement restant : %d case(s)). La créature suivante dans l'ordre d'initiative joue." % [c.name, c.moves_left])
+		end_turn_btn.text = Lang.f("Fin du tour [Espace]%s", [(Lang.t(" — plus rien à faire") if spent else "")])
+		end_turn_btn.tooltip_text = _wrap(Lang.f("Termine le tour de %s (déplacement restant : %d case(s)). La créature suivante dans l'ordre d'initiative joue.", [c.name, c.moves_left]))
 		if spent:
 			end_turn_btn.add_theme_color_override("font_color", Color("#ffd75e"))
 		else:
@@ -1676,31 +1676,31 @@ func _fill_actions(s: GameState) -> void:
 		end_turn_btn.visible = true
 		return
 	var someone_hurt := s.living_heroes().any(func(x): return x.hp < x.max_hp)
-	_btn("Sac du groupe (%d) [I]" % s.loot.size(), _open_inventory, true,
-		"Butin de l'expédition (%d objet(s)) : équiper un objet trouvé sur un héros, ou ranger un objet porté. Ce qui reste dans le sac rejoint le coffre de la guilde en cas de victoire." % s.loot.size())
-	_btn("Descendre [Entrée]", func(): Session.submit({"type": "descend"}), s.party_on_stairs(),
-		"Le groupe descend à l'étage %d. L'étage %d abrite le seigneur du donjon. Sauvegarde automatique à l'arrivée." % [s.floor_num + 1, s.floors],
-		"un héros doit se tenir sur l'escalier.")
-	_btn("Fouiller [X]", func(): Session.submit({"type": "search"}), true,
-		"Chaque héros fait un jet de Sagesse (Perception) pour repérer les pièges et les portes secrètes à 5 cases et en vue. Une même cachette ne se fouille qu'une fois.\nLes héros repèrent aussi d'eux-mêmes ce qui est à leur portée (Perception passive : 10 + bonus).")
+	_btn(Lang.f("Sac du groupe (%d) [I]", [s.loot.size()]), _open_inventory, true,
+		Lang.f("Butin de l'expédition (%d objet(s)) : équiper un objet trouvé sur un héros, ou ranger un objet porté. Ce qui reste dans le sac rejoint le coffre de la guilde en cas de victoire.", [s.loot.size()]))
+	_btn(Lang.t("Descendre [Entrée]"), func(): Session.submit({"type": "descend"}), s.party_on_stairs(),
+		Lang.f("Le groupe descend à l'étage %d. L'étage %d abrite le seigneur du donjon. Sauvegarde automatique à l'arrivée.", [s.floor_num + 1, s.floors]),
+		Lang.t("un héros doit se tenir sur l'escalier."))
+	_btn(Lang.t("Fouiller [X]"), func(): Session.submit({"type": "search"}), true,
+		Lang.t("Chaque héros fait un jet de Sagesse (Perception) pour repérer les pièges et les portes secrètes à 5 cases et en vue. Une même cachette ne se fouille qu'une fois.\nLes héros repèrent aussi d'eux-mêmes ce qui est à leur portée (Perception passive : 10 + bonus)."))
 	var lead := s.leader()
 	var here = s.event_at(lead.pos) if lead != null else null
 	if here != null and not here["done"]:
-		_btn("Examiner : %s" % GameData.EVENTS[here["kind"]]["name"].to_lower(), _open_event.bind(here), true,
-			"Rouvre les choix de cet événement, laissé de côté tout à l'heure.")
+		_btn(Lang.f("Examiner : %s", [Lang.t(GameData.EVENTS[here["kind"]]["name"]).to_lower()]), _open_event.bind(here), true,
+			Lang.t("Rouvre les choix de cet événement, laissé de côté tout à l'heure."))
 	var trap_near := s.traps.any(func(t): return t["found"] and not t["spent"] and s.conscious_heroes().any(func(h): return GameData.dist(h.pos, t["pos"]) <= 1))
-	_btn("Désamorcer le piège [N]", func(): Session.submit({"type": "disarm"}), trap_near,
-		"Le héros le plus habile du groupe tente de désamorcer le piège repéré au contact (jet de Dextérité, expertise du roublard avec ses outils de voleur). Raté de 5 ou plus : le piège se déclenche.",
-		"aucun piège repéré au contact du groupe.")
-	_btn("Repos long [R]", func(): Session.submit({"type": "rest"}), not s.rested_this_floor,
-		"Tout le groupe récupère ses PV, ses réserves de sorts et ses capacités (second souffle, fougue, renvoi...).\nUne fois par étage, avec 30 % de risque d'être surpris par des monstres errants.",
-		"le groupe s'est déjà reposé à cet étage.")
-	_btn("Potion (%d) [P]" % s.potions, _potion, s.potions > 0 and someone_hurt,
-		"Fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné (clic sur lui), sinon au héros le plus blessé au contact du chef (chef compris).",
-		"le groupe n'a plus de potion." if s.potions <= 0 else "personne n'est blessé.")
+	_btn(Lang.t("Désamorcer le piège [N]"), func(): Session.submit({"type": "disarm"}), trap_near,
+		Lang.t("Le héros le plus habile du groupe tente de désamorcer le piège repéré au contact (jet de Dextérité, expertise du roublard avec ses outils de voleur). Raté de 5 ou plus : le piège se déclenche."),
+		Lang.t("aucun piège repéré au contact du groupe."))
+	_btn(Lang.t("Repos long [R]"), func(): Session.submit({"type": "rest"}), not s.rested_this_floor,
+		Lang.t("Tout le groupe récupère ses PV, ses réserves de sorts et ses capacités (second souffle, fougue, renvoi...).\nUne fois par étage, avec 30 % de risque d'être surpris par des monstres errants."),
+		Lang.t("le groupe s'est déjà reposé à cet étage."))
+	_btn(Lang.f("Potion (%d) [P]", [s.potions]), _potion, s.potions > 0 and someone_hurt,
+		Lang.t("Fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné (clic sur lui), sinon au héros le plus blessé au contact du chef (chef compris)."),
+		Lang.t("le groupe n'a plus de potion.") if s.potions <= 0 else Lang.t("personne n'est blessé."))
 	if s.living_heroes().size() > 1:
-		_btn("Changer de chef [Tab]", func(): Session.submit({"type": "cycle_leader"}), true,
-			"Le héros suivant prend la tête du groupe : c'est lui que l'on dirige, les autres le suivent en file.")
+		_btn(Lang.t("Changer de chef [Tab]"), func(): Session.submit({"type": "cycle_leader"}), true,
+			Lang.t("Le héros suivant prend la tête du groupe : c'est lui que l'on dirige, les autres le suivent en file."))
 	# Sorts utiles hors combat (soins seulement si quelqu'un est blessé, Retour à la vie si un héros est mort,
 	# Assistance et Résistance tant qu'un allié ne les a pas).
 	for h in s.living_heroes():
@@ -1708,19 +1708,19 @@ func _fill_actions(s: GameState) -> void:
 		useful.append_array(_item_entries(h, true))
 		if not useful.is_empty():
 			var n_ready := useful.filter(func(id): return _can_cast_now(h, id)).size()
-			var names: Array = useful.map(func(id): return GameData.ITEMS[id]["name"] if GameData.ITEMS.has(id) else GameData.SPELLS[id]["name"])
-			_btn("Sorts de %s (%d) ▾" % [h.name, n_ready], _open_spell_menu.bind(h, useful), n_ready > 0,
-				"Sorts utiles maintenant (%s). Réserve de sorts de %s : %d/%d." % [", ".join(names), h.name, h.slots, h.slots_max],
-				"réserve de sorts insuffisante : reposez-vous.")
+			var names: Array = useful.map(func(id): return Lang.t(GameData.ITEMS[id]["name"]) if GameData.ITEMS.has(id) else Lang.t(GameData.SPELLS[id]["name"]))
+			_btn(Lang.f("Sorts de %s (%d) ▾", [h.name, n_ready]), _open_spell_menu.bind(h, useful), n_ready > 0,
+				Lang.f("Sorts utiles maintenant (%s). Réserve de sorts de %s : %d/%d.", [", ".join(names), h.name, h.slots, h.slots_max]),
+				Lang.t("réserve de sorts insuffisante : reposez-vous."))
 		if h.cls == "paladin" and h.uses_left("lay") > 0 and s.living_heroes().any(func(x): return x.hp < x.max_hp):
-			_btn("%s : Imposition des mains" % h.name, _lay_on_hands.bind(h), true,
-				"Rend des PV à l'allié sélectionné, sinon au héros le plus blessé (réserve : %d PV, rechargée au repos)." % h.uses_left("lay"))
+			_btn(Lang.f("%s : Imposition des mains", [h.name]), _lay_on_hands.bind(h), true,
+				Lang.f("Rend des PV à l'allié sélectionné, sinon au héros le plus blessé (réserve : %d PV, rechargée au repos).", [h.uses_left("lay")]))
 		if h.cls == "guerrier" and h.second_wind_ready and h.hp < h.max_hp:
-			_btn("%s : Second souffle" % h.name, func(): Session.submit({"type": "second_wind", "actor": h.id}), true,
-				"%s récupère 1d10 + %d PV (PV actuels %d / %d). Une fois par repos." % [h.name, h.level, h.hp, h.max_hp])
-	_btn("Sauvegarder [F5]", _save, true, "Enregistre la partie dans l'un des 5 emplacements de sauvegarde.")
-	_btn("Charger [F9]", func(): _open_panel("load"), true, "Reprend une partie sauvegardée. Ce qui n'a pas été sauvegardé dans la partie en cours est perdu.")
-	_btn("Pause / menu [Échap]", _open_pause, true, "Met le jeu en pause : reprendre, sauvegarder, charger ou revenir au menu principal.")
+			_btn(Lang.f("%s : Second souffle", [h.name]), func(): Session.submit({"type": "second_wind", "actor": h.id}), true,
+				Lang.f("%s récupère 1d10 + %d PV (PV actuels %d / %d). Une fois par repos.", [h.name, h.level, h.hp, h.max_hp]))
+	_btn(Lang.t("Sauvegarder [F5]"), _save, true, Lang.t("Enregistre la partie dans l'un des 5 emplacements de sauvegarde."))
+	_btn(Lang.t("Charger [F9]"), func(): _open_panel("load"), true, Lang.t("Reprend une partie sauvegardée. Ce qui n'a pas été sauvegardé dans la partie en cours est perdu."))
+	_btn(Lang.t("Pause / menu [Échap]"), _open_pause, true, Lang.t("Met le jeu en pause : reprendre, sauvegarder, charger ou revenir au menu principal."))
 
 
 ## Sorts de soutien qui ont un intérêt hors combat en ce moment.
@@ -1778,31 +1778,31 @@ func _open_spell_menu(c: Creature, spells: Array) -> void:
 		var entry: String = spells[i]
 		var sp_id := _entry_spell(c, entry)
 		var sp: Dictionary = GameData.SPELLS[sp_id]
-		var label: String = sp["name"]
+		var label: String = Lang.t(sp["name"])
 		var details: Array = []
-		var tip: String = sp["desc"]
+		var tip: String = Lang.t(sp["desc"])
 		if entry == "baguette":
 			var w: Dictionary = c.equipment["baguette"]
 			var d: Dictionary = GameData.ITEMS[w["id"]]
-			label = d["name"]
-			details.append("%d/%d charges" % [int(w.get("charges", d["charges"])), int(d["charges"])])
+			label = Lang.t(d["name"])
+			details.append(Lang.f("%d/%d charges", [int(w.get("charges", d["charges"])), int(d["charges"])]))
 			if d.has("dc"):
-				details.append("DD %d" % int(d["dc"]))
-			tip = "%s\n\n%s : %s" % [d["desc"], sp["name"], sp["desc"]]
+				details.append(Lang.f("DD %d", [int(d["dc"])]))
+			tip = "%s\n\n%s : %s" % [Lang.t(d["desc"]), Lang.t(sp["name"]), Lang.t(sp["desc"])]
 		elif entry != sp_id:
-			label = GameData.ITEMS[entry]["name"]
-			details.append("× %d" % int(Session.state.scrolls.get(entry, 0)))
+			label = Lang.t(GameData.ITEMS[entry]["name"])
+			details.append(Lang.f("× %d", [int(Session.state.scrolls.get(entry, 0))]))
 			details.append("gratuit")
-			tip = "Parchemin à usage unique (DD des sorts de %s).\n\n%s : %s" % [c.name, sp["name"], sp["desc"]]
+			tip = Lang.f("Parchemin à usage unique (DD des sorts de %s).\n\n%s : %s", [c.name, Lang.t(sp["name"]), Lang.t(sp["desc"])])
 		else:
 			var cost := c.spell_cost(entry)
-			details.append("tour de magie, gratuit" if cost == 0 else "coût %d" % cost)
+			details.append(Lang.t("tour de magie, gratuit") if cost == 0 else Lang.f("coût %d", [cost]))
 			if GameData.is_arcanum(entry):
-				details.append("une fois par repos")
+				details.append(Lang.t("une fois par repos"))
 		if sp.get("bonus", false):
-			details.append("action bonus")
+			details.append(Lang.t("action bonus"))
 		if no_enemy_in_range(Session.state, c, sp):
-			details.append("aucun ennemi à portée (%d cases, sans mur entre eux)" % int(sp["range"]))
+			details.append(Lang.f("aucun ennemi à portée (%d cases, sans mur entre eux)", [int(sp["range"])]))
 		label += "  ·  " + ", ".join(details)
 		if combat and i < 10 and entry == sp_id:
 			label = "[%d]  %s" % [(i + 1) % 10, label]
@@ -1874,8 +1874,8 @@ func _start_aim(entry: String, c: Creature) -> void:
 			_update_preview()
 			return
 	_aim = {"entry": entry, "caster": c.id}
-	var what := {"enemy": "cliquez sur un ennemi", "ally": "cliquez sur un allié", "self": "cliquez sur la carte pour le lancer autour de %s" % c.name}
-	_note("%s : %s (clic droit ou Échap pour annuler)." % [sp["name"], what[side]])
+	var what := {"enemy": Lang.t("cliquez sur un ennemi"), "ally": Lang.t("cliquez sur un allié"), "self": Lang.f("cliquez sur la carte pour le lancer autour de %s", [c.name])}
+	_note(Lang.f("%s : %s (clic droit ou Échap pour annuler).", [Lang.t(sp["name"]), what[side]]))
 	_update_preview()
 
 
@@ -1883,7 +1883,7 @@ func _cancel_aim() -> void:
 	if _aim.is_empty():
 		return
 	_aim = {}
-	_note("Sort annulé.")
+	_note(Lang.t("Sort annulé."))
 	_update_preview()
 
 
@@ -1930,14 +1930,14 @@ func _aim_click(tile: Vector2i) -> void:
 		return
 	var t := _aim_target_at(tile, info["side"])
 	if t == null:
-		_note("Cliquez sur %s (clic droit ou Échap pour annuler)." % ("un ennemi" if info["side"] == "enemy" else "un allié"))
+		_note(Lang.f("Cliquez sur %s (clic droit ou Échap pour annuler).", [(Lang.t("un ennemi") if info["side"] == "enemy" else Lang.t("un allié"))]))
 		return
 	if info["side"] == "enemy" and not enemies_in_range(Session.state, c, sp).has(t):
-		var why := "un mur bloque la ligne de tir" if GameData.dist(c.pos, t.pos) <= int(sp["range"]) else "%d cases au plus" % int(sp["range"])
-		_note("%s est hors de portée de %s (%s)." % [t.name, sp["name"], why])
+		var why := Lang.t("un mur bloque la ligne de tir") if GameData.dist(c.pos, t.pos) <= int(sp["range"]) else Lang.f("%d cases au plus", [int(sp["range"])])
+		_note(Lang.f("%s est hors de portée de %s (%s).", [t.name, Lang.t(sp["name"]), why]))
 		return
 	if int(sp["range"]) > 0 and GameData.dist(c.pos, t.pos) > int(sp["range"]):
-		_note("%s est hors de portée de %s (%d cases au plus)." % [t.name, sp["name"], int(sp["range"])])
+		_note(Lang.f("%s est hors de portée de %s (%d cases au plus).", [t.name, Lang.t(sp["name"]), int(sp["range"])]))
 		return
 	_aim = {}
 	_cast_id(entry, c, t.id)
@@ -2070,7 +2070,7 @@ func _open_context(tile: Vector2i) -> void:
 	_ctx_menu.clear()
 	_ctx_actions.clear()
 	for it in items:
-		_ctx_menu.add_item(it["label"], _ctx_actions.size())
+		_ctx_menu.add_item(Lang.t(it["label"]), _ctx_actions.size())
 		_ctx_menu.set_item_disabled(_ctx_actions.size(), not it.get("enabled", true))
 		_ctx_actions.append(it["do"])
 	_ctx_menu.reset_size()
@@ -2103,25 +2103,25 @@ func context_items(tile: Vector2i) -> Array:
 		var attack_fn := func():
 			target_id = c.id
 			_attack()
-		out.append({"label": "Attaquer %s" % c.name, "do": attack_fn, "enabled": not actor.action_used or actor.attacks_left > 0})
+		out.append({"label": Lang.f("Attaquer %s", [c.name]), "do": attack_fn, "enabled": not actor.action_used or actor.attacks_left > 0})
 		for entry in _usable_spells(actor) + _item_entries(actor):
 			var sp: Dictionary = GameData.SPELLS[_entry_spell(actor, entry)]
 			if aim_side(sp) != "enemy" or not _can_cast_now(actor, entry):
 				continue
 			var in_range := int(sp["range"]) <= 0 or GameData.dist(actor.pos, c.pos) <= int(sp["range"])
-			out.append({"label": "%s sur %s%s" % [_entry_label(actor, entry), c.name, "" if in_range else " (hors de portée)"],
+			out.append({"label": Lang.f("%s sur %s%s", [_entry_label(actor, entry), c.name, "" if in_range else Lang.t(" (hors de portée)")]),
 				"do": _cast_id.bind(entry, actor, c.id), "enabled": in_range})
 		if target_id != c.id:
 			var target_fn := func():
 				target_id = c.id
 				_refresh()
-			out.append({"label": "Prendre pour cible", "do": target_fn})
+			out.append({"label": Lang.t("Prendre pour cible"), "do": target_fn})
 	elif c != null and c.is_hero and playing:
 		var casters: Array = [actor] if combat else s.conscious_heroes()
 		if hero_turn or not combat:
 			var giver: Creature = actor if combat else c
 			var near := not combat or GameData.dist(giver.pos, c.pos) <= 1
-			out.append({"label": "Potion de soins pour %s (%d)" % [c.name, s.potions],
+			out.append({"label": Lang.f("Potion de soins pour %s (%d)", [c.name, s.potions]),
 				"do": func(): Session.submit({"type": "potion", "target": c.id, "actor": giver.id}),
 				"enabled": s.potions > 0 and c.hp < c.max_hp and near and (not combat or not actor.action_used)})
 		for h in casters:
@@ -2135,43 +2135,43 @@ func context_items(tile: Vector2i) -> Array:
 				var in_range := GameData.dist(h.pos, c.pos) <= int(sp["range"])
 				if not useful:
 					continue
-				out.append({"label": "%s%s sur %s" % ["" if combat else h.name + " : ", _entry_label(h, entry), c.name],
+				out.append({"label": Lang.f("%s%s sur %s", ["" if combat else h.name + " : ", _entry_label(h, entry), c.name]),
 					"do": _cast_id.bind(entry, h, c.id), "enabled": in_range})
 			if combat and h.cls == "barde" and h != c and h.uses_left("inspiration") > 0 and c.is_conscious() and not c.has_cond("inspiration"):
-				out.append({"label": "Inspiration bardique pour %s" % c.name,
+				out.append({"label": Lang.f("Inspiration bardique pour %s", [c.name]),
 					"do": func(): Session.submit({"type": "inspire", "target": c.id}),
 					"enabled": not h.bonus_used and GameData.dist(h.pos, c.pos) <= 12})
 			if h.cls == "paladin" and h.uses_left("lay") > 0 and c.hp < c.max_hp:
-				out.append({"label": "%sImposition des mains sur %s" % ["" if combat else h.name + " : ", c.name],
+				out.append({"label": Lang.f("%sImposition des mains sur %s", ["" if combat else h.name + " : ", c.name]),
 					"do": func(): Session.submit({"type": "lay_on_hands", "target": c.id, "actor": h.id}),
 					"enabled": not combat or GameData.dist(h.pos, c.pos) <= 1})
 		if ally_id != c.id:
 			var ally_fn := func():
 				ally_id = c.id
 				_refresh()
-			out.append({"label": "Choisir %s pour les soins" % c.name, "do": ally_fn})
+			out.append({"label": Lang.f("Choisir %s pour les soins", [c.name]), "do": ally_fn})
 	elif c == null and playing and d.is_floor(tile):
 		var trap = s.trap_at(tile)
 		if trap != null and trap["found"] and not trap["spent"] and not trap.get("disarmed", false) and not combat:
-			out.append({"label": "Désamorcer le piège", "do": _walk_then.bind(_cell_next_to(tile), func(): Session.submit({"type": "disarm"}))})
+			out.append({"label": Lang.t("Désamorcer le piège"), "do": _walk_then.bind(_cell_next_to(tile), func(): Session.submit({"type": "disarm"}))})
 		elif d.get_tile(tile) == Dungeon.STAIRS and not combat:
 			if s.party_on_stairs():
-				out.append({"label": "Descendre à l'étage %d" % (s.floor_num + 1), "do": func(): Session.submit({"type": "descend"})})
+				out.append({"label": Lang.f("Descendre à l'étage %d", [(s.floor_num + 1)]), "do": func(): Session.submit({"type": "descend"})})
 			else:
-				out.append({"label": "Aller à l'escalier et descendre", "do": _walk_then.bind(tile, func(): Session.submit({"type": "descend"}))})
+				out.append({"label": Lang.t("Aller à l'escalier et descendre"), "do": _walk_then.bind(tile, func(): Session.submit({"type": "descend"}))})
 		elif hero_turn and tile != actor.pos:
-			out.append({"label": "Aller ici", "do": _on_tile_clicked.bind(tile, MOUSE_BUTTON_LEFT)})
-	out.append({"label": "Examiner", "do": _describe.bind(tile)})
+			out.append({"label": Lang.t("Aller ici"), "do": _on_tile_clicked.bind(tile, MOUSE_BUTTON_LEFT)})
+	out.append({"label": Lang.t("Examiner"), "do": _describe.bind(tile)})
 	return out
 
 
 ## Nom court d'une entrée du menu des sorts (sort, parchemin ou baguette).
 func _entry_label(c: Creature, entry: String) -> String:
 	if entry == "baguette":
-		return GameData.ITEMS[c.equipment["baguette"]["id"]]["name"]
+		return Lang.t(GameData.ITEMS[c.equipment["baguette"]["id"]]["name"])
 	if GameData.ITEMS.has(entry):
-		return GameData.ITEMS[entry]["name"]
-	return GameData.SPELLS[entry]["name"]
+		return Lang.t(GameData.ITEMS[entry]["name"])
+	return Lang.t(GameData.SPELLS[entry]["name"])
 
 
 ## Case libre voisine de p la plus proche du chef (pour désamorcer un piège sans marcher dessus).
@@ -2202,7 +2202,7 @@ func _walk_then(tile: Vector2i, then: Callable) -> void:
 		return
 	var path := s.find_path(actor.pos, tile, true, true)
 	if path.is_empty():
-		_note("Impossible d'y aller.")
+		_note(Lang.t("Impossible d'y aller."))
 		return
 	walk_path = path
 	_attack_after_walk = -1

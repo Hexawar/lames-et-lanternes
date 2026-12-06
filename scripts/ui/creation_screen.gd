@@ -43,8 +43,8 @@ func _ready() -> void:
 	right.add_theme_constant_override("separation", 10)
 	root.add_child(right)
 
-	_title(left, "Recruter un héros")
-	var row := _row(left, "Nom")
+	_title(left, Lang.t("Recruter un héros"))
+	var row := _row(left, Lang.t("Nom"))
 	name_edit = LineEdit.new()
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_edit.max_length = 20
@@ -55,22 +55,22 @@ func _ready() -> void:
 	rnd.pressed.connect(_random_name)
 	row.add_child(rnd)
 
-	row = _row(left, "Race")
+	row = _row(left, Lang.t("Race"))
 	race_opt = OptionButton.new()
 	race_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for k in GameData.RACES:
 		race_keys.append(k)
-		race_opt.add_item(GameData.RACES[k]["name"])
+		race_opt.add_item(Lang.t(GameData.RACES[k]["name"]))
 	race_opt.item_selected.connect(_on_race_selected)
 	row.add_child(race_opt)
 	race_desc = _desc(left)
 
-	row = _row(left, "Classe")
+	row = _row(left, Lang.t("Classe"))
 	class_opt = OptionButton.new()
 	class_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for k in GameData.CLASSES:
 		class_keys.append(k)
-		class_opt.add_item(GameData.CLASSES[k]["name"])
+		class_opt.add_item(Lang.t(GameData.CLASSES[k]["name"]))
 	class_opt.item_selected.connect(func(_i): _refresh())
 	row.add_child(class_opt)
 	class_desc = _desc(left)
@@ -101,7 +101,7 @@ func _ready() -> void:
 	add_btn.pressed.connect(_add_hero)
 	left.add_child(add_btn)
 
-	_title(right, "Héros de la guilde")
+	_title(right, Lang.t("Héros de la guilde"))
 	var info := _desc(right)
 	info.text = "Chaque héros recruté rejoint la guilde avec l'équipement de base de sa classe. Il garde ensuite ses niveaux et son équipement d'une expédition à l'autre."
 	party_list = ItemList.new()
@@ -179,7 +179,7 @@ func _roll_scores() -> void:
 		var r := dice.roll_ability()
 		scores.append(r["total"])
 		parts.append(r["text"])
-	roll_label.text = "Jets (4d6) : " + " · ".join(parts)
+	roll_label.text = Lang.t("Jets (4d6) : ") + " · ".join(parts)
 	_refresh()
 
 
@@ -197,28 +197,28 @@ func _preview() -> Creature:
 func _refresh() -> void:
 	if stats_label == null or party_list == null:
 		return
-	race_desc.text = GameData.RACES[_race()]["desc"]
+	race_desc.text = Lang.t(GameData.RACES[_race()]["desc"])
 	var cd: Dictionary = GameData.CLASSES[_cls()]
-	class_desc.text = cd["desc"]
+	class_desc.text = Lang.t(cd["desc"])
 	var h := _preview()
 	var t := ""
 	for ab in GameData.ABILITIES:
-		t += "[b]%s[/b] %d (%s)    " % [GameData.ABILITY_SHORT[ab], h.abilities[ab], GameData.signed(h.mod(ab))]
-	t += "\n\n[b]PV[/b] %d   ·   [b]CA[/b] %d (%s)   ·   [b]Vitesse[/b] %d cases   ·   [b]Vision[/b] %d cases" % [
-		h.max_hp, h.ac(), _gear_text(h), h.speed, GameState.BASE_VISION + h.vision]
-	t += "\n[b]Attaques[/b] : " + h.attack_summary()
+		t += "[b]%s[/b] %d (%s)    " % [Lang.t(GameData.ABILITY_SHORT[ab]), h.abilities[ab], GameData.signed(h.mod(ab))]
+	t += Lang.f("\n\n[b]PV[/b] %d   ·   [b]CA[/b] %d (%s)   ·   [b]Vitesse[/b] %d cases   ·   [b]Vision[/b] %d cases", [
+		h.max_hp, h.ac(), _gear_text(h), h.speed, GameState.BASE_VISION + h.vision])
+	t += Lang.t("\n[b]Attaques[/b] : ") + h.attack_summary()
 	if not h.spells().is_empty():
-		t += "\n[b]Sorts[/b] (réserve %d, DD %d) :" % [h.slots_max, h.spell_dc()]
+		t += Lang.f("\n[b]Sorts[/b] (réserve %d, DD %d) :", [h.slots_max, h.spell_dc()])
 		for sp_id in h.spells():
 			var sp: Dictionary = GameData.SPELLS[sp_id]
-			t += "\n  • [b]%s[/b] — %s" % [sp["name"], sp["desc"]]
+			t += "\n  • [b]%s[/b] — %s" % [Lang.t(sp["name"]), Lang.t(sp["desc"])]
 	for f in GameData.features_for(_cls(), 1):
 		t += "\n• " + str(f)
-	t += "\n[color=#9a9aa8]Progression jusqu'au niveau 20 : nouvelles capacités et nouveaux sorts en chemin.[/color]"
+	t += Lang.t("\n[color=#9a9aa8]Progression jusqu'au niveau 20 : nouvelles capacités et nouveaux sorts en chemin.[/color]")
 	stats_label.text = t
 	var full := Session.guild.living().size() >= Guild.MAX_HEROES
 	add_btn.disabled = full or name_edit.text.strip_edges() == ""
-	add_btn.text = "Recruter ce héros" if not full else "La guilde est complète (%d héros)" % Guild.MAX_HEROES
+	add_btn.text = "Recruter ce héros" if not full else Lang.f("La guilde est complète (%d héros)", [Guild.MAX_HEROES])
 
 
 func _add_hero() -> void:
@@ -235,12 +235,12 @@ func _refresh_list() -> void:
 	party_list.clear()
 	party = Session.guild.living()
 	for h in party:
-		party_list.add_item("%s — %s niv. %d" % [h.name, h.class_label(), h.level], UiAssets.hero_mini(h.cls))
+		party_list.add_item(Lang.f("%s — %s niv. %d", [h.name, h.class_label(), h.level]), UiAssets.hero_mini(h.cls))
 
 
 func _gear_text(h: Creature) -> String:
 	var a = h.equipment.get("armure")
-	var t: String = GameData.item_name(a) if a != null else "sans armure"
+	var t: String = GameData.item_name(a) if a != null else Lang.t("sans armure")
 	if h.equipment.has("bouclier"):
-		t += " et bouclier"
+		t += Lang.t(" et bouclier")
 	return t

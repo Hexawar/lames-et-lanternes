@@ -125,19 +125,19 @@ func setup_new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, 
 	boss_killed = false
 	if contract.has("campaign"):
 		var cp := Campaign.data(str(contract["campaign"]))
-		say("[color=%s][b]%s — %s[/b][/color]" % [C_GOLD, cp["name"], Contracts.title(contract)])
-		say(str(Campaign.chapter(int(contract["chapter"]), str(contract["campaign"])).get("intro", "")))
+		say("[color=%s][b]%s — %s[/b][/color]" % [C_GOLD, Lang.t(cp["name"]), Contracts.title(contract)])
+		say(str(Lang.t(Campaign.chapter(int(contract["chapter"]), str(contract["campaign"])).get("intro", ""))))
 		if contract.get("scout", false):
-			say("Maëlle vous guide : l'escalier de chaque étage est repéré sur la carte dès votre arrivée.")
+			say(Lang.t("Maëlle vous guide : l'escalier de chaque étage est repéré sur la carte dès votre arrivée."))
 		if int(contract.get("potions", 0)) > 0:
 			potions += int(contract["potions"])
-			say("La guilde vous confie %d potions de soins pour l'assaut." % int(contract["potions"]))
+			say(Lang.f("La guilde vous confie %d potions de soins pour l'assaut.", [int(contract["potions"])]))
 		if contract.get("boss_weak", false):
-			say("La Lanterne d'aube brille à votre côté : sa lumière tiendra la nuit en respect.")
-	say("[b]%s[/b] Trouvez l'escalier (>) de chaque étage et terrassez le seigneur du donjon au niveau %d." % [GameData.THEMES[theme]["intro"], floors])
+			say(Lang.t("La Lanterne d'aube brille à votre côté : sa lumière tiendra la nuit en respect."))
+	say(Lang.f("[b]%s[/b] Trouvez l'escalier (>) de chaque étage et terrassez le seigneur du donjon au niveau %d.", [Lang.t(GameData.THEMES[theme]["intro"]), floors]))
 	if not contract.is_empty():
-		say("[color=%s][b]%s (%s)[/b] : %s Prime : %d po.[/color]" % [C_GOLD, "Objectif" if contract.has("campaign") else "Contrat",
-			Contracts.title(contract), Contracts.goal(contract), int(contract.get("prime", 0))])
+		say(Lang.f("[color=%s][b]%s (%s)[/b] : %s Prime : %d po.[/color]", [C_GOLD, Lang.t("Objectif") if contract.has("campaign") else Lang.t("Contrat"),
+			Contracts.title(contract), Contracts.goal(contract), int(contract.get("prime", 0))]))
 	build_floor()
 
 
@@ -174,25 +174,25 @@ func contract_done() -> bool:
 func contract_progress() -> String:
 	if contract.is_empty():
 		return ""
-	var t := "Contrat %s : " % Contracts.KINDS[contract["kind"]]["name"].to_lower()
+	var t := Lang.f("Contrat %s : ", [Lang.t(Contracts.KINDS[contract["kind"]]["name"]).to_lower()])
 	if contract.has("campaign"):
-		t = "Chapitre %d : " % (int(contract["chapter"]) + 1)
+		t = Lang.f("Chapitre %d : ", [(int(contract["chapter"]) + 1)])
 	if contract.get("broken", false):
-		return t + ("manqué, à retenter" if contract.has("campaign") else "rompu")
+		return t + (Lang.t("manqué, à retenter") if contract.has("campaign") else Lang.t("rompu"))
 	match contract["kind"]:
 		"purge":
 			var dead: Array = heroes().filter(func(h): return h.dead).map(func(h): return h.name)
-			return t + ("aucun héros mort" if dead.is_empty() else "%s mort, à ramener à la vie" % ", ".join(dead))
+			return t + (Lang.t("aucun héros mort") if dead.is_empty() else Lang.f("%s mort, à ramener à la vie", [", ".join(dead)]))
 		"chasse":
-			return t + "%d / %d %s" % [mini(int(contract["kills"]), int(contract["count"])), int(contract["count"]), Contracts.HUNTS[contract["family"]]["label"]]
+			return t + "%d / %d %s" % [mini(int(contract["kills"]), int(contract["count"])), int(contract["count"]), Lang.t(Contracts.HUNTS[contract["family"]]["label"])]
 		"sauvetage":
-			return t + ("prisonnier libéré" if contract["rescued"] else "prisonnier à libérer à l'étage %d" % int(contract["floor"]))
+			return t + (Lang.t("prisonnier libéré") if contract["rescued"] else Lang.f("prisonnier à libérer à l'étage %d", [int(contract["floor"])]))
 		"relique":
-			return t + ("relique trouvée" if contract["relic"] else "relique cachée à l'étage %d" % int(contract["floor"]))
+			return t + (Lang.t("relique trouvée") if contract["relic"] else Lang.f("relique cachée à l'étage %d", [int(contract["floor"])]))
 		"marche":
-			return t + "aucun repos"
+			return t + Lang.t("aucun repos")
 		"seigneur":
-			return t + ("seigneur vaincu" if boss_killed else "vaincre %s" % str(contract.get("boss_title", "le seigneur du donjon")))
+			return t + (Lang.t("seigneur vaincu") if boss_killed else Lang.f("vaincre %s", [str(contract.get("boss_title", Lang.t("le seigneur du donjon")))]))
 	return t
 
 
@@ -201,14 +201,14 @@ func _break_contract(reason: String) -> void:
 		return
 	contract["broken"] = true
 	if contract.has("campaign"):
-		say("[color=%s][b]Chapitre manqué[/b] : %s Il faudra le retenter.[/color]" % [C_BAD, reason])
+		say(Lang.f("[color=%s][b]Chapitre manqué[/b] : %s Il faudra le retenter.[/color]", [C_BAD, reason]))
 		return
-	say("[color=%s][b]Contrat rompu[/b] : %s Pas de prime pour cette expédition.[/color]" % [C_BAD, reason])
+	say(Lang.f("[color=%s][b]Contrat rompu[/b] : %s Pas de prime pour cette expédition.[/color]", [C_BAD, reason]))
 
 
 func _contract_fulfilled(text: String) -> void:
 	sfx("niveau")
-	say("[color=%s][b]Objectif du contrat rempli[/b] : %s Il reste à revenir victorieux pour toucher la prime.[/color]" % [C_GOLD, text])
+	say(Lang.f("[color=%s][b]Objectif du contrat rempli[/b] : %s Il reste à revenir victorieux pour toucher la prime.[/color]", [C_GOLD, text]))
 
 
 func build_floor() -> void:
@@ -239,9 +239,9 @@ func build_floor() -> void:
 				if dungeon.in_bounds(Vector2i(x, y)):
 					dungeon.set_explored(Vector2i(x, y))
 	if floor_num >= floors:
-		say("[color=%s][b]Étage %d[/b] — Un grondement résonne : %s vous attend quelque part ici.[/color]" % [C_FIGHT, floor_num, str(contract.get("boss_title", "le seigneur du donjon"))])
+		say(Lang.f("[color=%s][b]Étage %d[/b] — Un grondement résonne : %s vous attend quelque part ici.[/color]", [C_FIGHT, floor_num, str(contract.get("boss_title", Lang.t("le seigneur du donjon")))]))
 	else:
-		say("[color=%s][b]Étage %d[/b][/color] — %s" % [C_INFO, floor_num, GameData.THEMES[theme]["floor"]])
+		say(Lang.f("[color=%s][b]Étage %d[/b][/color] — %s", [C_INFO, floor_num, Lang.t(GameData.THEMES[theme]["floor"])]))
 	update_visibility()
 	check_threats()
 
@@ -305,7 +305,7 @@ func _populate() -> void:
 			var kind: String = Campaign.boss_kind(contract, depth) if contract.has("boss") else GameData.DEPTH_BOSS[depth]
 			var boss := _spawn(kind, cells.pop_back())
 			boss.boss = true
-			boss.name = str(contract["boss_name"]) if contract.has("boss_name") and kind == str(contract.get("boss", "")) 				else "%s, %s" % [boss.name, str(contract.get("boss_title", "seigneur du donjon"))]
+			boss.name = Lang.t(str(contract["boss_name"])) if contract.has("boss_name") and kind == str(contract.get("boss", "")) 				else "%s, %s" % [Lang.t(boss.name), Lang.t(str(contract.get("boss_title", Lang.t("seigneur du donjon"))))]
 			boss.max_hp = maxi(30, int(boss.max_hp * (0.5 + 0.25 * party)))
 			# Seigneur imposé par la campagne : plus robuste face à un groupe plus fort que conseillé.
 			if contract.get("boss_fixed", false) and depth > int(contract.get("min_depth", depth)):
@@ -762,14 +762,14 @@ func _spot_hidden() -> bool:
 			continue
 		var h := _spotter(t["pos"], 3, int(t["dc"]))
 		if h != null:
-			_reveal_trap(t, "%s repère un piège" % h.name)
+			_reveal_trap(t, Lang.f("%s repère un piège", [h.name]))
 	var opened := false
 	for sd in dungeon.secrets:
 		if sd["found"]:
 			continue
 		var h := _spotter(sd["pos"], 2, int(sd["dc"]))
 		if h != null:
-			_reveal_secret(sd, "%s remarque" % h.name)
+			_reveal_secret(sd, Lang.f("%s remarque", [h.name]))
 			opened = true
 	return opened
 
@@ -786,26 +786,26 @@ func _reveal_trap(t: Dictionary, who: String) -> void:
 	t["found"] = true
 	alerts += 1
 	sfx("clic")
-	say("[color=%s]%s : %s ![/color] Contournez-le, ou désamorcez-le [b][N][/b]." % [C_INFO, who, GameData.TRAPS[t["kind"]]["name"].to_lower()])
+	say(Lang.f("[color=%s]%s : %s ![/color] Contournez-le, ou désamorcez-le [b][N][/b].", [C_INFO, who, Lang.t(GameData.TRAPS[t["kind"]]["name"]).to_lower()]))
 
 
 func _reveal_secret(sd: Dictionary, who: String) -> void:
 	dungeon.reveal_secret(sd)
 	alerts += 1
 	sfx("clic")
-	say("[color=%s]%s une porte secrète dans le mur ![/color]" % [C_INFO, who])
+	say(Lang.f("[color=%s]%s une porte secrète dans le mur ![/color]", [C_INFO, who]))
 
 
 ## Fouiller (hors combat) : chaque héros conscient fait un jet de Sagesse (Perception) pour chaque
 ## piège ou porte secrète à 5 cases et en vue, que le groupe n'a pas encore fouillé.
 func _act_search() -> bool:
 	if mode != EXPLORE:
-		say("Pas le temps de fouiller en plein combat !")
+		say(Lang.t("Pas le temps de fouiller en plein combat !"))
 		return false
 	var hs := conscious_heroes()
 	if hs.is_empty():
 		return false
-	say("Le groupe fouille les environs...")
+	say(Lang.t("Le groupe fouille les environs..."))
 	var found := 0
 	var opened := false
 	for t in traps:
@@ -817,7 +817,7 @@ func _act_search() -> bool:
 		t["searched"] = true
 		if r["hero"] != null:
 			found += 1
-			_reveal_trap(t, "%s découvre un piège" % r["hero"].name)
+			_reveal_trap(t, Lang.f("%s découvre un piège", [r["hero"].name]))
 	for sd in dungeon.secrets:
 		if sd["found"] or sd["searched"]:
 			continue
@@ -828,9 +828,9 @@ func _act_search() -> bool:
 		if r["hero"] != null:
 			found += 1
 			opened = true
-			_reveal_secret(sd, "%s découvre" % r["hero"].name)
+			_reveal_secret(sd, Lang.f("%s découvre", [r["hero"].name]))
 	if found == 0:
-		say("Rien de suspect.")
+		say(Lang.t("Rien de suspect."))
 	if opened:
 		_compute_visibility()
 		check_threats()
@@ -855,7 +855,7 @@ func _search_roll(hs: Array, p: Vector2i, dc: int) -> Dictionary:
 ## se déclenche sur lui.
 func _act_disarm() -> bool:
 	if mode != EXPLORE:
-		say("Impossible de désamorcer un piège en plein combat.")
+		say(Lang.t("Impossible de désamorcer un piège en plein combat."))
 		return false
 	var lead := leader()
 	var hs := conscious_heroes()
@@ -868,32 +868,32 @@ func _act_disarm() -> bool:
 		if trap == null or GameData.dist(lead.pos, t["pos"]) < GameData.dist(lead.pos, trap["pos"]):
 			trap = t
 	if trap == null:
-		say("Aucun piège repéré au contact du groupe.")
+		say(Lang.t("Aucun piège repéré au contact du groupe."))
 		return false
 	var best: Creature = hs[0]
 	for h in hs:
 		if disarm_bonus(h) > disarm_bonus(best):
 			best = h
-	var tname: String = GameData.TRAPS[trap["kind"]]["name"].to_lower()
+	var tname: String = Lang.t(GameData.TRAPS[trap["kind"]]["name"]).to_lower()
 	var r := _d20(best, false, false)
 	var help := _assist(best)
 	var total: int = int(r["nat"]) + disarm_bonus(best) + help
 	var dc: int = trap["dc"]
 	if help > 0:
-		say("%s bénéficie de l'assistance : +%d." % [best.name, help])
+		say(Lang.f("%s bénéficie de l'assistance : +%d.", [best.name, help]))
 	if total >= dc:
 		trap["spent"] = true
 		trap["disarmed"] = true
 		sfx("equiper")
 		var xp := 10 * depth
-		say("[color=%s]%s désamorce le piège (%s) : %d contre DD %d. Chaque héros gagne %d PX.[/color]" % [C_GOOD, best.name, tname, total, dc, xp])
+		say(Lang.f("[color=%s]%s désamorce le piège (%s) : %d contre DD %d. Chaque héros gagne %d PX.[/color]", [C_GOOD, best.name, tname, total, dc, xp]))
 		for h in living_heroes():
 			gain_xp(h, xp)
 	elif total <= dc - 5:
-		say("[color=%s]%s rate son coup (%d contre DD %d) et déclenche le piège ![/color]" % [C_BAD, best.name, total, dc])
+		say(Lang.f("[color=%s]%s rate son coup (%d contre DD %d) et déclenche le piège ![/color]", [C_BAD, best.name, total, dc]))
 		_spring_trap(trap, best)
 	else:
-		say("%s n'arrive pas à désamorcer le piège (%s) : %d contre DD %d. Vous pouvez réessayer." % [best.name, tname, total, dc])
+		say(Lang.f("%s n'arrive pas à désamorcer le piège (%s) : %d contre DD %d. Vous pouvez réessayer.", [best.name, tname, total, dc]))
 	return true
 
 
@@ -912,7 +912,7 @@ func _spring_trap(t: Dictionary, victim: Creature) -> void:
 	t["found"] = true
 	alerts += 1
 	sfx({"fosse": "touche", "flechettes": "fleche"}.get(t["kind"], "explosion"))
-	say("[color=%s][b]Piège ![/b] %s : %s (%s).[/color]" % [C_BAD, victim.name, td["spring"], td["name"].to_lower()])
+	say(Lang.f("[color=%s][b]Piège ![/b] %s : %s (%s).[/color]", [C_BAD, victim.name, td["spring"], Lang.t(td["name"]).to_lower()]))
 	var tier := GameData.trap_tier(depth)
 	var dc := 11 + tier
 	var targets: Array = [victim]
@@ -934,23 +934,23 @@ func _spring_trap(t: Dictionary, victim: Creature) -> void:
 			var roll := dice.d(20)
 			var atk := roll + 4 + tier
 			if roll != 20 and (roll == 1 or atk < h.ac()):
-				say("  Les fléchettes manquent %s (%d contre CA %d)." % [h.name, atk, h.ac()])
+				say(Lang.f("  Les fléchettes manquent %s (%d contre CA %d).", [h.name, atk, h.ac()]))
 				_fx({"t": "miss", "id": h.id, "pos": h.pos})
 				continue
 		var dmg: int = int(dice.roll(GameData.trap_dice(depth))["total"])
 		var sv := saving_throw(h, td["save"], dc)
 		var evasion: bool = h.cls == "moine" and h.level >= 7 and td["save"] == "dex"
 		if evasion and sv["ok"]:
-			say("  %s : %s contre DD %d — esquive tout (dérobade) !" % [h.name, sv["text"], dc])
+			say(Lang.f("  %s : %s contre DD %d — esquive tout (dérobade) !", [h.name, sv["text"], dc]))
 			continue
 		if evasion:
 			dmg = maxi(1, dmg / 2)
 		elif sv["ok"]:
 			if td.get("avoid", false):
-				say("  %s : %s contre DD %d — se rattrape de justesse !" % [h.name, sv["text"], dc])
+				say(Lang.f("  %s : %s contre DD %d — se rattrape de justesse !", [h.name, sv["text"], dc]))
 				continue
 			dmg = maxi(1, dmg / 2)
-		say("  [color=%s]%s : %s contre DD %d — %d dégâts %s.[/color]" % [C_BAD, h.name, sv["text"], dc, dmg, td["dmg"]])
+		say(Lang.f("  [color=%s]%s : %s contre DD %d — %d dégâts %s.[/color]", [C_BAD, h.name, sv["text"], dc, dmg, td["dmg"]]))
 		_damage(h, dmg)
 	_rally_after_hazard()
 
@@ -962,7 +962,7 @@ func _rally_after_hazard() -> void:
 		return
 	if conscious_heroes().is_empty():
 		if not game_over:
-			say("[color=%s]Personne n'est plus debout pour secourir les blessés...[/color]" % C_BAD)
+			say(Lang.f("[color=%s]Personne n'est plus debout pour secourir les blessés...[/color]", [C_BAD]))
 			_set_game_over()
 		return
 	for h in living_heroes():
@@ -971,7 +971,7 @@ func _rally_after_hazard() -> void:
 			h.stable = false
 			h.death_successes = 0
 			h.death_failures = 0
-			say("%s est relevé par ses compagnons avec 1 PV." % h.name)
+			say(Lang.f("%s est relevé par ses compagnons avec 1 PV.", [h.name]))
 
 
 # ---------------------------------------------------------------- événements à choix
@@ -1034,7 +1034,7 @@ func _check_event(c: Creature) -> void:
 	pending_event = ev
 	alerts += 1
 	var ed: Dictionary = GameData.EVENTS[ev["kind"]]
-	say("[color=%s][b]%s[/b] — %s[/color]" % [C_INFO, ed["name"], ed["desc"]])
+	say("[color=%s][b]%s[/b] — %s[/color]" % [C_INFO, Lang.t(ed["name"]), Lang.t(ed["desc"])])
 
 
 ## Bonus d'un héros au jet d'une option d'événement.
@@ -1071,29 +1071,29 @@ func event_options(ev: Dictionary) -> Array:
 		var h := event_hero(opt)
 		if h == null:
 			return
-		out.append({"id": opt, "label": "%s (%s, %s %s, DD %d)" % [verb, h.name, ab, GameData.signed(event_bonus(h, opt)), event_dc(ev, opt)],
-			"enabled": not failed.has(opt), "why": "Déjà tenté.", "tip": tip})
+		out.append({"id": opt, "label": Lang.f("%s (%s, %s %s, DD %d)", [verb, h.name, ab, GameData.signed(event_bonus(h, opt)), event_dc(ev, opt)]),
+			"enabled": not failed.has(opt), "why": Lang.t("Déjà tenté."), "tip": tip})
 	match str(ev["kind"]):
 		"fontaine":
-			out.append({"id": "boire", "label": "Boire à la fontaine", "enabled": true, "why": "",
-				"tip": "Tout le groupe boit. Effet au hasard : eau croupie (poison), soins, ou eau miraculeuse (PV et sorts restaurés, parfois des PX)."})
-			out.append({"id": "fiole", "label": "Remplir une fiole", "enabled": true, "why": "",
-				"tip": "Une potion de soins de plus. La fontaine se tarit ensuite."})
+			out.append({"id": "boire", "label": Lang.t("Boire à la fontaine"), "enabled": true, "why": "",
+				"tip": Lang.t("Tout le groupe boit. Effet au hasard : eau croupie (poison), soins, ou eau miraculeuse (PV et sorts restaurés, parfois des PX).")})
+			out.append({"id": "fiole", "label": Lang.t("Remplir une fiole"), "enabled": true, "why": "",
+				"tip": Lang.t("Une potion de soins de plus. La fontaine se tarit ensuite.")})
 		"autel":
-			check.call("prier", "Prier", "Sagesse", "Réussite : bénédiction jusqu'à la fin de l'étage (+1d4 aux attaques avec une arme et aux jets de sauvegarde). Le clerc et le paladin ajoutent leur maîtrise.")
+			check.call("prier", Lang.t("Prier"), Lang.t("Sagesse"), Lang.t("Réussite : bénédiction jusqu'à la fin de l'étage (+1d4 aux attaques avec une arme et aux jets de sauvegarde). Le clerc et le paladin ajoutent leur maîtrise."))
 			var cost := 25 * depth
-			out.append({"id": "offrande", "label": "Faire une offrande (%d po)" % cost, "enabled": gold >= cost,
-				"why": "Pas assez d'or (%d po)." % cost, "tip": "Bénédiction assurée jusqu'à la fin de l'étage."})
-			out.append({"id": "piller", "label": "Piller l'autel", "enabled": true, "why": "",
-				"tip": "De l'or... mais les gardiens de l'autel se réveillent : combat !"})
+			out.append({"id": "offrande", "label": Lang.f("Faire une offrande (%d po)", [cost]), "enabled": gold >= cost,
+				"why": Lang.f("Pas assez d'or (%d po).", [cost]), "tip": Lang.t("Bénédiction assurée jusqu'à la fin de l'étage.")})
+			out.append({"id": "piller", "label": Lang.t("Piller l'autel"), "enabled": true, "why": "",
+				"tip": Lang.t("De l'or... mais les gardiens de l'autel se réveillent : combat !")})
 		"prisonnier":
-			check.call("briser", "Briser les chaînes", "Force", "Réussite : le prisonnier, libéré, vous révèle les pièges et passages secrets de l'étage et vous donne sa bourse. Échec : le vacarme attire des monstres.")
-			check.call("crocheter", "Crocheter les fers", "Dextérité", "Même récompense. Échec : le crochet se brise, sans autre danger.")
+			check.call("briser", Lang.t("Briser les chaînes"), Lang.t("Force"), Lang.t("Réussite : le prisonnier, libéré, vous révèle les pièges et passages secrets de l'étage et vous donne sa bourse. Échec : le vacarme attire des monstres."))
+			check.call("crocheter", Lang.t("Crocheter les fers"), Lang.t("Dextérité"), Lang.t("Même récompense. Échec : le crochet se brise, sans autre danger."))
 		"grimoire":
-			check.call("dechiffrer", "Déchiffrer", "Intelligence", "Réussite : PX pour tout le groupe et un parchemin. Échec : le lecteur subit des dégâts psychiques. Le magicien ajoute sa maîtrise.")
-			out.append({"id": "emporter", "label": "Emporter le grimoire (%d po)" % _event_gold(50), "enabled": true, "why": "",
-				"tip": "Revendu au poids de l'or, sans le lire."})
-	out.append({"id": "partir", "label": "Partir", "enabled": true, "why": "", "tip": "Laisser l'événement tel quel : vous pourrez revenir plus tard."})
+			check.call("dechiffrer", Lang.t("Déchiffrer"), Lang.t("Intelligence"), Lang.t("Réussite : PX pour tout le groupe et un parchemin. Échec : le lecteur subit des dégâts psychiques. Le magicien ajoute sa maîtrise."))
+			out.append({"id": "emporter", "label": Lang.f("Emporter le grimoire (%d po)", [_event_gold(50)]), "enabled": true, "why": "",
+				"tip": Lang.t("Revendu au poids de l'or, sans le lire.")})
+	out.append({"id": "partir", "label": Lang.t("Partir"), "enabled": true, "why": "", "tip": Lang.t("Laisser l'événement tel quel : vous pourrez revenir plus tard.")})
 	return out
 
 
@@ -1126,26 +1126,26 @@ func _act_event(choice: String) -> bool:
 		"fiole":
 			potions += 1
 			sfx("potion")
-			say("[color=%s]Vous remplissez une fiole d'eau scintillante : +1 potion de soins. La fontaine se tarit.[/color]" % C_GOOD)
+			say(Lang.f("[color=%s]Vous remplissez une fiole d'eau scintillante : +1 potion de soins. La fontaine se tarit.[/color]", [C_GOOD]))
 			ev["done"] = true
 		"prier":
 			ev["done"] = true
 			var r := _event_roll(ev, choice)
 			if r["ok"]:
-				_bless("%s prie devant l'autel (%s)." % [r["hero"].name, r["text"]])
+				_bless(Lang.f("%s prie devant l'autel (%s).", [r["hero"].name, r["text"]]))
 			else:
-				say("%s prie devant l'autel (%s), mais l'autel reste muet." % [r["hero"].name, r["text"]])
+				say(Lang.f("%s prie devant l'autel (%s), mais l'autel reste muet.", [r["hero"].name, r["text"]]))
 		"offrande":
 			gold -= 25 * depth
 			ev["done"] = true
-			_bless("Vous déposez %d pièces d'or dans la coupe d'offrande." % (25 * depth))
+			_bless(Lang.f("Vous déposez %d pièces d'or dans la coupe d'offrande.", [(25 * depth)]))
 		"piller":
 			ev["done"] = true
 			var g := _event_gold(int(dice.roll("4d10")["total"]) * 5)
 			gold += g
 			sfx("coffre")
-			say("[color=%s]Vous raflez les offrandes de l'autel : %d pièces d'or.[/color]" % [C_GOLD, g])
-			_ambush("[color=%s]Un grondement sacré ! Les gardiens de l'autel surgissent de l'ombre ![/color]" % C_FIGHT, 3, 7)
+			say(Lang.f("[color=%s]Vous raflez les offrandes de l'autel : %d pièces d'or.[/color]", [C_GOLD, g]))
+			_ambush(Lang.f("[color=%s]Un grondement sacré ! Les gardiens de l'autel surgissent de l'ombre ![/color]", [C_FIGHT]), 3, 7)
 		"briser", "crocheter":
 			var r := _event_roll(ev, choice)
 			if r["ok"]:
@@ -1153,15 +1153,15 @@ func _act_event(choice: String) -> bool:
 			else:
 				ev["failed"].append(choice)
 				if choice == "briser":
-					say("[color=%s]%s tire sur les chaînes (%s), en vain : le vacarme attire des monstres ![/color]" % [C_BAD, r["hero"].name, r["text"]])
-					_ambush("[color=%s]Des monstres accourent ![/color]" % C_FIGHT, 4, 8)
+					say(Lang.f("[color=%s]%s tire sur les chaînes (%s), en vain : le vacarme attire des monstres ![/color]", [C_BAD, r["hero"].name, r["text"]]))
+					_ambush(Lang.f("[color=%s]Des monstres accourent ![/color]", [C_FIGHT]), 4, 8)
 				else:
-					say("%s s'acharne sur la serrure (%s) : le crochet se brise." % [r["hero"].name, r["text"]])
+					say(Lang.f("%s s'acharne sur la serrure (%s) : le crochet se brise.", [r["hero"].name, r["text"]]))
 				if ev["failed"].size() >= 2:
 					ev["done"] = true
-					say("Impossible de libérer le prisonnier : vous devez l'abandonner à son sort.")
+					say(Lang.t("Impossible de libérer le prisonnier : vous devez l'abandonner à son sort."))
 					if contract_here("sauvetage"):
-						_break_contract("le prisonnier du contrat est abandonné.")
+						_break_contract(Lang.t("le prisonnier du contrat est abandonné."))
 		"dechiffrer":
 			ev["done"] = true
 			var r := _event_roll(ev, choice)
@@ -1170,13 +1170,13 @@ func _act_event(choice: String) -> bool:
 				var sid := _random_scroll()
 				scrolls[sid] = int(scrolls.get(sid, 0)) + 1
 				sfx("sort")
-				say("[color=%s]%s déchiffre le grimoire (%s) : chaque héros gagne %d PX, et une page se détache : %s (%s).[/color]" % [C_GOOD, r["hero"].name, r["text"], xp,
-					GameData.ITEMS[sid]["name"].to_lower(), ", ".join(GameData.scroll_classes(sid))])
+				say(Lang.f("[color=%s]%s déchiffre le grimoire (%s) : chaque héros gagne %d PX, et une page se détache : %s (%s).[/color]", [C_GOOD, r["hero"].name, r["text"], xp,
+					Lang.t(GameData.ITEMS[sid]["name"]).to_lower(), ", ".join(GameData.scroll_classes(sid))]))
 				for h in living_heroes():
 					gain_xp(h, xp)
 			else:
 				var dmg: int = int(dice.roll("%dd6" % (2 + 2 * GameData.trap_tier(depth)))["total"])
-				say("[color=%s]Les runes se tordent sous les yeux de %s (%s) : %d dégâts psychiques ! Le grimoire tombe en cendres.[/color]" % [C_BAD, r["hero"].name, r["text"], dmg])
+				say(Lang.f("[color=%s]Les runes se tordent sous les yeux de %s (%s) : %d dégâts psychiques ! Le grimoire tombe en cendres.[/color]", [C_BAD, r["hero"].name, r["text"], dmg]))
 				_damage(r["hero"], dmg)
 				_rally_after_hazard()
 		"emporter":
@@ -1184,7 +1184,7 @@ func _act_event(choice: String) -> bool:
 			var g := _event_gold(50)
 			gold += g
 			sfx("coffre")
-			say("[color=%s]Vous emportez le grimoire : %d pièces d'or.[/color]" % [C_GOLD, g])
+			say(Lang.f("[color=%s]Vous emportez le grimoire : %d pièces d'or.[/color]", [C_GOLD, g]))
 	# Option ratée sans combat : les autres choix restent proposés.
 	if not ev["done"] and mode == EXPLORE and not game_over:
 		pending_event = ev
@@ -1198,14 +1198,14 @@ func _event_roll(ev: Dictionary, opt: String) -> Dictionary:
 	var help := _assist(h)
 	var total: int = int(r["nat"]) + event_bonus(h, opt) + help
 	var dc := event_dc(ev, opt)
-	var extra := " + %d (assistance)" % help if help > 0 else ""
-	return {"hero": h, "ok": total >= dc, "text": "%s%s%s = %d contre DD %d" % [r["text"], GameData.signed(event_bonus(h, opt)), extra, total, dc]}
+	var extra := Lang.f(" + %d (assistance)", [help]) if help > 0 else ""
+	return {"hero": h, "ok": total >= dc, "text": Lang.f("%s%s%s = %d contre DD %d", [r["text"], GameData.signed(event_bonus(h, opt)), extra, total, dc])}
 
 
 func _bless(intro: String) -> void:
 	blessed = true
 	sfx("sacre")
-	say("[color=%s]%s Une lumière dorée enveloppe le groupe : béni jusqu'à la fin de l'étage (+1d4 aux attaques avec une arme et aux jets de sauvegarde).[/color]" % [C_GOOD, intro])
+	say(Lang.f("[color=%s]%s Une lumière dorée enveloppe le groupe : béni jusqu'à la fin de l'étage (+1d4 aux attaques avec une arme et aux jets de sauvegarde).[/color]", [C_GOOD, intro]))
 
 
 ## Tout le groupe boit à la fontaine : effet tiré au d6.
@@ -1215,7 +1215,7 @@ func _drink_fountain() -> void:
 	if r == 1:
 		var tier := GameData.trap_tier(depth)
 		var dc := 11 + tier
-		say("[color=%s]L'eau est croupie ![/color]" % C_BAD)
+		say(Lang.f("[color=%s]L'eau est croupie ![/color]", [C_BAD]))
 		for h in hs:
 			if not h.is_conscious():
 				continue
@@ -1223,20 +1223,20 @@ func _drink_fountain() -> void:
 			var sv := saving_throw(h, "con", dc)
 			if sv["ok"]:
 				dmg = maxi(1, dmg / 2)
-			say("  [color=%s]%s : %s contre DD %d — %d dégâts de poison.[/color]" % [C_BAD, h.name, sv["text"], dc, dmg])
+			say(Lang.f("  [color=%s]%s : %s contre DD %d — %d dégâts de poison.[/color]", [C_BAD, h.name, sv["text"], dc, dmg]))
 			_damage(h, dmg)
 		_rally_after_hazard()
 		return
 	sfx("soin")
 	if r <= 3:
-		say("[color=%s]L'eau fraîche ravive le groupe.[/color]" % C_GOOD)
+		say(Lang.f("[color=%s]L'eau fraîche ravive le groupe.[/color]", [C_GOOD]))
 		for h in hs:
 			var amount: int = mini(h.max_hp / 2, h.max_hp - maxi(h.hp, 0))
 			if amount > 0:
 				_heal(h, amount, h.name)
 		return
 	var xp := 25 * depth if r == 6 else 0
-	say("[color=%s]Une eau miraculeuse ! PV et réserves de sorts restaurés%s.[/color]" % [C_GOOD, (", et chaque héros gagne %d PX" % xp) if xp > 0 else ""])
+	say(Lang.f("[color=%s]Une eau miraculeuse ! PV et réserves de sorts restaurés%s.[/color]", [C_GOOD, (Lang.t(", et chaque héros gagne %d PX") % xp) if xp > 0 else ""]))
 	for h in hs:
 		var amount: int = h.max_hp - maxi(h.hp, 0)
 		if amount > 0:
@@ -1251,7 +1251,7 @@ func _free_prisoner(ev: Dictionary, h: Creature, how: String) -> void:
 	ev["done"] = true
 	if contract_here("sauvetage") and not contract["rescued"]:
 		contract["rescued"] = true
-		_contract_fulfilled("le prisonnier est libre.")
+		_contract_fulfilled(Lang.t("le prisonnier est libre."))
 	var n_traps := 0
 	for t in traps:
 		if not t["found"] and not t["spent"]:
@@ -1269,8 +1269,8 @@ func _free_prisoner(ev: Dictionary, h: Creature, how: String) -> void:
 		gain_xp(c, xp)
 	alerts += 1
 	sfx("equiper")
-	say("[color=%s]%s %s ! Libéré, l'aventurier vous donne sa bourse (%d po) et vous indique %d piège%s et %d passage%s secret%s de l'étage. Chaque héros gagne %d PX.[/color]" % [C_GOOD, h.name,
-		"brise les chaînes" if how == "briser" else "crochète les fers", g, n_traps, "s" if n_traps > 1 else "", n_doors, "s" if n_doors > 1 else "", "s" if n_doors > 1 else "", xp])
+	say(Lang.f("[color=%s]%s %s ! Libéré, l'aventurier vous donne sa bourse (%d po) et vous indique %d piège%s et %d passage%s secret%s de l'étage. Chaque héros gagne %d PX.[/color]", [C_GOOD, h.name,
+		Lang.t("brise les chaînes") if how == "briser" else Lang.t("crochète les fers"), g, n_traps, "s" if n_traps > 1 else "", n_doors, "s" if n_doors > 1 else "", "s" if n_doors > 1 else "", xp]))
 	if n_doors > 0:
 		_compute_visibility()
 		check_threats()
@@ -1294,7 +1294,7 @@ func check_threats() -> void:
 				continue
 			m.initiative = _roll_initiative(m)
 			order.append(m.id)
-			say("[color=%s]%s rejoint le combat ![/color]" % [C_FIGHT, m.name])
+			say(Lang.f("[color=%s]%s rejoint le combat ![/color]", [C_FIGHT, m.name]))
 
 
 func _wake_neighbours(newly: Array) -> void:
@@ -1325,10 +1325,10 @@ func start_combat() -> void:
 			continue
 		if h.cls == "barde" and h.uses_left("inspiration") <= 0:
 			h.uses["inspiration"] = 1
-			say("%s retrouve une inspiration (Inspiration supérieure)." % h.name)
+			say(Lang.f("%s retrouve une inspiration (Inspiration supérieure).", [h.name]))
 		elif h.cls == "moine" and h.uses_left("ki") <= 0:
 			h.uses["ki"] = 4
-			say("%s retrouve 4 points de ki (Perfection de l'être)." % h.name)
+			say(Lang.f("%s retrouve 4 points de ki (Perfection de l'être).", [h.name]))
 		elif h.cls == "ensorceleur" and h.uses_left("sorcery") < h.level:
 			h.uses["sorcery"] = mini(h.level, h.uses_left("sorcery") + 4)
 	var assisted: Array = []
@@ -1342,8 +1342,8 @@ func start_combat() -> void:
 	var parts: Array = []
 	for f in fighters:
 		order.append(f.id)
-		parts.append("%s %d%s" % [f.name, f.initiative, " (assistance)" if assisted.has(f.id) else ""])
-	say("[color=%s][b]Combat ![/b][/color] Initiative (d20 + DEX) : %s" % [C_FIGHT, ", ".join(parts)])
+		parts.append("%s %d%s" % [f.name, f.initiative, Lang.t(" (assistance)") if assisted.has(f.id) else ""])
+	say(Lang.f("[color=%s][b]Combat ![/b][/color] Initiative (d20 + DEX) : %s", [C_FIGHT, ", ".join(parts)]))
 	turn_index = 0
 	var first := current_actor()
 	_reset_turn(first)
@@ -1406,22 +1406,22 @@ func _start_of_turn(c: Creature) -> void:
 		c.conditions.erase("a_terre")
 		var cost := ceili(c.speed / 2.0)
 		c.moves_left = maxi(0, c.moves_left - cost)
-		say("%s se relève (%d case(s) de déplacement)." % [c.name, cost])
+		say(Lang.f("%s se relève (%d case(s) de déplacement).", [c.name, cost]))
 	if c.traits.has("regen") and c.hp < c.max_hp:
 		c.hp = mini(c.max_hp, c.hp + 10)
-		say("[color=%s]%s régénère 10 PV (%d/%d).[/color]" % [C_FIGHT, c.name, c.hp, c.max_hp])
+		say(Lang.f("[color=%s]%s régénère 10 PV (%d/%d).[/color]", [C_FIGHT, c.name, c.hp, c.max_hp]))
 	if c.is_hero and c.cls == "guerrier" and c.level >= 18 and c.hp < c.max_hp / 2:
-		_heal(c, 5 + c.mod("con"), "%s (Survivant)" % c.name)
+		_heal(c, 5 + c.mod("con"), Lang.f("%s (Survivant)", [c.name]))
 	c.displacement_broken = false
 	var regen = c.gear_property("regen")
 	if regen != null and c.hp < c.max_hp:
 		var r := dice.roll(str(regen))
-		_heal(c, int(r["total"]), "%s (anneau de régénération) : %s" % [c.name, r["text"]])
+		_heal(c, int(r["total"]), Lang.f("%s (anneau de régénération) : %s", [c.name, r["text"]]))
 
 
 func _announce_turn(c: Creature) -> void:
 	if c != null and c.is_hero:
-		say("[color=%s]— Round %d : tour de %s —[/color]" % [C_INFO, round_num, c.name])
+		say(Lang.f("[color=%s]— Round %d : tour de %s —[/color]", [C_INFO, round_num, c.name]))
 
 
 func _next_turn() -> void:
@@ -1445,15 +1445,15 @@ func _next_turn() -> void:
 			continue
 		if c.turned_rounds > 0:
 			c.turned_rounds -= 1
-			say("[color=%s]%s fuit, terrifié par la puissance divine.[/color]" % [C_MISS, c.name])
+			say(Lang.f("[color=%s]%s fuit, terrifié par la puissance divine.[/color]", [C_MISS, c.name]))
 			continue
 		if c.is_incapacitated():
-			say("[color=%s]%s est %s et ne peut pas agir.[/color]" % [C_BAD if c.is_hero else C_MISS, c.name, _incapacity_name(c)])
+			say(Lang.f("[color=%s]%s est %s et ne peut pas agir.[/color]", [C_BAD if c.is_hero else C_MISS, c.name, _incapacity_name(c)]))
 			_end_of_turn(c)
 			continue
 		if c.has_cond("a_terre") and c.conditions["a_terre"].get("skip", false):
 			c.conditions["a_terre"].erase("skip")
-			say("[color=%s]%s obéit à l'injonction : il reste face contre terre et perd son tour.[/color]" % [C_BAD if c.is_hero else C_MISS, c.name])
+			say(Lang.f("[color=%s]%s obéit à l'injonction : il reste face contre terre et perd son tour.[/color]", [C_BAD if c.is_hero else C_MISS, c.name]))
 			_end_of_turn(c)
 			continue
 		if is_fleeing(c):
@@ -1487,18 +1487,18 @@ func _set_game_over() -> void:
 		return
 	game_over = true
 	sfx("defaite")
-	say("[color=%s][b]Plus aucun héros ne tient debout... L'aventure s'achève ici.[/b][/color]" % C_BAD)
+	say(Lang.f("[color=%s][b]Plus aucun héros ne tient debout... L'aventure s'achève ici.[/b][/color]", [C_BAD]))
 
 
 func _end_combat() -> void:
 	mode = EXPLORE
 	order.clear()
 	turn_index = 0
-	say("[color=%s]Le combat est terminé.[/color]" % C_GOOD)
+	say(Lang.f("[color=%s]Le combat est terminé.[/color]", [C_GOOD]))
 	# Simplification : les états prennent fin avec le combat.
 	var suffered := _cond_names_of(living_heroes())
 	if suffered != "":
-		say("Les héros se remettent de leurs états (%s)." % suffered)
+		say(Lang.f("Les héros se remettent de leurs états (%s).", [suffered]))
 	for c in creatures:
 		c.conditions.clear()
 		c.raging = false
@@ -1514,19 +1514,19 @@ func _end_combat() -> void:
 		if GameData.CLASSES[h.cls].get("caster", "") == "pact" and h.slots < h.slots_max:
 			var back := mini(h.slots_max - h.slots, ceili(h.slots_max / 2.0))
 			h.slots += back
-			say("%s récupère %d point(s) de réserve de sorts (magie de pacte)." % [h.name, back])
+			say(Lang.f("%s récupère %d point(s) de réserve de sorts (magie de pacte).", [h.name, back]))
 	for h in living_heroes():
 		if h.hp <= 0:
 			h.hp = 1
 			h.stable = false
 			h.death_successes = 0
 			h.death_failures = 0
-			say("%s reprend connaissance avec 1 PV." % h.name)
+			say(Lang.f("%s reprend connaissance avec 1 PV.", [h.name]))
 		_reset_turn(h)
 	if pending_xp > 0:
 		var lh := living_heroes()
 		var share := ceili(float(pending_xp) / lh.size())
-		say("[color=%s]Chaque héros gagne %d PX.[/color]" % [C_GOLD, share])
+		say(Lang.f("[color=%s]Chaque héros gagne %d PX.[/color]", [C_GOLD, share]))
 		for h in lh:
 			gain_xp(h, share)
 		pending_xp = 0
@@ -1534,10 +1534,10 @@ func _end_combat() -> void:
 		var treasure := _random_unique(UNIQUE_CHANCE_BOSS)
 		if not treasure.is_empty():
 			loot.append(treasure)
-			say("[color=%s][b]Dans le trésor du seigneur du donjon : un objet unique, %s ![/b] (%s)[/color]" % [C_GOLD, GameData.item_name(treasure), GameData.item_stats(treasure)])
+			say(Lang.f("[color=%s][b]Dans le trésor du seigneur du donjon : un objet unique, %s ![/b] (%s)[/color]", [C_GOLD, GameData.item_name(treasure), GameData.item_stats(treasure)]))
 		victory = true
 		sfx("victoire")
-		say("[color=%s][b]Le seigneur du donjon est vaincu ! Victoire ![/b] Vous repartez avec %d pièces d'or et %d objet(s).[/color]" % [C_GOLD, gold, loot.size()])
+		say(Lang.f("[color=%s][b]Le seigneur du donjon est vaincu ! Victoire ![/b] Vous repartez avec %d pièces d'or et %d objet(s).[/color]", [C_GOLD, gold, loot.size()]))
 		return
 	update_visibility()
 	check_threats()
@@ -1548,24 +1548,24 @@ func _death_save(c: Creature) -> void:
 		return
 	if c.gear_property("auto_stable") != null:
 		c.stable = true
-		say("[color=%s]%s est stabilisé par son amulette de cicatrisation.[/color]" % [C_GOOD, c.name])
+		say(Lang.f("[color=%s]%s est stabilisé par son amulette de cicatrisation.[/color]", [C_GOOD, c.name]))
 		return
 	var r := dice.d(20)
 	if r == 20:
 		c.hp = 1
 		c.death_successes = 0
 		c.death_failures = 0
-		say("[color=%s]%s : jet contre la mort 20 ! Se relève avec 1 PV.[/color]" % [C_GOOD, c.name])
+		say(Lang.f("[color=%s]%s : jet contre la mort 20 ! Se relève avec 1 PV.[/color]", [C_GOOD, c.name]))
 		return
 	if r >= 10:
 		c.death_successes += 1
-		say("%s : jet contre la mort d20(%d) — réussite (%d/3)." % [c.name, r, c.death_successes])
+		say(Lang.f("%s : jet contre la mort d20(%d) — réussite (%d/3).", [c.name, r, c.death_successes]))
 		if c.death_successes >= 3:
 			c.stable = true
-			say("%s est stabilisé." % c.name)
+			say(Lang.f("%s est stabilisé.", [c.name]))
 	else:
 		c.death_failures = mini(3, c.death_failures + (2 if r == 1 else 1))
-		say("[color=%s]%s : jet contre la mort d20(%d) — échec (%d/3).[/color]" % [C_BAD, c.name, r, c.death_failures])
+		say(Lang.f("[color=%s]%s : jet contre la mort d20(%d) — échec (%d/3).[/color]", [C_BAD, c.name, r, c.death_failures]))
 		if c.death_failures >= 3:
 			_kill_hero(c)
 
@@ -1574,7 +1574,7 @@ func _kill_hero(c: Creature) -> void:
 	c.dead = true
 	sfx("heros_tombe")
 	c.hp = 0
-	say("[color=%s][b]%s est mort.[/b][/color]" % [C_BAD, c.name])
+	say(Lang.f("[color=%s][b]%s est mort.[/b][/color]", [C_BAD, c.name]))
 
 
 func _kill_monster(m: Creature) -> void:
@@ -1584,14 +1584,14 @@ func _kill_monster(m: Creature) -> void:
 	sfx("mort_monstre")
 	var gained := roundi(m.xp_value * GameData.XP_FACTOR * diff_rule("xp"))
 	pending_xp += gained
-	say("[color=%s]%s est vaincu ! (+%d PX pour le groupe)[/color]" % [C_GOOD, m.name, gained])
+	say(Lang.f("[color=%s]%s est vaincu ! (+%d PX pour le groupe)[/color]", [C_GOOD, m.name, gained]))
 	# Pacte du Fiélon : l'occultiste qui abat un ennemi pendant son tour gagne des PV temporaires.
 	var killer := current_actor() if mode == COMBAT else null
 	if killer != null and killer.is_hero and killer.cls == "occultiste" and killer.is_conscious():
 		var th := maxi(1, killer.mod("cha") + killer.level)
 		if th > killer.temp_hp:
 			killer.temp_hp = th
-			say("[color=%s]%s puise dans son pacte : %d PV temporaires.[/color]" % [C_GOOD, killer.name, th])
+			say(Lang.f("[color=%s]%s puise dans son pacte : %d PV temporaires.[/color]", [C_GOOD, killer.name, th]))
 	if m.boss:
 		boss_killed = true
 		_stat("bosses")
@@ -1601,12 +1601,12 @@ func _kill_monster(m: Creature) -> void:
 	if contract.get("kind", "") == "chasse" and m.is_family(str(contract["family"])):
 		contract["kills"] = int(contract["kills"]) + 1
 		if int(contract["kills"]) == int(contract["count"]):
-			_contract_fulfilled("%d %s abattus." % [int(contract["count"]), Contracts.HUNTS[contract["family"]]["label"]])
+			_contract_fulfilled(Lang.f("%d %s abattus.", [int(contract["count"]), Lang.t(Contracts.HUNTS[contract["family"]]["label"])]))
 	# Ceux qu'il effrayait n'ont plus de raison d'avoir peur.
 	for c in creatures:
 		if c.has_cond("effraye") and int(c.conditions["effraye"].get("src", -1)) == m.id:
 			c.conditions.erase("effraye")
-			say("%s n'est plus effrayé." % c.name)
+			say(Lang.f("%s n'est plus effrayé.", [c.name]))
 
 
 func _d20(c: Creature, adv: bool, dis: bool) -> Dictionary:
@@ -1618,7 +1618,7 @@ func _d20(c: Creature, adv: bool, dis: bool) -> Dictionary:
 		if c.lucky and b == 1:
 			b = dice.d(20)
 		var nat := maxi(a, b) if adv else mini(a, b)
-		return {"nat": nat, "text": "d20(%s %d|%d)" % ["avantage" if adv else "désavantage", a, b]}
+		return {"nat": nat, "text": Lang.f("d20(%s %d|%d)", [Lang.t("avantage") if adv else Lang.t("désavantage"), a, b])}
 	return {"nat": a, "text": "d20(%d)" % a}
 
 
@@ -1638,7 +1638,7 @@ func _consume_attack(c: Creature) -> bool:
 func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := false) -> bool:
 	if not reaction and not _consume_attack(att):
 		if att.is_hero:
-			say("%s a déjà utilisé son action ce tour-ci." % att.name)
+			say(Lang.f("%s a déjà utilisé son action ce tour-ci.", [att.name]))
 		return false
 	var d := GameData.dist(att.pos, tgt.pos)
 	var cm := _cond_modifiers(att, tgt, d)
@@ -1670,11 +1670,11 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 	if att.is_hero and blessed:
 		var b := dice.d(4)
 		total += b
-		bless_txt = " +%d (béni)" % b
+		bless_txt = Lang.f(" +%d (béni)", [b])
 	var insp := _inspiration(att)
 	if insp > 0:
 		total += insp
-		bless_txt += " +%d (inspiration)" % insp
+		bless_txt += Lang.f(" +%d (inspiration)", [insp])
 	if att.has_cond("moque"):
 		att.conditions.erase("moque")   # la moquerie ne gêne qu'une attaque
 	var crit := nat >= att.crit_min() or (tgt.is_down() and d <= 1)
@@ -1688,23 +1688,23 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 		no_crit = true
 	if atk["range"] > 1:
 		sfx("fleche")
-	var line := "%s attaque %s (%s) : %s%s%s = %d contre CA %d" % [att.name, tgt.name, atk["name"], r["text"], GameData.signed(to_hit), bless_txt, total, tgt.ac()]
+	var line := Lang.f("%s attaque %s (%s) : %s%s%s = %d contre CA %d", [att.name, tgt.name, Lang.t(atk["name"]), r["text"], GameData.signed(to_hit), bless_txt, total, tgt.ac()])
 	if not hit and att.uses_left("luck") > 0:
 		att.uses["luck"] = att.uses_left("luck") - 1
 		hit = true
-		line += " — [color=%s]Coup de chance ![/color]" % C_GOLD
+		line += Lang.f(" — [color=%s]Coup de chance ![/color]", [C_GOLD])
 	if not hit:
 		if atk["range"] <= 1:
 			sfx("rate")
-		say(line + " — [color=%s]raté%s[/color]" % [C_MISS, " (échec critique)" if nat == 1 else ""])
+		say(line + Lang.f(" — [color=%s]raté%s[/color]", [C_MISS, Lang.t(" (échec critique)") if nat == 1 else ""]))
 		_fx({"t": "miss", "id": tgt.id, "pos": tgt.pos})
 		return true
 	sfx("critique" if crit else "touche")
 	if no_crit:
-		line += " — [color=%s]son armure d'adamantium annule le critique[/color]" % C_MISS
+		line += Lang.f(" — [color=%s]son armure d'adamantium annule le critique[/color]", [C_MISS])
 	if displaced:
 		tgt.displacement_broken = true
-		line += " — [color=%s]l'illusion de sa cape se dissipe[/color]" % C_MISS
+		line += Lang.f(" — [color=%s]l'illusion de sa cape se dissipe[/color]", [C_MISS])
 	var dmg := dice.roll(atk["dice"], crit, int(atk["dmg_mod"]))
 	var amount: int = maxi(1, dmg["total"])
 	var dtext: String = dmg["text"]
@@ -1719,39 +1719,39 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 	if vs_ok:
 		var hd := dice.roll(str(wd["hit_dice"]), crit)
 		amount += int(hd["total"])
-		dtext += " + %s %s" % [wd["hit_type"] if str(wd["hit_type"]) != "" else wd["name"].to_lower(), hd["text"]]
+		dtext += " + %s %s" % [wd["hit_type"] if str(wd["hit_type"]) != "" else Lang.t(wd["name"]).to_lower(), hd["text"]]
 	if att.is_hero and att.cls == "clerc" and att.level >= 8 and not att.sneak_used:
 		att.sneak_used = true
 		var ds := dice.roll("%dd8" % (2 if att.level >= 14 else 1), crit)
 		amount += int(ds["total"])
-		dtext += " + frappe divine %s" % ds["text"]
+		dtext += Lang.f(" + frappe divine %s", [ds["text"]])
 	if att.is_hero and att.cls == "roublard" and not att.sneak_used and atk["finesse"] and not dis \
 			and (adv or _ally_adjacent(tgt, att)):
 		att.sneak_used = true
 		var sa := dice.roll("%dd6" % GameData.sneak_dice(att.level), crit)
 		amount += int(sa["total"])
-		dtext += " + sournoise %s" % sa["text"]
-	line += " — [color=%s]%s ![/color] Dégâts %s = %d" % [C_DMG, "CRITIQUE" if crit else "touché", dtext, amount]
+		dtext += Lang.f(" + sournoise %s", [sa["text"]])
+	line += Lang.f(" — [color=%s]%s ![/color] Dégâts %s = %d", [C_DMG, Lang.t("CRITIQUE") if crit else Lang.t("touché"), dtext, amount])
 	# Parade de projectiles (moine 3+) : sa réaction réduit les dégâts d'une attaque à distance.
 	if tgt.is_hero and tgt.cls == "moine" and tgt.level >= 3 and int(atk["range"]) > 1 and not tgt.reaction_used and tgt.is_conscious():
 		tgt.reaction_used = true
 		var dr := dice.d(10) + tgt.mod("dex") + tgt.level
 		amount = maxi(0, amount - dr)
-		line += " — parade de projectiles (-%d) : %d" % [dr, amount]
+		line += Lang.f(" — parade de projectiles (-%d) : %d", [dr, amount])
 		if amount == 0:
 			say(line)
 			return true
 	if tgt.is_hero and ((tgt.cls == "roublard" and tgt.level >= 5) or (tgt.cls == "rodeur" and tgt.level >= 15)) 			and not tgt.reaction_used and tgt.is_conscious():
 		tgt.reaction_used = true
 		amount = maxi(1, amount / 2)
-		line += " — esquive instinctive : %d" % amount
+		line += Lang.f(" — esquive instinctive : %d", [amount])
 	if tgt.raging:
 		amount = maxi(1, amount / 2)
-		line += " — rage : %d" % amount
+		line += Lang.f(" — rage : %d", [amount])
 	say(line)
 	_damage(tgt, amount, crit)
 	if stun and tgt.is_conscious():
-		say("  %s frappe un point vital : frappe étourdissante !" % att.name)
+		say(Lang.f("  %s frappe un point vital : frappe étourdissante !", [att.name]))
 		inflict(tgt, {"id": "etourdi", "save": "con", "rounds": 1}, att.ki_dc(), "con", att)
 	var cond: Dictionary = atk.get("cond", {})
 	if not cond.is_empty() and tgt.is_conscious():
@@ -1762,7 +1762,7 @@ func _perform_attack(att: Creature, tgt: Creature, atk: Dictionary, reaction := 
 	var burn = tgt.gear_property("retaliate")
 	if burn != null and d <= 1 and not att.dead and att.hp > 0:
 		var br := dice.roll(str(burn))
-		say("  [color=%s]La cape de %s s'embrase : %s subit %s = %d dégâts de feu.[/color]" % [C_DMG, tgt.name, att.name, br["text"], int(br["total"])])
+		say(Lang.f("  [color=%s]La cape de %s s'embrase : %s subit %s = %d dégâts de feu.[/color]", [C_DMG, tgt.name, att.name, br["text"], int(br["total"])]))
 		_damage(att, maxi(1, int(br["total"])))
 	return true
 
@@ -1773,7 +1773,7 @@ func _damage(t: Creature, amount: int, crit: bool = false) -> void:
 		if t.is_down():
 			t.stable = false
 			t.death_failures = mini(3, t.death_failures + (2 if crit else 1))
-			say("[color=%s]%s, inconscient, encaisse le coup : échec contre la mort (%d/3).[/color]" % [C_BAD, t.name, t.death_failures])
+			say(Lang.f("[color=%s]%s, inconscient, encaisse le coup : échec contre la mort (%d/3).[/color]", [C_BAD, t.name, t.death_failures]))
 			if t.death_failures >= 3:
 				_kill_hero(t)
 			return
@@ -1783,7 +1783,7 @@ func _damage(t: Creature, amount: int, crit: bool = false) -> void:
 			amount -= soak
 			if t.temp_hp == 0 and t.wild_shape:
 				t.wild_shape = false
-				say("[color=%s]%s perd ses PV temporaires et reprend sa forme.[/color]" % [C_BAD, t.name])
+				say(Lang.f("[color=%s]%s perd ses PV temporaires et reprend sa forme.[/color]", [C_BAD, t.name]))
 			if amount <= 0:
 				return
 		t.hp -= amount
@@ -1792,7 +1792,7 @@ func _damage(t: Creature, amount: int, crit: bool = false) -> void:
 			t.hp = 0
 			if over >= t.max_hp:
 				_stat("downs")
-				say("[color=%s]Le coup est si violent que %s meurt sur le coup ![/color]" % [C_BAD, t.name])
+				say(Lang.f("[color=%s]Le coup est si violent que %s meurt sur le coup ![/color]", [C_BAD, t.name]))
 				_kill_hero(t)
 			elif _relentless(t):
 				pass
@@ -1805,17 +1805,17 @@ func _damage(t: Creature, amount: int, crit: bool = false) -> void:
 				t.reckless = false
 				sfx("heros_tombe")
 				_stat("downs")
-				say("[color=%s][b]%s tombe inconscient ![/b][/color]" % [C_BAD, t.name])
+				say(Lang.f("[color=%s][b]%s tombe inconscient ![/b][/color]", [C_BAD, t.name]))
 				if t.gear_property("auto_stable") != null:
 					t.stable = true
-					say("[color=%s]%s est stabilisé par son amulette de cicatrisation.[/color]" % [C_GOOD, t.name])
+					say(Lang.f("[color=%s]%s est stabilisé par son amulette de cicatrisation.[/color]", [C_GOOD, t.name]))
 	else:
 		t.hp -= amount
 		if t.hp <= 0:
 			_kill_monster(t)
 	if t.is_conscious() and t.has_cond("endormi"):
 		t.conditions.erase("endormi")
-		say("[color=%s]%s se réveille ![/color]" % [C_BAD if not t.is_hero else C_GOOD, t.name])
+		say(Lang.f("[color=%s]%s se réveille ![/color]", [C_BAD if not t.is_hero else C_GOOD, t.name]))
 
 
 # ---------------------------------------------------------------- capacités de classe
@@ -1831,18 +1831,18 @@ func _class_damage(att: Creature, tgt: Creature, atk: Dictionary, crit: bool) ->
 	if att.marked_id == tgt.id:
 		var hm := dice.roll("1d6", crit)
 		total += int(hm["total"])
-		text += " + %s %s" % ["maléfice" if att.cls == "occultiste" else "marque", hm["text"]]
+		text += " + %s %s" % [Lang.t("maléfice") if att.cls == "occultiste" else Lang.t("marque"), hm["text"]]
 	match att.cls:
 		"barbare":
 			if att.raging and melee:
 				var rb := GameData.rage_damage(att.level)
 				total += rb
-				text += " + rage %d" % rb
+				text += Lang.f(" + rage %d", [rb])
 			if crit and melee and att.level >= 9:
 				var n := 1 + int(att.level >= 13) + int(att.level >= 17)
 				var bc := dice.roll("%dd%d" % [n, int(Dice.parse(atk["dice"])["sides"])])
 				total += int(bc["total"])
-				text += " + critique brutal %s" % bc["text"]
+				text += Lang.f(" + critique brutal %s", [bc["text"]])
 		"paladin":
 			if melee and att.smite_armed:
 				att.smite_armed = false
@@ -1850,11 +1850,11 @@ func _class_damage(att: Creature, tgt: Creature, atk: Dictionary, crit: bool) ->
 					att.slots -= 1
 					var sd := dice.roll("%dd8" % (3 if tgt.is_undead() else 2), crit)
 					total += int(sd["total"])
-					text += " + châtiment divin %s" % sd["text"]
+					text += Lang.f(" + châtiment divin %s", [sd["text"]])
 			if melee and att.level >= 11:
 				var ia := dice.roll("1d8", crit)
 				total += int(ia["total"])
-				text += " + radiant %s" % ia["text"]
+				text += Lang.f(" + radiant %s", [ia["text"]])
 		"moine":
 			if melee and att.stun_armed and att.uses_left("ki") >= 1:
 				att.stun_armed = false
@@ -1865,7 +1865,7 @@ func _class_damage(att: Creature, tgt: Creature, atk: Dictionary, crit: bool) ->
 				att.sneak_used = true
 				var cs := dice.roll("1d8", crit, att.mod("wis") if att.level >= 20 else 0)
 				total += int(cs["total"])
-				text += " + tueur de colosses %s" % cs["text"]
+				text += Lang.f(" + tueur de colosses %s", [cs["text"]])
 	return {"total": total, "text": text, "stun": stun}
 
 
@@ -1877,10 +1877,10 @@ func _relentless(t: Creature) -> bool:
 	t.uses["implacable"] = t.uses_left("implacable") + 1
 	var sv := saving_throw(t, "con", dc)
 	if not sv["ok"]:
-		say("  %s : rage implacable, %s contre DD %d — raté." % [t.name, sv["text"], dc])
+		say(Lang.f("  %s : rage implacable, %s contre DD %d — raté.", [t.name, sv["text"], dc]))
 		return false
 	t.hp = 1
-	say("[color=%s]%s : rage implacable, %s contre DD %d — reste debout à 1 PV ![/color]" % [C_GOLD, t.name, sv["text"], dc])
+	say(Lang.f("[color=%s]%s : rage implacable, %s contre DD %d — reste debout à 1 PV ![/color]", [C_GOLD, t.name, sv["text"], dc]))
 	return true
 
 
@@ -1930,7 +1930,7 @@ func _act_rage(peer: int) -> bool:
 	c.raging = true
 	if c.level < 20:
 		c.uses["rage"] = c.uses_left("rage") - 1
-	say("[color=%s]%s entre en rage ! (+%d dégâts au contact, dégâts subis divisés par deux)[/color]" % [C_FIGHT, c.name, GameData.rage_damage(c.level)])
+	say(Lang.f("[color=%s]%s entre en rage ! (+%d dégâts au contact, dégâts subis divisés par deux)[/color]", [C_FIGHT, c.name, GameData.rage_damage(c.level)]))
 	return true
 
 
@@ -1939,7 +1939,7 @@ func _act_reckless(peer: int) -> bool:
 	if c == null or c.cls != "barbare" or c.level < 2 or c.reckless:
 		return false
 	c.reckless = true
-	say("%s attaque avec témérité : avantage au contact ce tour-ci, mais les ennemis l'attaquent avec l'avantage." % c.name)
+	say(Lang.f("%s attaque avec témérité : avantage au contact ce tour-ci, mais les ennemis l'attaquent avec l'avantage.", [c.name]))
 	return true
 
 
@@ -1948,10 +1948,10 @@ func _act_smite(peer: int) -> bool:
 	if c == null or c.cls != "paladin" or c.level < 2 or c.smite_armed:
 		return false
 	if c.slots < 1:
-		say("%s n'a plus de réserve de sorts pour le châtiment divin." % c.name)
+		say(Lang.f("%s n'a plus de réserve de sorts pour le châtiment divin.", [c.name]))
 		return false
 	c.smite_armed = true
-	say("%s appelle le châtiment divin sur son prochain coup au contact." % c.name)
+	say(Lang.f("%s appelle le châtiment divin sur son prochain coup au contact.", [c.name]))
 	return true
 
 
@@ -1966,21 +1966,21 @@ func _act_lay_on_hands(target_id: int, actor_id: int, peer: int) -> bool:
 	if t == null or not t.is_hero or t.dead:
 		return false
 	if mode == COMBAT and GameData.dist(c.pos, t.pos) > 1:
-		say("%s doit être au contact de %s." % [c.name, t.name])
+		say(Lang.f("%s doit être au contact de %s.", [c.name, t.name]))
 		return false
 	var need := t.max_hp - maxi(t.hp, 0)
 	var pool := c.uses_left("lay")
 	if need <= 0:
-		say("%s est déjà en pleine forme." % t.name)
+		say(Lang.f("%s est déjà en pleine forme.", [t.name]))
 		return false
 	if pool <= 0:
-		say("%s a épuisé son imposition des mains (reposez-vous)." % c.name)
+		say(Lang.f("%s a épuisé son imposition des mains (reposez-vous).", [c.name]))
 		return false
 	var amount := mini(need, pool)
 	c.uses["lay"] = pool - amount
 	if mode == COMBAT:
 		c.action_used = true
-	_heal(t, amount, "%s impose les mains à %s (réserve %d)" % [c.name, t.name, c.uses_left("lay")])
+	_heal(t, amount, Lang.f("%s impose les mains à %s (réserve %d)", [c.name, t.name, c.uses_left("lay")]))
 	return true
 
 
@@ -2015,7 +2015,7 @@ func _provoke(c: Creature, from: Vector2i, to: Vector2i) -> bool:
 		if not c.is_conscious() or game_over:
 			break
 		e.reaction_used = true
-		say("[color=%s]%s quitte le contact de %s : attaque d'opportunité ![/color]" % [C_FIGHT, c.name, e.name])
+		say(Lang.f("[color=%s]%s quitte le contact de %s : attaque d'opportunité ![/color]", [C_FIGHT, c.name, e.name]))
 		_perform_attack(e, c, _melee_attack(e), true)
 	if c.dead or not c.is_conscious() or c.is_incapacitated() or c.has_cond("entrave") or c.has_cond("a_terre"):
 		c.moves_left = 0
@@ -2028,20 +2028,20 @@ func _provoke(c: Creature, from: Vector2i, to: Vector2i) -> bool:
 ## Pourquoi t ne peut pas subir cet état ("" s'il le peut).
 func immunity(t: Creature, cond_id: String) -> String:
 	if cond_id == "empoisonne" and t.is_hero and t.cls == "moine" and t.level >= 10:
-		return "%s est immunisé contre le poison (pureté du corps)." % t.name
+		return Lang.f("%s est immunisé contre le poison (pureté du corps).", [t.name])
 	var ring = t.gear_with("immune")
 	if ring != null and (GameData.ITEMS[ring["id"]]["immune"] as Array).has(cond_id):
-		return "%s est protégé par son %s." % [t.name, GameData.ITEMS[ring["id"]]["name"].to_lower()]
+		return Lang.f("%s est protégé par son %s.", [t.name, Lang.t(GameData.ITEMS[ring["id"]]["name"]).to_lower()])
 	if cond_id == "effraye" and t.is_hero:
 		var pal := _paladin_aura(t, 10)
 		if pal != null:
-			return "%s est protégé de la peur par l'aura de courage de %s." % [t.name, pal.name]
+			return Lang.f("%s est protégé de la peur par l'aura de courage de %s.", [t.name, pal.name])
 	if t.is_undead() and cond_id == "empoisonne":
-		return "%s, mort-vivant, est insensible au poison." % t.name
+		return Lang.f("%s, mort-vivant, est insensible au poison.", [t.name])
 	if t.traits.has("construct") and cond_id in ["empoisonne", "paralyse", "effraye", "endormi"]:
-		return "%s, créature artificielle, est insensible à cet effet." % t.name
+		return Lang.f("%s, créature artificielle, est insensible à cet effet.", [t.name])
 	if t.is_undead() and cond_id == "endormi":
-		return "%s, mort-vivant, ne dort jamais." % t.name
+		return Lang.f("%s, mort-vivant, ne dort jamais.", [t.name])
 	return ""
 
 
@@ -2050,12 +2050,12 @@ func spell_target_reason(sp: Dictionary, t: Creature) -> String:
 	match sp.get("only", ""):
 		"humanoid":
 			if not t.traits.has("humanoid"):
-				return "%s ne vise que les humanoïdes (kobold, gobelin, orc, gobelours) : %s n'en est pas un." % [sp["name"], t.name]
+				return Lang.f("%s ne vise que les humanoïdes (kobold, gobelin, orc, gobelours) : %s n'en est pas un.", [Lang.t(sp["name"]), t.name])
 		"not_undead":
 			if t.is_undead():
-				return "%s est sans effet sur les morts-vivants." % sp["name"]
+				return Lang.f("%s est sans effet sur les morts-vivants.", [Lang.t(sp["name"])])
 	if sp.has("max_hp") and t.hp > int(sp["max_hp"]):
-		return "%s est sans effet sur une créature qui a plus de %d PV : %s en a %d." % [sp["name"], int(sp["max_hp"]), t.name, t.hp]
+		return Lang.f("%s est sans effet sur une créature qui a plus de %d PV : %s en a %d.", [Lang.t(sp["name"]), int(sp["max_hp"]), t.name, t.hp])
 	var cond: Dictionary = sp.get("cond", {})
 	if not cond.is_empty() and not sp.has("dice"):
 		return immunity(t, cond["id"])
@@ -2065,9 +2065,9 @@ func spell_target_reason(sp: Dictionary, t: Creature) -> String:
 ## Jet de sauvegarde de t : {total, text, ok}. cond_id : état que le jet doit éviter ou faire cesser
 ## (seigneurs du donjon avec l'avantage ; halfelins contre la peur, nains contre le poison).
 func saving_throw(t: Creature, ab: String, dc: int, cond_id: String = "") -> Dictionary:
-	var short: String = GameData.ABILITY_SHORT[ab]
+	var short: String = Lang.t(GameData.ABILITY_SHORT[ab])
 	if t.is_incapacitated() and (ab == "str" or ab == "dex"):
-		return {"total": 0, "text": "JS %s raté d'office (%s)" % [short, _incapacity_name(t)], "ok": false}
+		return {"total": 0, "text": Lang.f("JS %s raté d'office (%s)", [short, _incapacity_name(t)]), "ok": false}
 	var adv := false
 	var dis := t.has_cond("entrave") and ab == "dex"
 	if cond_id != "":
@@ -2086,22 +2086,22 @@ func saving_throw(t: Creature, ab: String, dc: int, cond_id: String = "") -> Dic
 		total += maxi(1, pal.mod("cha"))
 	var how := ""
 	if adv != dis:
-		how = " (avantage)" if adv else " (désavantage)"
+		how = Lang.t(" (avantage)") if adv else Lang.t(" (désavantage)")
 	# Bénédiction de l'autel.
 	if t.is_hero and blessed:
 		total += dice.d(4)
-		how += " (béni)"
+		how += Lang.t(" (béni)")
 	var insp := _inspiration(t)
 	if insp > 0:
 		total += insp
-		how += " (inspiration +%d)" % insp
+		how += Lang.f(" (inspiration +%d)", [insp])
 	# Résistance (tour de magie du clerc) : +1d4 au prochain jet de sauvegarde.
 	if t.has_cond("resistance"):
 		var rb := dice.d(4)
 		t.conditions.erase("resistance")
 		total += rb
-		how += " (résistance +%d)" % rb
-	return {"total": total, "text": "JS %s %d%s" % [short, total, how], "ok": total >= dc}
+		how += Lang.f(" (résistance +%d)", [rb])
+	return {"total": total, "text": Lang.f("JS %s %d%s", [short, total, how]), "ok": total >= dc}
 
 
 ## Inflige un état à t s'il rate son JS (save_ab contre dc). cond : id, rounds, repeat, save (JS
@@ -2110,9 +2110,9 @@ func inflict(t: Creature, cond: Dictionary, dc: int, save_ab: String, src: Creat
 	var cid: String = cond["id"]
 	if t.dead or not t.is_conscious():
 		return false
-	var cname: String = GameData.CONDITIONS[cid]["name"]
+	var cname: String = Lang.t(GameData.CONDITIONS[cid]["name"])
 	if cond.get("immune_race", "") != "" and t.race == cond["immune_race"]:
-		say("  %s, %s, est insensible à cet effet." % [t.name, GameData.RACES[t.race]["name"].to_lower()])
+		say(Lang.f("  %s, %s, est insensible à cet effet.", [t.name, Lang.t(GameData.RACES[t.race]["name"]).to_lower()]))
 		return false
 	var why := immunity(t, cid)
 	if why != "":
@@ -2120,9 +2120,9 @@ func inflict(t: Creature, cond: Dictionary, dc: int, save_ab: String, src: Creat
 		return false
 	var sv := saving_throw(t, save_ab, dc, cid)
 	if sv["ok"]:
-		say("  %s : %s contre DD %d — résiste (%s évité)." % [t.name, sv["text"], dc, cname.to_lower()])
+		say(Lang.f("  %s : %s contre DD %d — résiste (%s évité).", [t.name, sv["text"], dc, cname.to_lower()]))
 		return false
-	say("  [color=%s]%s : %s contre DD %d — %s ![/color]" % [C_BAD if t.is_hero else C_GOOD, t.name, sv["text"], dc, cname])
+	say(Lang.f("  [color=%s]%s : %s contre DD %d — %s ![/color]", [C_BAD if t.is_hero else C_GOOD, t.name, sv["text"], dc, cname]))
 	_set_cond(t, cond, dc, save_ab, src)
 	return true
 
@@ -2151,21 +2151,21 @@ func _end_of_turn(c: Creature) -> void:
 		if cid == "a_terre":
 			continue
 		var st: Dictionary = c.conditions[cid]
-		var cname: String = GameData.CONDITIONS[cid]["name"].to_lower()
+		var cname: String = Lang.t(GameData.CONDITIONS[cid]["name"]).to_lower()
 		if st.get("repeat", false) and c.is_conscious():
 			var sv := saving_throw(c, st["save"], int(st["dc"]), cid)
 			if sv["ok"]:
 				c.conditions.erase(cid)
-				say("[color=%s]%s : %s contre DD %d — n'est plus %s.[/color]" % [C_GOOD if c.is_hero else C_MISS, c.name, sv["text"], int(st["dc"]), cname])
+				say(Lang.f("[color=%s]%s : %s contre DD %d — n'est plus %s.[/color]", [C_GOOD if c.is_hero else C_MISS, c.name, sv["text"], int(st["dc"]), cname]))
 				continue
-			say("%s : %s contre DD %d — reste %s." % [c.name, sv["text"], int(st["dc"]), cname])
+			say(Lang.f("%s : %s contre DD %d — reste %s.", [c.name, sv["text"], int(st["dc"]), cname]))
 		st["rounds"] = int(st.get("rounds", 0)) - 1
 		if int(st["rounds"]) <= 0:
 			c.conditions.erase(cid)
 			if GameData.CONDITIONS[cid].get("good", false):
-				say("%s : l'effet de %s prend fin." % [c.name, GameData.CONDITIONS[cid]["name"]])
+				say(Lang.f("%s : l'effet de %s prend fin.", [c.name, Lang.t(GameData.CONDITIONS[cid]["name"])]))
 			else:
-				say("%s n'est plus %s." % [c.name, cname])
+				say(Lang.f("%s n'est plus %s.", [c.name, cname]))
 
 
 ## Avantage / désavantage d'une attaque de att contre tgt (à d cases) dus à leurs états.
@@ -2211,14 +2211,14 @@ func is_fleeing(c: Creature) -> bool:
 func _incapacity_name(c: Creature) -> String:
 	for cid in GameData.COND_INCAPACITATED:
 		if c.has_cond(cid):
-			return GameData.CONDITIONS[cid]["name"].to_lower()
+			return Lang.t(GameData.CONDITIONS[cid]["name"]).to_lower()
 	return ""
 
 
 ## Tour d'une créature effrayée par Terreur : elle s'éloigne le plus possible de src, case par
 ## case, en subissant les attaques d'opportunité de ceux qu'elle quitte.
 func _flee(c: Creature, src: Creature) -> void:
-	say("[color=%s]%s fuit, terrifié par %s.[/color]" % [C_BAD if c.is_hero else C_MISS, c.name, src.name])
+	say(Lang.f("[color=%s]%s fuit, terrifié par %s.[/color]", [C_BAD if c.is_hero else C_MISS, c.name, src.name]))
 	var steps: Array = []
 	while c.moves_left > 0 and c.is_conscious():
 		var best := Vector2i.ZERO
@@ -2261,11 +2261,11 @@ func _sleep_spell(c: Creature, t: Creature, sp: Dictionary, head: String, dice_e
 	var radius: int = sp["radius"]
 	var cands := sleep_candidates(t.pos, radius)
 	if cands.is_empty():
-		say("Aucun ennemi à %d cases de %s ne peut être endormi (morts-vivants, créatures artificielles et dormeurs ne comptent pas)." % [radius, t.name])
+		say(Lang.f("Aucun ennemi à %d cases de %s ne peut être endormi (morts-vivants, créatures artificielles et dormeurs ne comptent pas).", [radius, t.name]))
 		return false
 	var roll := dice.roll(dice_expr)
 	var pool: int = roll["total"]
-	say("%s autour de %s : %s = %d PV endormis au plus." % [head, t.name, roll["text"], pool])
+	say(Lang.f("%s autour de %s : %s = %d PV endormis au plus.", [head, t.name, roll["text"], pool]))
 	var asleep := 0
 	for m in cands:
 		if m.hp > pool:
@@ -2273,9 +2273,9 @@ func _sleep_spell(c: Creature, t: Creature, sp: Dictionary, head: String, dice_e
 		pool -= m.hp
 		_set_cond(m, sp["cond"], 0, "", c)
 		asleep += 1
-		say("  [color=%s]%s (%d PV) s'endort ![/color]" % [C_GOOD, m.name, m.hp])
+		say(Lang.f("  [color=%s]%s (%d PV) s'endort ![/color]", [C_GOOD, m.name, m.hp]))
 	if asleep == 0:
-		say("  [color=%s]Sans effet : %s a trop de PV (%d).[/color]" % [C_MISS, cands[0].name, cands[0].hp])
+		say(Lang.f("  [color=%s]Sans effet : %s a trop de PV (%d).[/color]", [C_MISS, cands[0].name, cands[0].hp]))
 	return true
 
 
@@ -2286,7 +2286,7 @@ func _cond_names_of(list: Array) -> String:
 		for cid in c.conditions:
 			if GameData.CONDITIONS[cid].get("good", false):
 				continue
-			var n: String = GameData.CONDITIONS[cid]["name"].to_lower()
+			var n: String = Lang.t(GameData.CONDITIONS[cid]["name"]).to_lower()
 			if not names.has(n):
 				names.append(n)
 	return ", ".join(names)
@@ -2296,7 +2296,7 @@ func _cond_names_of(list: Array) -> String:
 ## voient font un JS de Sagesse DD 19 ou sont effrayés.
 func _frightful_presence(m: Creature) -> void:
 	m.uses["fright"] = 0
-	say("[color=%s]%s pousse un rugissement terrifiant ![/color]" % [C_FIGHT, m.name])
+	say(Lang.f("[color=%s]%s pousse un rugissement terrifiant ![/color]", [C_FIGHT, m.name]))
 	for h in conscious_heroes():
 		if GameData.dist(m.pos, h.pos) <= 24 and dungeon.line_clear(m.pos, h.pos):
 			inflict(h, {"id": "effraye", "save": "wis", "rounds": 10, "repeat": true}, 19, "wis", m)
@@ -2357,16 +2357,16 @@ func _breathe(m: Creature, aim: Vector2i) -> void:
 	var dc: int = br["dc"]
 	sfx("explosion")
 	_fx({"t": "cone", "id": m.id, "cells": breath_cells(m, aim)})
-	say("[color=%s][b]%s crache son %s ![/b][/color] %s = %d dégâts (JS %s DD %d pour moitié)" % [
-		C_FIGHT, m.name, str(br["name"]).to_lower(), dmg["text"], full, GameData.ABILITY_SHORT[br["save"]], dc])
+	say(Lang.f("[color=%s][b]%s crache son %s ![/b][/color] %s = %d dégâts (JS %s DD %d pour moitié)", [
+		C_FIGHT, m.name, str(Lang.t(br["name"])).to_lower(), dmg["text"], full, Lang.t(GameData.ABILITY_SHORT[br["save"]]), dc]))
 	for h in victims:
 		if h.is_down():
-			say("  %s, à terre, est pris dans le souffle." % h.name)
+			say(Lang.f("  %s, à terre, est pris dans le souffle.", [h.name]))
 			_damage(h, full)
 			continue
 		var sv := saving_throw(h, br["save"], dc)
 		var taken := _evade(h, br["save"], sv["ok"], full)
-		say("  %s : %s — %d dégâts%s" % [h.name, sv["text"], taken, " (dérobade)" if h.cls == "moine" and h.level >= 7 and br["save"] == "dex" else ""])
+		say(Lang.f("  %s : %s — %d dégâts%s", [h.name, sv["text"], taken, Lang.t(" (dérobade)") if h.cls == "moine" and h.level >= 7 and br["save"] == "dex" else ""]))
 		if taken > 0:
 			_damage(h, taken)
 		if game_over:
@@ -2380,7 +2380,7 @@ func _recharge_breath(m: Creature) -> void:
 	var r := dice.d(6)
 	if r >= 5:
 		m.uses.erase("breath_spent")
-		say("[color=%s]%s reprend son souffle (d6 : %d) ![/color]" % [C_FIGHT, m.name, r])
+		say(Lang.f("[color=%s]%s reprend son souffle (d6 : %d) ![/color]", [C_FIGHT, m.name, r]))
 
 
 func _heal(t: Creature, amount: int, prefix: String) -> void:
@@ -2391,7 +2391,7 @@ func _heal(t: Creature, amount: int, prefix: String) -> void:
 		t.stable = false
 		t.death_successes = 0
 		t.death_failures = 0
-	say("[color=%s]%s : +%d PV (%d/%d)%s[/color]" % [C_GOOD, prefix, amount, t.hp, t.max_hp, " — se relève !" if was_down else ""])
+	say(Lang.f("[color=%s]%s : +%d PV (%d/%d)%s[/color]", [C_GOOD, prefix, amount, t.hp, t.max_hp, Lang.t(" — se relève !") if was_down else ""]))
 
 
 func gain_xp(h: Creature, amount: int) -> void:
@@ -2412,13 +2412,13 @@ func _level_up(h: Creature) -> void:
 	if new_slots > h.slots_max:
 		h.slots += new_slots - h.slots_max
 		h.slots_max = new_slots
-		extra += " Emplacements de sorts : %d." % h.slots_max
+		extra += Lang.f(" Emplacements de sorts : %d.", [h.slots_max])
 	if GameData.is_asi_level(h.cls, h.level):
 		# +2 à la première caractéristique de la classe qui n'est pas déjà à 20.
 		for ab in cd["priority"]:
 			if int(h.abilities[ab]) < 20:
 				h.abilities[ab] = mini(20, int(h.abilities[ab]) + 2)
-				extra += " %s +2." % GameData.ABILITY_LONG[ab]
+				extra += Lang.f(" %s +2.", [Lang.t(GameData.ABILITY_LONG[ab])])
 				break
 	if h.cls == "barbare" and h.level == 5:
 		h.speed += 2
@@ -2426,26 +2426,26 @@ func _level_up(h: Creature) -> void:
 	if h.cls == "moine" and h.level in [2, 6, 10, 14, 18]:
 		h.speed += 2 if h.level == 2 else 1
 	if h.cls == "druide" and h.level == 18:
-		extra += " Sorts de la bête."
+		extra += Lang.t(" Sorts de la bête.")
 	if h.cls == "barbare" and h.level == 20:
 		for ab in ["str", "con"]:
 			h.abilities[ab] = mini(24, int(h.abilities[ab]) + 4)
-		extra += " Force et Constitution +4."
+		extra += Lang.t(" Force et Constitution +4.")
 	if h.level in [5, 11, 17] and h.spells().any(func(id): return int(GameData.SPELLS[id]["cost"]) == 0):
-		extra += " Tours de magie renforcés !"
+		extra += Lang.t(" Tours de magie renforcés !")
 	if h.cls == "roublard" and h.level % 2 == 1:
-		extra += " Attaque sournoise : %dd6." % GameData.sneak_dice(h.level)
+		extra += Lang.f(" Attaque sournoise : %dd6.", [GameData.sneak_dice(h.level)])
 	var feat = cd["features"].get(h.level)
 	if feat != null:
-		extra += " [i]%s[/i]" % str(feat).get_slice(" :", 0)
+		extra += " [i]%s[/i]" % GameData.feature_name(feat)
 	var learned: Array = []
 	for sp_id in h.spells():
 		if GameData.learn_level(h.cls, sp_id) == h.level:
-			learned.append(GameData.SPELLS[sp_id]["name"])
+			learned.append(Lang.t(GameData.SPELLS[sp_id]["name"]))
 	if not learned.is_empty():
-		extra += " Nouveau(x) sort(s) : %s." % ", ".join(learned)
+		extra += Lang.f(" Nouveau(x) sort(s) : %s.", [", ".join(learned)])
 	h.grant_new_features()
-	say("[color=%s][b]%s passe au niveau %d ![/b] +%d PV max.%s[/color]" % [C_GOLD, h.name, h.level, gain, extra])
+	say(Lang.f("[color=%s][b]%s passe au niveau %d ![/b] +%d PV max.%s[/color]", [C_GOLD, h.name, h.level, gain, extra]))
 
 
 # ---------------------------------------------------------------- actions
@@ -2599,11 +2599,11 @@ func _act_move(dir: Vector2i, peer: int) -> bool:
 			return false
 		var to := lead.pos + dir
 		if known_trap(to):
-			say("Un piège est repéré ici (%s) : contournez-le, ou désamorcez-le [b][N][/b]." % GameData.TRAPS[trap_at(to)["kind"]]["name"].to_lower())
+			say(Lang.f("Un piège est repéré ici (%s) : contournez-le, ou désamorcez-le [b][N][/b].", [Lang.t(GameData.TRAPS[trap_at(to)["kind"]]["name"]).to_lower()]))
 			return false
 		var occ := creature_at(to)
 		if occ != null and not occ.is_hero:
-			say("[color=%s]%s tombe nez à nez avec %s ![/color]" % [C_FIGHT, lead.name, occ.name])
+			say(Lang.f("[color=%s]%s tombe nez à nez avec %s ![/color]", [C_FIGHT, lead.name, occ.name]))
 			occ.awake = true
 			_wake_neighbours([occ])
 			start_combat()
@@ -2632,15 +2632,15 @@ func _act_move(dir: Vector2i, peer: int) -> bool:
 			return false
 		return _perform_attack(c, other, melee)
 	if c.has_cond("entrave"):
-		say("%s est entravé et ne peut pas se déplacer." % c.name)
+		say(Lang.f("%s est entravé et ne peut pas se déplacer.", [c.name]))
 		return false
 	if _fear_blocks(c, dest):
-		say("%s est effrayé par %s et ne peut pas s'en approcher." % [c.name, fear_source(c).name])
+		say(Lang.f("%s est effrayé par %s et ne peut pas s'en approcher.", [c.name, fear_source(c).name]))
 		return false
 	if c.moves_left <= 0:
 		return false
 	if known_trap(dest):
-		say("Un piège est repéré ici (%s) : %s refuse d'y marcher." % [GameData.TRAPS[trap_at(dest)["kind"]]["name"].to_lower(), c.name])
+		say(Lang.f("Un piège est repéré ici (%s) : %s refuse d'y marcher.", [Lang.t(GameData.TRAPS[trap_at(dest)["kind"]]["name"]).to_lower(), c.name]))
 		return false
 	if not _provoke(c, c.pos, dest):
 		# Arrêté net par une attaque d'opportunité : inconscient ou paralysé, son tour s'achève.
@@ -2702,9 +2702,9 @@ func _after_hero_moved(c: Creature) -> void:
 			_loot(c, ch.get("secret", false))
 			if ch.get("relic", false) and not contract.is_empty() and not contract["relic"]:
 				contract["relic"] = true
-				_contract_fulfilled("%s trouve la relique au fond du coffre." % c.name)
+				_contract_fulfilled(Lang.f("%s trouve la relique au fond du coffre.", [c.name]))
 	if mode == EXPLORE and dungeon.get_tile(c.pos) == Dungeon.STAIRS:
-		say("Un escalier s'enfonce vers l'étage suivant. [b][Entrée][/b] pour descendre.")
+		say(Lang.t("Un escalier s'enfonce vers l'étage suivant. [b][Entrée][/b] pour descendre."))
 	update_visibility()
 	check_threats()
 
@@ -2715,30 +2715,30 @@ func _loot(c: Creature, rich: bool = false) -> void:
 	sfx("coffre")
 	var g: int = roundi(int(dice.roll("2d10")["total"]) * 5 * depth * diff_rule("gold") * (2 if rich else 1))
 	gold += g
-	var msg := "%s ouvre un coffre%s : %d pièces d'or" % [c.name, " caché" if rich else "", g]
+	var msg := Lang.f("%s ouvre un coffre%s : %d pièces d'or", [c.name, Lang.t(" caché") if rich else "", g])
 	if rich:
 		var it := _random_unique(UNIQUE_CHANCE_SECRET)
 		if not it.is_empty():
-			msg += " et un objet unique"
+			msg += Lang.t(" et un objet unique")
 		else:
 			var magic := float(diff_rule("magic")) * 2.0
 			it = _random_item(dice.rng.randf() < magic)
 		loot.append(it)
-		msg += " et : %s (%s) — [I] pour l'équiper" % [GameData.item_name(it), GameData.item_stats(it)]
+		msg += Lang.f(" et : %s (%s) — [I] pour l'équiper", [GameData.item_name(it), GameData.item_stats(it)])
 		say("[color=%s]%s.[/color]" % [C_GOLD, msg])
 		return
 	var r := dice.rng.randf()
 	if r < 0.30:
 		potions += 1
-		msg += " et une potion de soins"
+		msg += Lang.t(" et une potion de soins")
 	elif r < 0.42:
 		var sid := _random_scroll()
 		scrolls[sid] = int(scrolls.get(sid, 0)) + 1
-		msg += " et un %s (%s)" % [GameData.ITEMS[sid]["name"].to_lower(), ", ".join(GameData.scroll_classes(sid))]
+		msg += Lang.f(" et un %s (%s)", [Lang.t(GameData.ITEMS[sid]["name"]).to_lower(), ", ".join(GameData.scroll_classes(sid))])
 	elif r < 0.85:
 		var it := _random_item(r >= 0.85 - float(diff_rule("magic")))
 		loot.append(it)
-		msg += " et : %s (%s) — [I] pour l'équiper" % [GameData.item_name(it), GameData.item_stats(it)]
+		msg += Lang.f(" et : %s (%s) — [I] pour l'équiper", [GameData.item_name(it), GameData.item_stats(it)])
 	say("[color=%s]%s.[/color]" % [C_GOLD, msg])
 
 
@@ -2807,7 +2807,7 @@ func _act_attack(target_id: int, peer: int) -> bool:
 		return false
 	var atk := best_attack(c, t)
 	if atk.is_empty():
-		say("%s est hors de portée de %s." % [t.name, c.name])
+		say(Lang.f("%s est hors de portée de %s.", [t.name, c.name]))
 		return false
 	return _perform_attack(c, t, atk)
 
@@ -2820,10 +2820,10 @@ func spell_reaches(c: Creature, t: Creature, max_range: int) -> bool:
 
 func _valid_enemy_target(c: Creature, t: Creature, max_range: int) -> bool:
 	if t == null or t.is_hero or t.dead or not visible_tiles.has(t.pos):
-		say("Choisissez d'abord une cible visible (clic sur un monstre ou [Tab]).")
+		say(Lang.t("Choisissez d'abord une cible visible (clic sur un monstre ou [Tab])."))
 		return false
 	if not spell_reaches(c, t, max_range):
-		say("%s est hors de portée." % t.name)
+		say(Lang.f("%s est hors de portée.", [t.name]))
 		return false
 	return true
 
@@ -2839,32 +2839,32 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 	if c == null or (source == "" and not c.spells().has(spell_id)):
 		return false
 	if c.wild_shape and c.level < 18:
-		say("%s, sous forme de bête, ne peut pas lancer de sort." % c.name)
+		say(Lang.f("%s, sous forme de bête, ne peut pas lancer de sort.", [c.name]))
 		return false
 	var supportive := kind in ["heal", "heal_all", "revive", "cure", "stabilize", "buff"]
 	if mode == EXPLORE and not supportive:
-		say("Aucun ennemi en vue.")
+		say(Lang.t("Aucun ennemi en vue."))
 		return false
 	if mode == COMBAT and sp.get("explore_only", false):
-		say("%s demande trop de temps pour être lancé en plein combat." % sp["name"])
+		say(Lang.f("%s demande trop de temps pour être lancé en plein combat.", [Lang.t(sp["name"])]))
 		return false
 	var cost := c.spell_cost(spell_id) if source == "" else 0
 	var arcanum := source == "" and GameData.is_arcanum(spell_id)
 	if arcanum and c.uses_left(spell_id) <= 0:
-		say("%s a déjà lancé %s depuis le dernier repos." % [c.name, sp["name"]])
+		say(Lang.f("%s a déjà lancé %s depuis le dernier repos.", [c.name, Lang.t(sp["name"])]))
 		return false
 	if c.slots < cost:
-		say("%s n'a plus assez de réserve de sorts (coût %d ; reposez-vous)." % [c.name, cost])
+		say(Lang.f("%s n'a plus assez de réserve de sorts (coût %d ; reposez-vous).", [c.name, cost]))
 		return false
 	# Sort accéléré (ensorceleur) : un sort d'une action se lance en action bonus.
 	var quick: bool = mode == COMBAT and c.quickened and source == "" and not sp.get("bonus", false)
 	var is_bonus: bool = sp.get("bonus", false) or quick
 	if mode == COMBAT:
 		if is_bonus and c.bonus_used:
-			say("%s a déjà utilisé son action bonus." % c.name)
+			say(Lang.f("%s a déjà utilisé son action bonus.", [c.name]))
 			return false
 		if not is_bonus and c.action_used:
-			say("%s a déjà utilisé son action." % c.name)
+			say(Lang.f("%s a déjà utilisé son action.", [c.name]))
 			return false
 	var t := get_creature(target_id)
 	var max_range: int = sp["range"]
@@ -2879,30 +2879,30 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 	# Décharge déchirante (occultiste 2+) : + CHA aux dégâts de chaque rayon.
 	if spell_id == "decharge_occulte" and c.cls == "occultiste" and c.level >= 2:
 		dmg_bonus += c.mod("cha")
-	var head := "%s lance [b]%s[/b]%s" % [c.name, sp["name"], " (accéléré)" if quick else ""]
+	var head := Lang.f("%s lance [b]%s[/b]%s", [c.name, Lang.t(sp["name"]), Lang.t(" (accéléré)") if quick else ""])
 	if source == "scroll":
-		head = "%s lit un parchemin : [b]%s[/b]" % [c.name, sp["name"]]
+		head = Lang.f("%s lit un parchemin : [b]%s[/b]", [c.name, Lang.t(sp["name"])])
 	elif source == "wand":
-		head = "%s brandit sa baguette : [b]%s[/b]" % [c.name, sp["name"]]
+		head = Lang.f("%s brandit sa baguette : [b]%s[/b]", [c.name, Lang.t(sp["name"])])
 	match kind:
 		"heal":
 			if t == null or not t.is_hero or t.dead:
 				return false
 			if GameData.dist(c.pos, t.pos) > max_range:
-				say("%s est trop loin pour %s." % [t.name, sp["name"]])
+				say(Lang.f("%s est trop loin pour %s.", [t.name, Lang.t(sp["name"])]))
 				return false
 			if t.hp >= t.max_hp:
-				say("%s est déjà en pleine forme." % t.name)
+				say(Lang.f("%s est déjà en pleine forme.", [t.name]))
 				return false
 			var h := _heal_roll(c, sp, dice_expr)
-			_heal(t, h["total"], "%s sur %s : %s" % [head, t.name, h["text"]])
+			_heal(t, h["total"], Lang.f("%s sur %s : %s", [head, t.name, h["text"]]))
 		"heal_all":
 			var allies: Array = []
 			for h in living_heroes():
 				if GameData.dist(c.pos, h.pos) <= max_range and h.hp < h.max_hp:
 					allies.append(h)
 			if allies.is_empty():
-				say("Personne n'a besoin de soins à %d cases ou moins." % max_range)
+				say(Lang.f("Personne n'a besoin de soins à %d cases ou moins.", [max_range]))
 				return false
 			say("%s." % head)
 			for h in allies:
@@ -2910,55 +2910,55 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 				_heal(h, r["total"], "  %s : %s" % [h.name, r["text"]])
 		"revive":
 			if t == null or not t.is_hero or not t.dead:
-				say("Choisissez un héros mort à ramener à la vie.")
+				say(Lang.t("Choisissez un héros mort à ramener à la vie."))
 				return false
 			_revive(t, c)
-			say("[color=%s]%s sur %s : il revient à la vie avec 1 PV ![/color]" % [C_GOOD, head, t.name])
+			say(Lang.f("[color=%s]%s sur %s : il revient à la vie avec 1 PV ![/color]", [C_GOOD, head, t.name]))
 		"cure":
 			if t == null or not t.is_hero or t.dead:
-				say("Choisissez un allié à soigner.")
+				say(Lang.t("Choisissez un allié à soigner."))
 				return false
 			if GameData.dist(c.pos, t.pos) > max_range:
-				say("%s doit être au contact de %s pour %s." % [c.name, t.name, sp["name"]])
+				say(Lang.f("%s doit être au contact de %s pour %s.", [c.name, t.name, Lang.t(sp["name"])]))
 				return false
 			var cured: Array = []
 			for cid in sp["cures"]:
 				if t.has_cond(cid):
 					t.conditions.erase(cid)
-					cured.append(GameData.CONDITIONS[cid]["name"].to_lower())
+					cured.append(Lang.t(GameData.CONDITIONS[cid]["name"]).to_lower())
 			if cured.is_empty():
-				say("%s n'est ni empoisonné, ni paralysé, ni aveuglé." % t.name)
+				say(Lang.f("%s n'est ni empoisonné, ni paralysé, ni aveuglé.", [t.name]))
 				return false
-			say("[color=%s]%s sur %s : n'est plus %s ![/color]" % [C_GOOD, head, t.name, ", ".join(cured)])
+			say(Lang.f("[color=%s]%s sur %s : n'est plus %s ![/color]", [C_GOOD, head, t.name, ", ".join(cured)]))
 		"stabilize":
 			if t == null or not t.is_down():
-				say("Choisissez un allié inconscient (0 PV) à stabiliser.")
+				say(Lang.t("Choisissez un allié inconscient (0 PV) à stabiliser."))
 				return false
 			if GameData.dist(c.pos, t.pos) > max_range:
-				say("%s doit être au contact de %s pour %s." % [c.name, t.name, sp["name"]])
+				say(Lang.f("%s doit être au contact de %s pour %s.", [c.name, t.name, Lang.t(sp["name"])]))
 				return false
 			if t.stable:
-				say("%s est déjà stabilisé." % t.name)
+				say(Lang.f("%s est déjà stabilisé.", [t.name]))
 				return false
 			t.stable = true
-			say("[color=%s]%s sur %s : stabilisé, il ne fait plus de jets contre la mort.[/color]" % [C_GOOD, head, t.name])
+			say(Lang.f("[color=%s]%s sur %s : stabilisé, il ne fait plus de jets contre la mort.[/color]", [C_GOOD, head, t.name]))
 		"buff":
 			if t == null or not t.is_hero or not t.is_conscious():
-				say("Choisissez un allié conscient.")
+				say(Lang.t("Choisissez un allié conscient."))
 				return false
 			if GameData.dist(c.pos, t.pos) > max_range:
-				say("%s doit être au contact de %s pour %s." % [c.name, t.name, sp["name"]])
+				say(Lang.f("%s doit être au contact de %s pour %s.", [c.name, t.name, Lang.t(sp["name"])]))
 				return false
 			var bid: String = sp["buff"]
 			if t.has_cond(bid):
-				say("%s bénéficie déjà de %s." % [t.name, sp["name"]])
+				say(Lang.f("%s bénéficie déjà de %s.", [t.name, Lang.t(sp["name"])]))
 				return false
 			# Un seul allié à la fois : l'effet quitte l'allié qui le tenait de ce lanceur.
 			for h in heroes():
 				if h.has_cond(bid) and int(h.conditions[bid].get("src", -1)) == c.id:
 					h.conditions.erase(bid)
 			_set_cond(t, {"id": bid, "rounds": 10}, 0, "", c)
-			say("[color=%s]%s sur %s : %s[/color]" % [C_GOOD, head, t.name, GameData.CONDITIONS[bid]["desc"]])
+			say(Lang.f("[color=%s]%s sur %s : %s[/color]", [C_GOOD, head, t.name, Lang.t(GameData.CONDITIONS[bid]["desc"])]))
 		"attack":
 			if not _valid_enemy_target(c, t, max_range):
 				return false
@@ -2982,7 +2982,7 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 				parts.append(dart["text"])
 			if dmg_bonus > 0:
 				parts.append(str(dmg_bonus))
-			say("%s sur %s : %s = [color=%s]%d dégâts[/color]" % [head, t.name, " + ".join(parts), C_DMG, total])
+			say(Lang.f("%s sur %s : %s = [color=%s]%d dégâts[/color]", [head, t.name, " + ".join(parts), C_DMG, total]))
 			_damage(t, total)
 		"save":
 			if not _valid_enemy_target(c, t, max_range):
@@ -2995,16 +2995,16 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 			var cond: Dictionary = sp.get("cond", {})
 			if not sp.has("dice") and sp.get("no_save", false):
 				# Sans jet de sauvegarde (Mot de pouvoir étourdissant).
-				say("%s sur %s — [color=%s]%s ![/color]" % [head, t.name, C_GOOD, GameData.CONDITIONS[cond["id"]]["name"]])
+				say(Lang.f("%s sur %s — [color=%s]%s ![/color]", [head, t.name, C_GOOD, Lang.t(GameData.CONDITIONS[cond["id"]]["name"])]))
 				_set_cond(t, cond, _spell_dc(c), save_ab, c)
 			elif not sp.has("dice"):
 				# Sort sans dégâts : seulement l'état (Immobilisation...).
 				var svc := saving_throw(t, save_ab, _spell_dc(c), cond["id"])
-				var lab := "%s sur %s : %s contre DD %d" % [head, t.name, svc["text"], _spell_dc(c)]
+				var lab := Lang.f("%s sur %s : %s contre DD %d", [head, t.name, svc["text"], _spell_dc(c)])
 				if svc["ok"]:
-					say("%s — [color=%s]réussi, aucun effet[/color]" % [lab, C_MISS])
+					say(Lang.f("%s — [color=%s]réussi, aucun effet[/color]", [lab, C_MISS]))
 				else:
-					say("%s — [color=%s]raté : %s ![/color]" % [lab, C_GOOD, GameData.CONDITIONS[cond["id"]]["name"]])
+					say(Lang.f("%s — [color=%s]raté : %s ![/color]", [lab, C_GOOD, Lang.t(GameData.CONDITIONS[cond["id"]]["name"])]))
 					_set_cond(t, cond, _spell_dc(c), save_ab, c)
 			else:
 				_save_spell_damage(c, t, sp, head, dice_expr, dmg_bonus)
@@ -3018,13 +3018,13 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 			if not _valid_enemy_target(c, t, max_range):
 				return false
 			if c.marked_id == t.id:
-				say("%s est déjà marqué." % t.name)
+				say(Lang.f("%s est déjà marqué.", [t.name]))
 				return false
 			c.marked_id = t.id
 			if spell_id == "malefice":
-				say("%s sur %s : chaque coup de %s (arme ou sort) lui inflige 1d6 dégâts nécrotiques de plus jusqu'à la fin du combat." % [head, t.name, c.name])
+				say(Lang.f("%s sur %s : chaque coup de %s (arme ou sort) lui inflige 1d6 dégâts nécrotiques de plus jusqu'à la fin du combat.", [head, t.name, c.name]))
 			else:
-				say("%s sur %s : chaque coup d'arme de %s lui inflige 1d6 dégâts de plus jusqu'à la fin du combat." % [head, t.name, c.name])
+				say(Lang.f("%s sur %s : chaque coup d'arme de %s lui inflige 1d6 dégâts de plus jusqu'à la fin du combat.", [head, t.name, c.name]))
 		"kill":
 			if not _valid_enemy_target(c, t, max_range):
 				return false
@@ -3032,7 +3032,7 @@ func _act_spell(spell_id: String, target_id: int, actor_id: int, peer: int, sour
 			if why_k != "":
 				say(why_k)
 				return false
-			say("[color=%s]%s sur %s : il s'effondre, mort ![/color]" % [C_GOOD, head, t.name])
+			say(Lang.f("[color=%s]%s sur %s : il s'effondre, mort ![/color]", [C_GOOD, head, t.name]))
 			_damage(t, t.hp)
 		_:
 			return false
@@ -3063,10 +3063,10 @@ func _act_scroll(item_id: String, target_id: int, actor_id: int, peer: int) -> b
 	if c == null:
 		return false
 	if int(scrolls.get(item_id, 0)) <= 0:
-		say("Le groupe n'a plus de %s." % GameData.ITEMS[item_id]["name"].to_lower())
+		say(Lang.f("Le groupe n'a plus de %s.", [Lang.t(GameData.ITEMS[item_id]["name"]).to_lower()]))
 		return false
 	if not GameData.can_use(c.cls, item_id):
-		say("Seul un %s peut lire ce parchemin." % " ou un ".join(GameData.scroll_classes(item_id)))
+		say(Lang.f("Seul un %s peut lire ce parchemin.", [Lang.t(" ou un ").join(GameData.scroll_classes(item_id))]))
 		return false
 	if not _act_spell(GameData.ITEMS[item_id]["spell"], target_id, c.id, peer, "scroll"):
 		return false
@@ -3083,11 +3083,11 @@ func _act_wand(target_id: int, actor_id: int, peer: int) -> bool:
 		return false
 	var wand = c.equipment.get("baguette")
 	if wand == null:
-		say("%s n'a pas de baguette." % c.name)
+		say(Lang.f("%s n'a pas de baguette.", [c.name]))
 		return false
 	var d: Dictionary = GameData.ITEMS[wand["id"]]
 	if int(wand.get("charges", d["charges"])) <= 0:
-		say("La %s de %s n'a plus de charge (reposez-vous)." % [d["name"].to_lower(), c.name])
+		say(Lang.f("La %s de %s n'a plus de charge (reposez-vous).", [Lang.t(d["name"]).to_lower(), c.name]))
 		return false
 	_dc_override = int(d.get("dc", -1))
 	var ok := _act_spell(d["spell"], target_id, c.id, peer, "wand")
@@ -3103,21 +3103,21 @@ func _save_spell_damage(c: Creature, t: Creature, sp: Dictionary, head: String, 
 	var svr := saving_throw(t, save_ab, _spell_dc(c))
 	var dmg := dice.roll(dice_expr, false, dmg_bonus)
 	var full: int = maxi(1, dmg["total"])
-	var label := "%s sur %s : %s contre DD %d" % [head, t.name, svr["text"], _spell_dc(c)]
+	var label := Lang.f("%s sur %s : %s contre DD %d", [head, t.name, svr["text"], _spell_dc(c)])
 	if svr["ok"]:
 		if sp.get("half", false):
-			say("%s — [color=%s]réussi, moitié des dégâts[/color] : %d" % [label, C_MISS, full / 2])
+			say(Lang.f("%s — [color=%s]réussi, moitié des dégâts[/color] : %d", [label, C_MISS, full / 2]))
 			if full / 2 > 0:
 				_damage(t, full / 2)
 		else:
-			say("%s — [color=%s]réussi, aucun effet[/color]" % [label, C_MISS])
+			say(Lang.f("%s — [color=%s]réussi, aucun effet[/color]", [label, C_MISS]))
 	else:
-		say("%s — [color=%s]raté ![/color] Dégâts %s = %d" % [label, C_DMG, dmg["text"], full])
+		say(Lang.f("%s — [color=%s]raté ![/color] Dégâts %s = %d", [label, C_DMG, dmg["text"], full]))
 		_damage(t, full)
 		var cond: Dictionary = sp.get("cond", {})
 		if not cond.is_empty() and t.is_conscious() and immunity(t, cond["id"]) == "":
 			_set_cond(t, cond, _spell_dc(c), save_ab, c)
-			say("  %s : %s." % [t.name, GameData.CONDITIONS[cond["id"]]["name"].to_lower()])
+			say("  %s : %s." % [t.name, Lang.t(GameData.CONDITIONS[cond["id"]]["name"]).to_lower()])
 
 
 ## Sort de zone (autour du lanceur ou de la cible) : dégâts (moitié si JS réussi) et/ou état pour
@@ -3134,7 +3134,7 @@ func _area_spell(c: Creature, t: Creature, sp: Dictionary, kind: String, head: S
 		if GameData.dist(center, m.pos) <= radius and dungeon.line_clear(center, m.pos):
 			victims.append(m)
 	if victims.is_empty():
-		say("Aucun ennemi à %d cases ou moins pour %s." % [radius, sp["name"]])
+		say(Lang.f("Aucun ennemi à %d cases ou moins pour %s.", [radius, Lang.t(sp["name"])]))
 		return false
 	if sp.has("max_targets") and victims.size() > int(sp["max_targets"]):
 		victims.sort_custom(func(a, b): return GameData.dist(center, a.pos) < GameData.dist(center, b.pos))
@@ -3142,34 +3142,34 @@ func _area_spell(c: Creature, t: Creature, sp: Dictionary, kind: String, head: S
 	var save_ab: String = sp["save"]
 	var dc := _spell_dc(c)
 	var cond: Dictionary = sp.get("cond", {})
-	var cname: String = GameData.CONDITIONS[cond["id"]]["name"] if not cond.is_empty() else ""
+	var cname: String = Lang.t(GameData.CONDITIONS[cond["id"]]["name"]) if not cond.is_empty() else ""
 	var has_dmg := sp.has("dice")
 	var full := 0
 	if has_dmg:
 		var dmg := dice.roll(dice_expr, false, dmg_bonus)
 		full = dmg["total"]
-		say("%s : %s = %d dégâts (JS %s DD %d pour moitié)" % [head, dmg["text"], full, GameData.ABILITY_SHORT[save_ab], dc])
+		say(Lang.f("%s : %s = %d dégâts (JS %s DD %d pour moitié)", [head, dmg["text"], full, Lang.t(GameData.ABILITY_SHORT[save_ab]), dc]))
 	else:
-		say("%s : JS %s DD %d ou %s" % [head, GameData.ABILITY_SHORT[save_ab], dc, cname.to_lower()])
+		say(Lang.f("%s : JS %s DD %d ou %s", [head, Lang.t(GameData.ABILITY_SHORT[save_ab]), dc, cname.to_lower()]))
 	for m in victims:
 		# Sort sans dégâts : le seigneur du donjon résiste mieux à l'état (avantage).
 		var sv := saving_throw(m, save_ab, dc, "" if has_dmg or cond.is_empty() else cond["id"])
 		var line := "  %s : %s" % [m.name, sv["text"]]
 		if has_dmg:
 			var taken := full if not sv["ok"] else full / 2
-			line += " — %d dégâts" % taken
+			line += Lang.f(" — %d dégâts", [taken])
 			say(line)
 			if taken > 0:
 				_damage(m, taken)
 		else:
-			say(line + (" — résiste" if sv["ok"] else " — [color=%s]%s ![/color]" % [C_GOOD, cname]))
+			say(line + (Lang.t(" — résiste") if sv["ok"] else Lang.f(" — [color=%s]%s ![/color]", [C_GOOD, cname])))
 		if not sv["ok"] and not cond.is_empty() and m.is_conscious():
 			var why := immunity(m, cond["id"])
 			if why != "":
 				say("  " + why)
 			else:
 				if has_dmg:
-					say("  [color=%s]%s : %s ![/color]" % [C_GOOD, m.name, cname])
+					say(Lang.f("  [color=%s]%s : %s ![/color]", [C_GOOD, m.name, cname]))
 				_set_cond(m, cond, dc, save_ab, c)
 	return true
 
@@ -3186,9 +3186,9 @@ func _spell_attack(c: Creature, t: Creature, head: String, dice_expr: String, dm
 	var crit := nat == 20
 	var insp := _inspiration(c)
 	total += insp
-	var line := "%s sur %s : %s%s%s = %d contre CA %d" % [head, t.name, r["text"], GameData.signed(to_hit), " +%d (inspiration)" % insp if insp > 0 else "", total, t.ac()]
+	var line := Lang.f("%s sur %s : %s%s%s = %d contre CA %d", [head, t.name, r["text"], GameData.signed(to_hit), Lang.t(" +%d (inspiration)") % insp if insp > 0 else "", total, t.ac()])
 	if nat == 1 or (not crit and total < t.ac()):
-		say(line + " — [color=%s]raté[/color]" % C_MISS)
+		say(line + Lang.f(" — [color=%s]raté[/color]", [C_MISS]))
 		_fx({"t": "miss", "id": t.id, "pos": t.pos})
 		return
 	var dmg := dice.roll(dice_expr, crit, dmg_bonus)
@@ -3198,18 +3198,18 @@ func _spell_attack(c: Creature, t: Creature, head: String, dice_expr: String, dm
 	if c.cls == "occultiste" and c.marked_id == t.id:
 		var hx := dice.roll("1d6", crit)
 		amount += int(hx["total"])
-		dtext += " + maléfice %s" % hx["text"]
-	say(line + " — [color=%s]%s ![/color] Dégâts %s = %d" % [C_DMG, "CRITIQUE" if crit else "touché", dtext, amount])
+		dtext += Lang.f(" + maléfice %s", [hx["text"]])
+	say(line + Lang.f(" — [color=%s]%s ![/color] Dégâts %s = %d", [C_DMG, Lang.t("CRITIQUE") if crit else Lang.t("touché"), dtext, amount]))
 	_damage(t, amount, crit)
 	var cond: Dictionary = sp.get("cond", {})
 	if not cond.is_empty() and t.is_conscious():
 		inflict(t, cond, _spell_dc(c), str(cond["save"]), c)
 	if sp.get("no_reaction", false) and t.is_conscious():
 		t.reaction_used = true
-		say("  %s ne peut plus réagir jusqu'à son prochain tour." % t.name)
+		say(Lang.f("  %s ne peut plus réagir jusqu'à son prochain tour.", [t.name]))
 	if int(sp.get("chill", 0)) > 0 and t.is_conscious():
 		_set_cond(t, {"id": "transi", "rounds": 1}, 0, "", c)
-		say("  %s est transi : %d cases de déplacement en moins à son prochain tour." % [t.name, int(sp["chill"])])
+		say(Lang.f("  %s est transi : %d cases de déplacement en moins à son prochain tour.", [t.name, int(sp["chill"])]))
 
 
 ## Ennemi visible le plus proche à portée (rayons suivants quand la cible est tombée).
@@ -3234,7 +3234,7 @@ func _heal_roll(c: Creature, sp: Dictionary, dice_expr: String) -> Dictionary:
 		bonus += 2 + int(sp["cost"])
 	if c.cls == "clerc" and c.level >= 17 and not flat_spell:
 		var mx := int(p["count"]) * int(p["sides"]) + int(p["mod"]) + bonus
-		return {"total": maxi(1, mx), "text": "%s au maximum = %d" % [dice_expr, mx]}
+		return {"total": maxi(1, mx), "text": Lang.f("%s au maximum = %d", [dice_expr, mx])}
 	var h := dice.roll(dice_expr, false, bonus)
 	return {"total": maxi(1, int(h["total"])), "text": h["text"]}
 
@@ -3259,13 +3259,13 @@ func _revive(t: Creature, caster: Creature) -> void:
 
 func _act_potion(target_id: int, actor_id: int, peer: int) -> bool:
 	if potions <= 0:
-		say("Le groupe n'a plus de potion de soins.")
+		say(Lang.t("Le groupe n'a plus de potion de soins."))
 		return false
 	var c: Creature = _turn_hero(peer) if mode == COMBAT else _explore_actor(actor_id)
 	if c == null:
 		return false
 	if mode == COMBAT and c.action_used:
-		say("%s a déjà utilisé son action." % c.name)
+		say(Lang.f("%s a déjà utilisé son action.", [c.name]))
 		return false
 	var t := get_creature(target_id)
 	if t == null:
@@ -3273,16 +3273,16 @@ func _act_potion(target_id: int, actor_id: int, peer: int) -> bool:
 	if not t.is_hero or t.dead:
 		return false
 	if GameData.dist(c.pos, t.pos) > 1:
-		say("%s doit être au contact de %s pour lui faire boire une potion." % [c.name, t.name])
+		say(Lang.f("%s doit être au contact de %s pour lui faire boire une potion.", [c.name, t.name]))
 		return false
 	if t.hp >= t.max_hp:
-		say("%s est déjà en pleine forme." % t.name)
+		say(Lang.f("%s est déjà en pleine forme.", [t.name]))
 		return false
 	potions -= 1
 	if mode == COMBAT:
 		c.action_used = true
 	var h := dice.roll("2d4+2")
-	var who := "%s boit une potion de soins" % c.name if t == c else "%s fait boire une potion à %s" % [c.name, t.name]
+	var who := Lang.f("%s boit une potion de soins", [c.name]) if t == c else Lang.f("%s fait boire une potion à %s", [c.name, t.name])
 	_heal(t, h["total"], "%s : %s" % [who, h["text"]])
 	return true
 
@@ -3309,7 +3309,7 @@ func _act_dodge(bonus: bool, peer: int) -> bool:
 	else:
 		c.action_used = true
 	c.dodging = true
-	say("%s se met sur la défensive (les attaques contre lui ont le désavantage)." % c.name)
+	say(Lang.f("%s se met sur la défensive (les attaques contre lui ont le désavantage).", [c.name]))
 	return true
 
 
@@ -3318,7 +3318,7 @@ func _act_dash(bonus: bool, peer: int) -> bool:
 	if c == null:
 		return false
 	if c.has_cond("entrave"):
-		say("%s est entravé : foncer ne lui servirait à rien." % c.name)
+		say(Lang.f("%s est entravé : foncer ne lui servirait à rien.", [c.name]))
 		return false
 	if bonus:
 		if c.cls == "roublard" and not c.bonus_used:
@@ -3330,7 +3330,7 @@ func _act_dash(bonus: bool, peer: int) -> bool:
 			return false
 		c.action_used = true
 	c.moves_left += c.speed
-	say("%s fonce (+%d cases de déplacement)." % [c.name, c.speed])
+	say(Lang.f("%s fonce (+%d cases de déplacement).", [c.name, c.speed]))
 	return true
 
 
@@ -3350,7 +3350,7 @@ func _act_disengage(bonus: bool, peer: int) -> bool:
 			return false
 		c.action_used = true
 	c.disengaged = true
-	say("%s se désengage : ses déplacements ne provoquent pas d'attaque d'opportunité ce tour-ci." % c.name)
+	say(Lang.f("%s se désengage : ses déplacements ne provoquent pas d'attaque d'opportunité ce tour-ci.", [c.name]))
 	return true
 
 
@@ -3360,14 +3360,14 @@ func _act_wild_shape(peer: int) -> bool:
 	if c == null or c.cls != "druide" or c.level < 2 or c.wild_shape or c.bonus_used:
 		return false
 	if c.uses_left("wild") <= 0:
-		say("%s a déjà pris deux fois la forme d'une bête depuis le dernier repos." % c.name)
+		say(Lang.f("%s a déjà pris deux fois la forme d'une bête depuis le dernier repos.", [c.name]))
 		return false
 	c.bonus_used = true
 	if c.level < 20:
 		c.uses["wild"] = c.uses_left("wild") - 1
 	c.wild_shape = true
 	c.temp_hp = maxi(c.temp_hp, GameData.wild_temp_hp(c.level))
-	say("[color=%s]%s prend la forme d'une bête : %d PV temporaires, griffes %s.[/color]" % [C_FIGHT, c.name, c.temp_hp, GameData.wild_claws(c.level)])
+	say(Lang.f("[color=%s]%s prend la forme d'une bête : %d PV temporaires, griffes %s.[/color]", [C_FIGHT, c.name, c.temp_hp, GameData.wild_claws(c.level)]))
 	return true
 
 
@@ -3377,24 +3377,24 @@ func _act_inspire(target_id: int, peer: int) -> bool:
 	if c == null or c.cls != "barde" or c.bonus_used:
 		return false
 	if c.uses_left("inspiration") <= 0:
-		say("%s n'a plus d'inspiration avant le prochain repos." % c.name)
+		say(Lang.f("%s n'a plus d'inspiration avant le prochain repos.", [c.name]))
 		return false
 	var t := get_creature(target_id)
 	if t == null or not t.is_hero or t == c or not t.is_conscious():
-		say("Choisissez un allié conscient à inspirer (pas le barde lui-même).")
+		say(Lang.t("Choisissez un allié conscient à inspirer (pas le barde lui-même)."))
 		return false
 	if GameData.dist(c.pos, t.pos) > 12:
-		say("%s est trop loin pour entendre %s (12 cases au plus)." % [t.name, c.name])
+		say(Lang.f("%s est trop loin pour entendre %s (12 cases au plus).", [t.name, c.name]))
 		return false
 	if t.has_cond("inspiration"):
-		say("%s a déjà un dé d'inspiration." % t.name)
+		say(Lang.f("%s a déjà un dé d'inspiration.", [t.name]))
 		return false
 	c.bonus_used = true
 	c.uses["inspiration"] = c.uses_left("inspiration") - 1
 	var die := GameData.bardic_die(c.level)
 	_set_cond(t, {"id": "inspiration", "rounds": 10}, 0, "", c)
 	t.conditions["inspiration"]["die"] = die
-	say("[color=%s]%s inspire %s : +1d%d à son prochain jet d'attaque ou de sauvegarde.[/color]" % [C_GOOD, c.name, t.name, die])
+	say(Lang.f("[color=%s]%s inspire %s : +1d%d à son prochain jet d'attaque ou de sauvegarde.[/color]", [C_GOOD, c.name, t.name, die]))
 	return true
 
 
@@ -3404,10 +3404,10 @@ func _act_quicken(peer: int) -> bool:
 	if c == null or c.cls != "ensorceleur" or c.level < 3 or c.quickened or c.bonus_used:
 		return false
 	if c.uses_left("sorcery") < 2:
-		say("%s n'a plus assez de points de sorcellerie (2 nécessaires)." % c.name)
+		say(Lang.f("%s n'a plus assez de points de sorcellerie (2 nécessaires).", [c.name]))
 		return false
 	c.quickened = true
-	say("%s accélère son prochain sort : il se lancera en action bonus (2 points de sorcellerie)." % c.name)
+	say(Lang.f("%s accélère son prochain sort : il se lancera en action bonus (2 points de sorcellerie).", [c.name]))
 	return true
 
 
@@ -3418,10 +3418,10 @@ func _act_martial(target_id: int, flurry: bool, peer: int) -> bool:
 	if c == null or c.cls != "moine" or c.bonus_used:
 		return false
 	if not c.struck:
-		say("%s doit d'abord attaquer avec son action." % c.name)
+		say(Lang.f("%s doit d'abord attaquer avec son action.", [c.name]))
 		return false
 	if flurry and (c.level < 2 or c.uses_left("ki") < 1):
-		say("%s n'a plus de ki pour un déluge de coups." % c.name)
+		say(Lang.f("%s n'a plus de ki pour un déluge de coups.", [c.name]))
 		return false
 	var unarmed := {}
 	for a in c.attacks():
@@ -3435,12 +3435,12 @@ func _act_martial(target_id: int, flurry: bool, peer: int) -> bool:
 				t = m
 				break
 	if unarmed.is_empty() or t == null:
-		say("Aucun ennemi au contact de %s." % c.name)
+		say(Lang.f("Aucun ennemi au contact de %s.", [c.name]))
 		return false
 	c.bonus_used = true
 	if flurry:
 		c.uses["ki"] = c.uses_left("ki") - 1
-		say("%s déchaîne un déluge de coups !" % c.name)
+		say(Lang.f("%s déchaîne un déluge de coups !", [c.name]))
 	for i in (2 if flurry else 1):
 		if t == null or t.dead or not t.is_conscious():
 			t = null
@@ -3462,10 +3462,10 @@ func _act_stun(peer: int) -> bool:
 	if c == null or c.cls != "moine" or c.level < 5 or c.stun_armed:
 		return false
 	if c.uses_left("ki") < 1:
-		say("%s n'a plus de ki." % c.name)
+		say(Lang.f("%s n'a plus de ki.", [c.name]))
 		return false
 	c.stun_armed = true
-	say("%s se concentre : son prochain coup au contact sera une frappe étourdissante (1 point de ki)." % c.name)
+	say(Lang.f("%s se concentre : son prochain coup au contact sera une frappe étourdissante (1 point de ki).", [c.name]))
 	return true
 
 
@@ -3476,13 +3476,13 @@ func _act_second_wind(actor_id: int, peer: int) -> bool:
 	if mode == COMBAT and c.bonus_used:
 		return false
 	if c.hp >= c.max_hp:
-		say("%s est déjà en pleine forme." % c.name)
+		say(Lang.f("%s est déjà en pleine forme.", [c.name]))
 		return false
 	c.second_wind_ready = false
 	if mode == COMBAT:
 		c.bonus_used = true
 	var h := dice.roll("1d10", false, c.level)
-	_heal(c, h["total"], "%s reprend son souffle : %s" % [c.name, h["text"]])
+	_heal(c, h["total"], Lang.f("%s reprend son souffle : %s", [c.name, h["text"]]))
 	return true
 
 
@@ -3492,12 +3492,12 @@ func _act_surge(peer: int) -> bool:
 	if c == null or c.uses_left("surge") <= 0:
 		return false
 	if not c.action_used or c.attacks_left > 0:
-		say("%s n'a pas encore utilisé son action." % c.name)
+		say(Lang.f("%s n'a pas encore utilisé son action.", [c.name]))
 		return false
 	c.uses["surge"] = c.uses_left("surge") - 1
 	c.action_used = false
 	c.attacks_left = 0
-	say("[color=%s]%s puise dans ses réserves : Fougue ! Il peut agir à nouveau.[/color]" % [C_GOLD, c.name])
+	say(Lang.f("[color=%s]%s puise dans ses réserves : Fougue ! Il peut agir à nouveau.[/color]", [C_GOLD, c.name]))
 	return true
 
 
@@ -3511,23 +3511,23 @@ func _act_turn_undead(peer: int) -> bool:
 		if m.is_undead() and m.awake and GameData.dist(c.pos, m.pos) <= 6 and dungeon.line_clear(c.pos, m.pos):
 			targets.append(m)
 	if targets.is_empty():
-		say("Aucun mort-vivant à 6 cases ou moins.")
+		say(Lang.t("Aucun mort-vivant à 6 cases ou moins."))
 		return false
 	c.uses["channel"] = c.uses_left("channel") - 1
 	c.action_used = true
 	var dc := c.spell_dc()
 	var max_xp := GameData.destroy_undead_xp(c.level)
-	say("[color=%s]%s brandit son symbole sacré : Renvoi des morts-vivants (DD %d) ![/color]" % [C_GOLD, c.name, dc])
+	say(Lang.f("[color=%s]%s brandit son symbole sacré : Renvoi des morts-vivants (DD %d) ![/color]", [C_GOLD, c.name, dc]))
 	for m in targets:
 		var sv: int = dice.d(20) + m.save_mod("wis")
 		if sv >= dc:
-			say("  %s : JS %d — résiste." % [m.name, sv])
+			say(Lang.f("  %s : JS %d — résiste.", [m.name, sv]))
 		elif m.xp_value <= max_xp and not m.boss:
-			say("  [color=%s]%s : JS %d — détruit ![/color]" % [C_GOOD, m.name, sv])
+			say(Lang.f("  [color=%s]%s : JS %d — détruit ![/color]", [C_GOOD, m.name, sv]))
 			_kill_monster(m)
 		else:
 			m.turned_rounds = 3
-			say("  %s : JS %d — fuit pendant 3 rounds." % [m.name, sv])
+			say(Lang.f("  %s : JS %d — fuit pendant 3 rounds.", [m.name, sv]))
 	return true
 
 
@@ -3540,22 +3540,22 @@ func _act_end_turn(peer: int) -> bool:
 
 func _act_rest() -> bool:
 	if mode != EXPLORE:
-		say("Impossible de se reposer en plein combat !")
+		say(Lang.t("Impossible de se reposer en plein combat !"))
 		return false
 	if rested_this_floor:
-		say("Vous vous êtes déjà reposés à cet étage.")
+		say(Lang.t("Vous vous êtes déjà reposés à cet étage."))
 		return false
 	rested_this_floor = true
 	_stat("rests")
 	if contract.get("kind", "") == "marche":
-		_break_contract("le groupe a dressé le camp.")
+		_break_contract(Lang.t("le groupe a dressé le camp."))
 	if dice.rng.randf() < 0.3 and _ambush():
 		return true
 	for h in living_heroes():
 		h.hp = h.max_hp
 		h.slots = h.slots_max
 		h.restore_features()
-	say("[color=%s]Le groupe dresse le camp et se repose. PV, réserves de sorts et capacités sont restaurés.[/color]" % C_GOOD)
+	say(Lang.f("[color=%s]Le groupe dresse le camp et se repose. PV, réserves de sorts et capacités sont restaurés.[/color]", [C_GOOD]))
 	return true
 
 
@@ -3586,7 +3586,7 @@ func _ambush(msg: String = "", dmin: int = 5, dmax: int = 9) -> bool:
 	var group := _spawn_encounter(cells, budget)
 	for m in group:
 		m.awake = true
-	say(msg if msg != "" else "[color=%s]Des bruits de pas dans le noir... Votre repos est interrompu par des monstres errants ![/color]" % C_FIGHT)
+	say(msg if msg != "" else Lang.f("[color=%s]Des bruits de pas dans le noir... Votre repos est interrompu par des monstres errants ![/color]", [C_FIGHT]))
 	start_combat()
 	return true
 
@@ -3595,12 +3595,12 @@ func _act_descend() -> bool:
 	if mode != EXPLORE:
 		return false
 	if not party_on_stairs():
-		say("Il faut se tenir sur l'escalier (>) pour descendre.")
+		say(Lang.t("Il faut se tenir sur l'escalier (>) pour descendre."))
 		return false
 	if contract_here("sauvetage") and not contract["rescued"]:
-		_break_contract("le groupe a quitté l'étage %d sans libérer le prisonnier." % floor_num)
+		_break_contract(Lang.f("le groupe a quitté l'étage %d sans libérer le prisonnier.", [floor_num]))
 	if contract_here("relique") and not contract["relic"]:
-		_break_contract("le groupe a quitté l'étage %d sans la relique." % floor_num)
+		_break_contract(Lang.f("le groupe a quitté l'étage %d sans la relique.", [floor_num]))
 	floor_num += 1
 	_floor_milestone()
 	build_floor()
@@ -3613,7 +3613,7 @@ func _floor_milestone() -> void:
 	var target_xp: int = GameData.XP_THRESHOLDS[target_level - 1]
 	for h in living_heroes():
 		if h.xp < target_xp:
-			say("[color=%s]Étape franchie : %s gagne %d PX en atteignant l'étage %d.[/color]" % [C_GOLD, h.name, target_xp - h.xp, floor_num])
+			say(Lang.f("[color=%s]Étape franchie : %s gagne %d PX en atteignant l'étage %d.[/color]", [C_GOLD, h.name, target_xp - h.xp, floor_num]))
 			gain_xp(h, target_xp - h.xp)
 
 
@@ -3621,7 +3621,7 @@ func _floor_milestone() -> void:
 ## on n'enfile pas une armure en pleine mêlée.
 func _act_equip(actor_id: int, index: int) -> bool:
 	if mode != EXPLORE:
-		say("Impossible de changer d'équipement pendant un combat.")
+		say(Lang.t("Impossible de changer d'équipement pendant un combat."))
 		return false
 	var h := get_creature(actor_id)
 	if h == null or not h.is_hero or index < 0 or index >= loot.size():
@@ -3634,19 +3634,19 @@ func _act_equip(actor_id: int, index: int) -> bool:
 	loot.remove_at(index)
 	var removed := h.equip_item(it)
 	loot.append_array(removed)
-	var msg := "%s s'équipe : %s" % [h.name, GameData.item_name(it)]
+	var msg := Lang.f("%s s'équipe : %s", [h.name, GameData.item_name(it)])
 	if not removed.is_empty():
 		var names: Array = []
 		for r in removed:
 			names.append(GameData.item_name(r))
-		msg += " (%s retourne dans le sac)" % ", ".join(names)
+		msg += Lang.f(" (%s retourne dans le sac)", [", ".join(names)])
 	say("[color=%s]%s.[/color]" % [C_INFO, msg])
 	return true
 
 
 func _act_unequip(actor_id: int, slot: String) -> bool:
 	if mode != EXPLORE:
-		say("Impossible de changer d'équipement pendant un combat.")
+		say(Lang.t("Impossible de changer d'équipement pendant un combat."))
 		return false
 	var h := get_creature(actor_id)
 	if h == null or not h.is_hero or h.dead:
@@ -3655,7 +3655,7 @@ func _act_unequip(actor_id: int, slot: String) -> bool:
 	if it == null:
 		return false
 	loot.append(it)
-	say("[color=%s]%s range %s dans le sac.[/color]" % [C_INFO, h.name, GameData.item_name(it)])
+	say(Lang.f("[color=%s]%s range %s dans le sac.[/color]", [C_INFO, h.name, GameData.item_name(it)]))
 	return true
 
 
@@ -3667,7 +3667,7 @@ func _act_cycle_leader() -> bool:
 		var c := get_creature(hero_ids[0])
 		if c != null and c.is_conscious():
 			break
-	say("%s prend la tête du groupe." % leader().name)
+	say(Lang.f("%s prend la tête du groupe.", [leader().name]))
 	return true
 
 
@@ -3688,7 +3688,7 @@ func run_ai_turn() -> void:
 		if m.idle_rounds >= 3 and not visible_tiles.has(m.pos):
 			m.awake = false
 			m.idle_rounds = 0
-			say("[color=%s]%s perd votre trace.[/color]" % [C_MISS, m.name])
+			say(Lang.f("[color=%s]%s perd votre trace.[/color]", [C_MISS, m.name]))
 	if _check_combat_end():
 		return
 	_next_turn()

@@ -132,15 +132,15 @@ func finish_expedition() -> String:
 		h.slots = h.slots_max
 		if state.game_over:
 			h.equipment = {}
-		lines.append("%s : %s, niveau %d" % [h.name, "mort" if h.dead else "de retour", h.level])
+		lines.append(Lang.f("%s : %s, niveau %d", [h.name, Lang.t("mort") if h.dead else Lang.t("de retour"), h.level]))
 	if state.victory:
 		guild.gold += state.gold
 		guild.potions += state.potions
 		Guild.add_scrolls(guild.scrolls, state.scrolls)
 		guild.stash.append_array(state.loot)
-		lines.append("Rapporté au coffre : %d po, %d objet(s), %d potion(s)." % [state.gold, state.loot.size(), state.potions])
+		lines.append(Lang.f("Rapporté au coffre : %d po, %d objet(s), %d potion(s).", [state.gold, state.loot.size(), state.potions]))
 	else:
-		lines.append("L'or, le butin et l'équipement du groupe sont perdus dans le donjon.")
+		lines.append(Lang.t("L'or, le butin et l'équipement du groupe sont perdus dans le donjon."))
 	var prime := 0
 	var contract_ok := false
 	var chapter_ok := false
@@ -160,38 +160,38 @@ func finish_expedition() -> String:
 					guild.stats["campaigns"] = guild.stat("campaigns") + 1
 					if int(guild.campaign.get("fails", 0)) == 0:
 						guild.stats["campaigns_flawless"] = guild.stat("campaigns_flawless") + 1
-			var reward := "%s réussi : prime de %d po" % [Contracts.title(state.contract), prime]
+			var reward := Lang.f("%s réussi : prime de %d po", [Contracts.title(state.contract), prime])
 			if Contracts.gives_renown(state.difficulty):
 				guild.renown += 1
-				reward += ", renommée de la guilde %d." % guild.renown
+				reward += Lang.f(", renommée de la guilde %d.", [guild.renown])
 			else:
-				reward += " (pas de renommée en difficulté facile)."
+				reward += Lang.t(" (pas de renommée en difficulté facile).")
 			lines.append(reward)
-			lines.append(str(ch.get("outro", "")))
+			lines.append(str(Lang.t(ch.get("outro", ""))))
 			if campaign_ended:
-				lines.append("La campagne « %s » est terminée !" % Campaign.data(Campaign.id_of(guild))["name"])
+				lines.append(Lang.f("La campagne « %s » est terminée !", [Lang.t(Campaign.data(Campaign.id_of(guild))["name"])]))
 		else:
 			guild.campaign["fails"] = int(guild.campaign.get("fails", 0)) + 1
-			lines.append("%s non réussi : il reste à faire, vous pourrez le retenter." % Contracts.title(state.contract))
+			lines.append(Lang.f("%s non réussi : il reste à faire, vous pourrez le retenter.", [Contracts.title(state.contract)]))
 	elif not state.contract.is_empty():
 		if state.victory and state.contract_done():
 			contract_ok = true
 			prime = int(state.contract.get("prime", 0))
 			guild.gold += prime
-			var reward := "Contrat rempli : prime de %d po" % prime
+			var reward := Lang.f("Contrat rempli : prime de %d po", [prime])
 			if Contracts.gives_renown(state.difficulty):
 				guild.renown += 1
-				reward += ", renommée de la guilde %d." % guild.renown
+				reward += Lang.f(", renommée de la guilde %d.", [guild.renown])
 			else:
-				reward += " (pas de renommée en difficulté facile)."
+				reward += Lang.t(" (pas de renommée en difficulté facile).")
 			if state.contract.get("unique", false):
 				var it := state._random_unique(1.0)
 				if not it.is_empty():
 					guild.stash.append(it)
-					reward += " Objet unique en récompense : %s." % GameData.item_name(it)
+					reward += Lang.f(" Objet unique en récompense : %s.", [GameData.item_name(it)])
 			lines.append(reward)
 		else:
-			lines.append("Contrat non rempli : pas de prime.")
+			lines.append(Lang.t("Contrat non rempli : pas de prime."))
 	lines.append_array(guild.record_expedition(state, prime, contract_ok, chapter_ok))
 	guild.new_contracts()
 	save_guild()
@@ -290,7 +290,7 @@ func list_saves() -> Array:
 		var data := _read(slot)
 		out.append({
 			"slot": slot,
-			"label": "Sauvegarde automatique" if slot == "auto" else "Emplacement %s" % slot,
+			"label": Lang.t("Sauvegarde automatique") if slot == "auto" else Lang.f("Emplacement %s", [slot]),
 			"meta": data.get("meta", {}),
 		})
 	return out

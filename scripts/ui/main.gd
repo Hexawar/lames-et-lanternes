@@ -23,6 +23,7 @@ var _updater: Control = null
 
 
 func _ready() -> void:
+	Lang.apply()
 	theme = _make_theme()
 	var bg := ColorRect.new()
 	bg.color = Color(0.06, 0.06, 0.08)
@@ -157,6 +158,7 @@ func show_party(campaign: bool = false) -> void:
 func show_settings() -> void:
 	var s := SettingsScreen.new()
 	s.back_requested.connect(show_menu)
+	s.language_changed.connect(show_settings, CONNECT_DEFERRED)
 	_switch(s)
 
 

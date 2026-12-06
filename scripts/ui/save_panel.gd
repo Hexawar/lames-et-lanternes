@@ -37,14 +37,14 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 12)
 	panel.add_child(v)
 	var title := Label.new()
-	title.text = "Sauvegarder la partie" if mode == "save" else "Charger une partie"
+	title.text = "Sauvegarder la partie" if mode == "save" else Lang.t("Charger une partie")
 	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color("#ffd75e"))
 	v.add_child(title)
 	_info = Label.new()
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_info.add_theme_color_override("font_color", Color(0.72, 0.72, 0.78))
-	_info.text = "Choisissez un emplacement." if mode == "save" else "Choisissez la partie à reprendre. La sauvegarde automatique est faite à chaque nouvel étage et en revenant au menu."
+	_info.text = "Choisissez un emplacement." if mode == "save" else Lang.t("Choisissez la partie à reprendre. La sauvegarde automatique est faite à chaque nouvel étage et en revenant au menu.")
 	v.add_child(_info)
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 8)
@@ -55,8 +55,8 @@ func _ready() -> void:
 	close.pressed.connect(_close)
 	v.add_child(close)
 	_confirm = ConfirmationDialog.new()
-	_confirm.ok_button_text = "Oui"
-	_confirm.cancel_button_text = "Annuler"
+	_confirm.ok_button_text = Lang.t("Oui")
+	_confirm.cancel_button_text = Lang.t("Annuler")
 	_confirm.confirmed.connect(func(): _pending.call())
 	add_child(_confirm)
 	_rebuild()
@@ -75,16 +75,16 @@ func _close() -> void:
 
 static func format_meta(meta: Dictionary) -> String:
 	if meta.is_empty():
-		return "— vide —"
+		return Lang.t("— vide —")
 	var date: String = meta.get("date", "")
 	if date.length() >= 16:
 		# "AAAA-MM-JJ HH:MM:SS" -> "JJ/MM/AAAA HH:MM"
 		date = "%s/%s/%s %s" % [date.substr(8, 2), date.substr(5, 2), date.substr(0, 4), date.substr(11, 5)]
 	var party: Array = meta.get("party", [])
-	var diff: String = GameData.DIFFICULTIES.get(meta.get("difficulty", "normal"), GameData.DIFFICULTIES["normal"])["name"]
-	var theme: String = GameData.THEMES.get(meta.get("theme", "donjon"), GameData.THEMES["donjon"])["name"]
-	return "%s\n%s, étage %d/%d · %s · niveau %d · %d po · %s" % [
-		", ".join(party), theme, int(meta.get("floor", 1)), int(meta.get("floors", GameData.FLOORS)), diff, int(meta.get("level", 1)), int(meta.get("gold", 0)), date]
+	var diff: String = Lang.t(GameData.DIFFICULTIES.get(meta.get("difficulty", "normal"), GameData.DIFFICULTIES["normal"])["name"])
+	var theme: String = Lang.t(GameData.THEMES.get(meta.get("theme", "donjon"), GameData.THEMES["donjon"])["name"])
+	return Lang.f("%s\n%s, étage %d/%d · %s · niveau %d · %d po · %s", [
+		", ".join(party), theme, int(meta.get("floor", 1)), int(meta.get("floors", GameData.FLOORS)), diff, int(meta.get("level", 1)), int(meta.get("gold", 0)), date])
 
 
 func _rebuild() -> void:
@@ -112,12 +112,12 @@ func _rebuild() -> void:
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var col := "#9a9aa8" if meta.is_empty() else "#e8e8ee"
-		txt.text = "[b]%s[/b]\n[color=%s]%s[/color]" % [entry["label"], col, format_meta(meta)]
+		txt.text = "[b]%s[/b]\n[color=%s]%s[/color]" % [Lang.t(entry["label"]), col, format_meta(meta)]
 		h.add_child(txt)
 		var act := Button.new()
 		act.custom_minimum_size = Vector2(150, 0)
 		if mode == "save":
-			act.text = "Sauvegarder ici" if meta.is_empty() else "Écraser"
+			act.text = "Sauvegarder ici" if meta.is_empty() else Lang.t("Écraser")
 			act.pressed.connect(_on_save.bind(slot, not meta.is_empty()))
 		else:
 			act.text = "Charger"
@@ -139,7 +139,7 @@ func _ask(text: String, action: Callable) -> void:
 
 func _on_save(slot: String, occupied: bool) -> void:
 	if occupied:
-		_ask("Remplacer la sauvegarde de l'emplacement %s ?" % slot, _do_save.bind(slot))
+		_ask(Lang.f("Remplacer la sauvegarde de l'emplacement %s ?", [slot]), _do_save.bind(slot))
 	else:
 		_do_save(slot)
 
@@ -153,7 +153,7 @@ func _do_save(slot: String) -> void:
 
 
 func _on_delete(slot: String, label: String) -> void:
-	_ask("Supprimer définitivement « %s » ?" % label, _do_delete.bind(slot))
+	_ask(Lang.f("Supprimer définitivement « %s » ?", [label]), _do_delete.bind(slot))
 
 
 func _do_delete(slot: String) -> void:

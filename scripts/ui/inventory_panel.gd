@@ -45,7 +45,7 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 20)
 	v.add_child(top)
-	top.add_child(UiAssets.title("Sac du groupe", 28))
+	top.add_child(UiAssets.title(Lang.t("Sac du groupe"), 28))
 	header = Label.new()
 	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
@@ -63,7 +63,7 @@ func _ready() -> void:
 
 	# héros
 	var c1 := _column(cols, 270)
-	c1.add_child(UiAssets.title("Héros", 20))
+	c1.add_child(UiAssets.title(Lang.t("Héros"), 20))
 	hero_list = ItemList.new()
 	hero_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	hero_list.fixed_icon_size = Vector2i(44, 44)
@@ -83,7 +83,7 @@ func _ready() -> void:
 
 	# sac
 	var c3 := _column(cols, 470)
-	c3.add_child(UiAssets.title("Butin de l'expédition", 20))
+	c3.add_child(UiAssets.title(Lang.t("Butin de l'expédition"), 20))
 	bag_list = ItemList.new()
 	bag_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	bag_list.fixed_icon_size = Vector2i(40, 40)
@@ -141,12 +141,12 @@ func _hero() -> Creature:
 
 func refresh() -> void:
 	var s: GameState = Session.state
-	header.text = "Or trouvé : %d po   ·   Potions : %d   ·   Parchemins : %d   ·   Le butin rejoint le coffre de la guilde en cas de victoire." % [s.gold, s.potions, Guild.scrolls_count(s.scrolls)]
-	header.tooltip_text = "Parchemins du groupe : %s." % Guild.scrolls_text(s.scrolls)
+	header.text = Lang.f("Or trouvé : %d po   ·   Potions : %d   ·   Parchemins : %d   ·   Le butin rejoint le coffre de la guilde en cas de victoire.", [s.gold, s.potions, Guild.scrolls_count(s.scrolls)])
+	header.tooltip_text = Lang.f("Parchemins du groupe : %s.", [Guild.scrolls_text(s.scrolls)])
 	hero_list.clear()
 	_hero_ids.clear()
 	for h in s.living_heroes():
-		var idx := hero_list.add_item("%s — %s" % [h.name, GameData.CLASSES[h.cls]["name"]], UiAssets.hero_mini(h.cls))
+		var idx := hero_list.add_item("%s — %s" % [h.name, Lang.t(GameData.CLASSES[h.cls]["name"])], UiAssets.hero_mini(h.cls))
 		_hero_ids.append(h.id)
 		if h.id == selected_id:
 			hero_list.select(idx)
@@ -166,7 +166,7 @@ func refresh() -> void:
 		if n <= 0:
 			continue
 		_scroll_ids.append(sid)
-		var idx := bag_list.add_item("%s × %d — parchemin (%s)" % [GameData.ITEMS[sid]["name"], n, ", ".join(GameData.scroll_classes(sid))], UiAssets.item_icon(sid))
+		var idx := bag_list.add_item(Lang.f("%s × %d — parchemin (%s)", [Lang.t(GameData.ITEMS[sid]["name"]), n, ", ".join(GameData.scroll_classes(sid))]), UiAssets.item_icon(sid))
 		if _scroll_readers(sid).is_empty():
 			bag_list.set_item_custom_fg_color(idx, Color(0.55, 0.55, 0.6))
 	_refresh_buttons()
@@ -184,8 +184,8 @@ func _refresh_hero() -> void:
 	if h == null:
 		sheet.text = ""
 		return
-	sheet.text = "[font_size=22][b][color=%s]%s[/color][/b][/font_size] — %s niv. %d\n[b]CA[/b] %d   [b]PV[/b] %d/%d\n[b]Attaques[/b] : %s" % [
-		h.color, h.name, h.class_label(), h.level, h.ac(), maxi(0, h.hp), h.max_hp, h.attack_summary()]
+	sheet.text = Lang.f("[font_size=22][b][color=%s]%s[/color][/b][/font_size] — %s niv. %d\n[b]CA[/b] %d   [b]PV[/b] %d/%d\n[b]Attaques[/b] : %s", [
+		h.color, h.name, h.class_label(), h.level, h.ac(), maxi(0, h.hp), h.max_hp, h.attack_summary()])
 	for slot in GameData.EQUIP_SLOTS:
 		var row := PanelContainer.new()
 		row.add_theme_stylebox_override("panel", UiAssets.panel_box(Color(0.18, 0.18, 0.23)))
@@ -207,13 +207,13 @@ func _refresh_hero() -> void:
 		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if it != null:
-			lab.text = "[color=#9a9aa8]%s[/color]  [b]%s[/b] — %s" % [GameData.SLOT_NAMES[slot], GameData.item_name(it), GameData.item_stats(it)]
+			lab.text = "[color=#9a9aa8]%s[/color]  [b]%s[/b] — %s" % [Lang.t(GameData.SLOT_NAMES[slot]), GameData.item_name(it), GameData.item_stats(it)]
 			if GameData.is_unique(it):
 				lab.text = lab.text.replace("[b]%s[/b]" % GameData.item_name(it), "[b][color=%s]%s[/color][/b]" % [GameData.UNIQUE_COLOR, GameData.item_name(it)])
 			lab.tooltip_text = GameData.item_tooltip(it)
 			icon.tooltip_text = lab.tooltip_text
 		else:
-			lab.text = "[color=#9a9aa8]%s[/color]  [color=#6a6a78]— vide —[/color]" % GameData.SLOT_NAMES[slot]
+			lab.text = Lang.f("[color=#9a9aa8]%s[/color]  [color=#6a6a78]— vide —[/color]", [Lang.t(GameData.SLOT_NAMES[slot])])
 		hb.add_child(lab)
 		var rm := Button.new()
 		rm.text = "Ranger"
@@ -226,7 +226,7 @@ func _refresh_hero() -> void:
 func _refresh_buttons() -> void:
 	var h := _hero()
 	var sel := bag_list.get_selected_items()
-	equip_btn.text = "Équiper sur %s" % h.name if h != null else "Équiper"
+	equip_btn.text = Lang.f("Équiper sur %s", [h.name]) if h != null else Lang.t("Équiper")
 	equip_btn.disabled = sel.is_empty() or h == null or _in_combat()
 	var n_loot: int = Session.state.loot.size()
 	if not sel.is_empty() and sel[0] >= n_loot:
@@ -234,11 +234,11 @@ func _refresh_buttons() -> void:
 		equip_btn.disabled = true
 		var sid: String = _scroll_ids[sel[0] - n_loot]
 		var readers: Array = _scroll_readers(sid).map(func(x): return x.name)
-		var who := "Lisible par : %s." % ", ".join(GameData.scroll_classes(sid))
+		var who := Lang.f("Lisible par : %s.", [", ".join(GameData.scroll_classes(sid))])
 		if readers.is_empty():
-			bag_info.text = "[color=#9a9aa8]%s Personne dans le groupe ne peut le lire : il rejoindra le coffre de la guilde en cas de victoire.[/color]" % who
+			bag_info.text = Lang.f("[color=#9a9aa8]%s Personne dans le groupe ne peut le lire : il rejoindra le coffre de la guilde en cas de victoire.[/color]", [who])
 		else:
-			bag_info.text = "[color=#8ef08e]%s En combat, %s peut le lire (menu Objets magiques).[/color]" % [who, " ou ".join(readers)]
+			bag_info.text = Lang.f("[color=#8ef08e]%s En combat, %s peut le lire (menu Objets magiques).[/color]", [who, Lang.t(" ou ").join(readers)])
 	elif _in_combat():
 		bag_info.text = "[color=#ff9a50]On ne change pas d'équipement en plein combat.[/color]"
 	elif Session.state.loot.is_empty() and _scroll_ids.is_empty():
@@ -247,7 +247,7 @@ func _refresh_buttons() -> void:
 		bag_info.text = "[color=#9a9aa8]Choisissez un objet. En gris : inutilisable par ce héros (parchemin : par tout le groupe).[/color]"
 	elif h != null:
 		var err := h.cannot_equip_reason(Session.state.loot[sel[0]])
-		bag_info.text = ("[color=#8ef08e]%s peut l'utiliser.[/color]" % h.name) if err == "" else "[color=#ff8080]%s[/color]" % err
+		bag_info.text = (Lang.f("[color=#8ef08e]%s peut l'utiliser.[/color]", [h.name])) if err == "" else "[color=#ff8080]%s[/color]" % err
 		equip_btn.disabled = equip_btn.disabled or err != ""
 
 

@@ -63,6 +63,9 @@ func _run() -> void:
 	check(since_031 >= 1 and News.sections_at_startup(true, "2026.12.03.1").size() == since_031, "joueur sans fichier venant d'une mise à jour : versions depuis --depuis")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(News.seen_path))
 	# Tutoriel : fichier dédié, désactivé pour le parcours principal (testé à la fin).
+	# Textes vérifiés en français, quelle que soit la langue du système (fichier de langue de test).
+	Lang.path = "user://test_langue.cfg"
+	Lang.set_language("fr")
 	var Tut = load("res://scripts/ui/tutorial.gd")
 	Tut.path = "user://test_tutoriel.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Tut.path))
@@ -1034,9 +1037,40 @@ func _run() -> void:
 	check(not Tut.is_active(session.guild), "héros expérimenté dans la guilde : pas de tutoriel d'office")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Tut.path))
 
+	# --- version anglaise : choix dans les Réglages, écrans affichés en anglais sans erreur
+	main.show_settings()
+	await _frames(2)
+	var lopt: OptionButton = main._screen.language_opt
+	check(lopt.item_count == 1 + Lang.LANGUAGES.size() and lopt.get_item_metadata(lopt.selected) == "fr", "réglages : choix de la langue (français en cours)")
+	var en_idx := -1
+	for i in lopt.item_count:
+		if lopt.get_item_metadata(i) == "en":
+			en_idx = i
+	lopt.select(en_idx)
+	lopt.item_selected.emit(en_idx)
+	await _frames(3)
+	var en_set = main._screen
+	check(Lang.current() == "en" and Lang.setting() == "en", "réglages : anglais choisi et enregistré")
+	check(en_set.language_opt.selected == en_idx and en_set.language_opt.get_item_text(0).begins_with("System language"),
+		"réglages réaffichés en anglais")
+	check(en_set.tutorial_btn.atr(en_set.tutorial_btn.text) != en_set.tutorial_btn.text, "texte fixe d'un bouton traduit par Godot")
+	main.show_guild()
+	await _frames(3)
+	main.show_party()
+	await _frames(3)
+	main._screen._start()
+	await _frames(10)
+	check(main._screen.get_script().resource_path.ends_with("game_screen.gd") and main._screen.header.text.to_lower().contains("floor"),
+		"expédition affichée en anglais : %s" % main._screen.header.text.get_slice("\n", 0))
+	check(session.state.log_lines.size() > 0 and not session.state.log_lines.any(func(l): return "Trouvez l'escalier" in l), "journal de l'expédition en anglais")
+	main.show_menu()
+	await _frames(2)
+	Lang.set_language("fr")
+
 	for slot in session.SLOTS:
 		session.delete_save(slot)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(session.save_dir))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(session.guild_path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Lang.path))
 	print("==== %s ====" % ("INTERFACE OK" if fails == 0 else "%d ÉCHEC(S)" % fails))
 	quit(1 if fails > 0 else 0)

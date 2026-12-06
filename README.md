@@ -312,11 +312,25 @@ Pour refaire un son (ComfyUI lancé avec `--fp32-vae --disable-dynamic-vram`, n�
 <dossier ComfyUI>\venv\Scripts\python.exe tools\gen_sons.py <dossier_sortie> <clé1,clé2|bruitages|musiques> [graines]
 ```
 
+## Langues
+
+Le jeu existe en **français** et en **anglais** : choix dans les Réglages (« Langue du système » par défaut : français si Windows est en français, anglais sinon), enregistré dans `user://langue.cfg`.
+
+Le français est la langue source : chaque texte français du code sert d'identifiant, et `locale/en.po` en donne la traduction anglaise. Godot traduit tout seul le texte fixe des boutons, étiquettes et infobulles ; les phrases composées passent par `Lang.f("%s attaque %s", [a, b])` (gabarit traduit, puis chaque argument texte qui a une traduction : nom de monstre, d'objet, de sort), les autres textes par `Lang.t("...")` (`scripts/core/lang.gd`). Les données (`game_data.gd`, `campaign.gd`...) restent en français et sont traduites à l'affichage.
+
+Après avoir ajouté ou modifié un texte :
+```
+python tools/traductions.py extraire     # ajoute les nouveaux textes à locale/en.po (traduction vide)
+python tools/traductions.py manquants    # liste ce qui reste à traduire
+python tools/traductions.py verifier     # échoue s'il manque une traduction ou si un %s / %d diffère
+```
+Les `%s` et `%d` d'une traduction gardent l'ordre du français (Godot ne sait pas les réordonner). La vérification tourne à chaque pull request. Les notes de version (`data/versions.md`) et la page de téléchargement restent en français.
+
 ## Tests
 
 ```
-Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, états, attaques d'opportunité, barbare / paladin / rôdeur, druide / barde / ensorceleur / moine / occultiste, campagne, sauvegarde, 5 × 40 parties simulées (une série par difficulté, plus deux avec les nouvelles classes) + 3 × 24 à haut niveau + 5 × 16 chapitres de campagne
-Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise, campagne, tutoriel
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, états, attaques d'opportunité, barbare / paladin / rôdeur, druide / barde / ensorceleur / moine / occultiste, campagne, sauvegarde, version anglaise (12 parties jouées en anglais), 5 × 40 parties simulées (une série par difficulté, plus deux avec les nouvelles classes) + 3 × 24 à haut niveau + 5 × 16 chapitres de campagne
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise, campagne, tutoriel, choix de la langue
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/diag.gd -- 3 4 # journal d'une partie (graine, nb de héros)
 ```
 

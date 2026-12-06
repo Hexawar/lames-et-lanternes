@@ -160,8 +160,8 @@ func _on_release(result: int, code: int, _headers: PackedStringArray, body: Pack
 		return
 	visible = true
 	_title.text = "Nouvelle version disponible"
-	_text.text = ("La version %s de Lames & Lanternes est disponible (vous avez la %s).\n" +
-		"Le jeu se met à jour puis redémarre tout seul. Vos héros, vos sauvegardes et vos réglages sont conservés.") \
+	_text.text = (Lang.t("La version %s de Lames & Lanternes est disponible (vous avez la %s).\n") +
+		Lang.t("Le jeu se met à jour puis redémarre tout seul. Vos héros, vos sauvegardes et vos réglages sont conservés.")) \
 		% [_tag, current_version()]
 	_download()
 
@@ -170,8 +170,8 @@ func _download() -> void:
 	var zip_path := OS.get_executable_path().get_base_dir().path_join(ZIP_NAME)
 	var probe := FileAccess.open(zip_path, FileAccess.WRITE)
 	if probe == null:
-		_fail("Le dossier du jeu est protégé en écriture (%s). Téléchargez la nouvelle version sur la page du jeu." %
-			OS.get_executable_path().get_base_dir())
+		_fail(Lang.f("Le dossier du jeu est protégé en écriture (%s). Téléchargez la nouvelle version sur la page du jeu.",
+			[OS.get_executable_path().get_base_dir()]))
 		return
 	probe.close()
 	_http.download_file = zip_path
@@ -179,7 +179,7 @@ func _download() -> void:
 	_http.use_threads = true
 	_http.request_completed.connect(_on_downloaded)
 	if _http.request(str(_asset.get("browser_download_url", "")), PackedStringArray(HEADERS)) != OK:
-		_fail("Téléchargement impossible.")
+		_fail(Lang.t("Téléchargement impossible."))
 		return
 	_downloading = true
 	_status.text = "Téléchargement…"
@@ -194,13 +194,13 @@ func _process(_delta: float) -> void:
 	var got := _http.get_downloaded_bytes()
 	if total > 0:
 		_bar.value = clampf(float(got) / float(total), 0.0, 1.0)
-		_status.text = "Téléchargement : %.1f / %.1f Mo" % [got / 1048576.0, total / 1048576.0]
+		_status.text = Lang.f("Téléchargement : %.1f / %.1f Mo", [got / 1048576.0, total / 1048576.0])
 
 
 func _on_downloaded(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
 	_downloading = false
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-		_fail("Téléchargement interrompu (erreur %d, code %d)." % [result, code])
+		_fail(Lang.f("Téléchargement interrompu (erreur %d, code %d).", [result, code]))
 		return
 	_bar.value = 1.0
 	_status.text = "Vérification et installation…"
@@ -219,12 +219,12 @@ func _on_downloaded(result: int, code: int, _headers: PackedStringArray, _body: 
 func _install(zip_path: String) -> String:
 	var digest := str(_asset.get("digest", ""))
 	if digest.begins_with("sha256:") and _sha256(zip_path) != digest.substr(7).to_lower():
-		return "Le fichier téléchargé est corrompu : mise à jour annulée."
+		return Lang.t("Le fichier téléchargé est corrompu : mise à jour annulée.")
 	var exe := OS.get_executable_path()
 	var dir := exe.get_base_dir()
 	var zip := ZIPReader.new()
 	if zip.open(zip_path) != OK:
-		return "Archive de mise à jour illisible."
+		return Lang.t("Archive de mise à jour illisible.")
 	var found := false
 	for f in zip.get_files():
 		if f.ends_with("/"):
@@ -234,24 +234,24 @@ func _install(zip_path: String) -> String:
 		var out := FileAccess.open(dest, FileAccess.WRITE)
 		if out == null:
 			zip.close()
-			return "Impossible d'écrire %s." % dest
+			return Lang.f("Impossible d'écrire %s.", [dest])
 		out.store_buffer(zip.read_file(f))
 		out.close()
 		found = found or dest == exe + ".new"
 	zip.close()
 	DirAccess.remove_absolute(zip_path)
 	if not found:
-		return "L'archive ne contient pas le jeu."
+		return Lang.t("L'archive ne contient pas le jeu.")
 	# Windows permet de renommer l'exécutable en cours d'utilisation, pas de l'écraser.
 	if FileAccess.file_exists(exe + ".old"):
 		DirAccess.remove_absolute(exe + ".old")
 	if DirAccess.rename_absolute(exe, exe + ".old") != OK:
 		DirAccess.remove_absolute(exe + ".new")
-		return "Impossible de remplacer l'exécutable du jeu."
+		return Lang.t("Impossible de remplacer l'exécutable du jeu.")
 	if DirAccess.rename_absolute(exe + ".new", exe) != OK:
 		DirAccess.rename_absolute(exe + ".old", exe)   # on remet l'ancienne version en place
 		DirAccess.remove_absolute(exe + ".new")
-		return "Impossible d'installer la nouvelle version."
+		return Lang.t("Impossible d'installer la nouvelle version.")
 	return ""
 
 
@@ -292,7 +292,7 @@ func _fail(msg: String) -> void:
 	if _title.text == "":
 		_title.text = "Mise à jour"
 	_bar.visible = false
-	_status.text = msg + "\nLe jeu continue avec la version actuelle."
+	_status.text = msg + Lang.t("\nLe jeu continue avec la version actuelle.")
 	_status.add_theme_color_override("font_color", Color("#ff9a50"))
 	_btn.text = "Continuer"
 	_btn.visible = true

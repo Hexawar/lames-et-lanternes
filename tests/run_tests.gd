@@ -8,6 +8,8 @@ var failures := 0
 
 
 func _initialize() -> void:
+	# Textes vérifiés en français, quelle que soit la langue du système.
+	TranslationServer.set_locale("fr")
 	_test_dice()
 	_test_rules()
 	_test_save_roundtrip()
@@ -33,6 +35,7 @@ func _initialize() -> void:
 	_test_opportunity()
 	_test_new_classes()
 	_test_srd_classes()
+	_test_english()
 	for diff in GameData.DIFFICULTY_ORDER:
 		_simulate_many(diff)
 	_simulate_high_levels()
@@ -128,9 +131,14 @@ func _test_rules() -> void:
 	check(not s.find_path(s.dungeon.start, s.dungeon.stairs, true).is_empty(), "escalier accessible")
 
 
-func _play(s: GameState, max_steps: int) -> int:
+## collect : tableau qui reçoit toutes les lignes du journal de la partie (facultatif).
+func _play(s: GameState, max_steps: int, collect = null) -> int:
 	var steps := 0
+	var seen := s.log_total
 	while steps < max_steps and not s.game_over and not s.victory:
+		if collect != null:
+			collect.append_array(s.log_lines.slice(maxi(0, s.log_lines.size() - (s.log_total - seen))))
+			seen = s.log_total
 		steps += 1
 		if s.is_ai_turn():
 			s.run_ai_turn()
@@ -143,6 +151,8 @@ func _play(s: GameState, max_steps: int) -> int:
 				s.apply_action({"type": "end_turn"})
 			else:
 				return -steps
+	if collect != null:
+		collect.append_array(s.log_lines.slice(maxi(0, s.log_lines.size() - (s.log_total - seen))))
 	return steps
 
 
@@ -2261,6 +2271,29 @@ func _simulate_high_levels(specs: Array = []) -> void:
 				print("  partie bloquée : niveau %d, graine %d, étage %d, mode %s" % [level, seed_value, s.floor_num, s.mode])
 		print("  niveau %d : %d victoires, %d défaites, %d bloquées sur 8" % [level, wins, losses, stuck])
 		check(stuck == 0, "aucune partie bloquée au niveau %d" % level)
+
+
+## Version anglaise : traductions chargées, parties complètes jouées en anglais (aucune erreur de
+## format), journal sans français. Revient au français pour les autres tests.
+func _test_english() -> void:
+	print("- Version anglaise")
+	TranslationServer.set_locale("en")
+	check(Lang.current() == "en" and Lang.t("Guerrier") == "Fighter" and Lang.t("Réglages") == "Settings", "traduction anglaise chargée")
+	check(Lang.f("%s attaque %s (%s) : %s%s%s = %d contre CA %d", ["Kai", "Gobelin", "Cimeterre", "d20(12)", "+4", "", 16, 15]).begins_with("Kai attacks Goblin (Scimitar)"),
+		"phrase composée : gabarit et noms traduits")
+	var specs := [[], NEW_PARTY, SRD_PARTY]
+	var lines: Array = []
+	for seed_value in range(1, 13):
+		var s := GameState.new()
+		s.setup_new_game(_party((seed_value % 4) + 1, specs[seed_value % 3]), seed_value, 3, ["facile", "normal", "difficile"][seed_value % 3])
+		_play(s, 30000, lines)
+	# Mots français courants (les noms des héros, eux, ne sont pas traduits : pas de test sur « é »).
+	var french := RegEx.create_from_string("(?i)(\\b(les|des|est|une|avec|dans|sur|pour|contre|aucun|déjà|dégâts|tour|réussi|raté)\\b| à )")
+	var bad: Array = lines.filter(func(l): return french.search(l) != null)
+	for l in bad.slice(0, 15):
+		print("  reste en français : ", l)
+	check(lines.size() > 1000 and bad.is_empty(), "journal en anglais (%d lignes, %d en français)" % [lines.size(), bad.size()])
+	TranslationServer.set_locale("fr")
 
 
 func _simulate_many(diff: String = "normal", specs: Array = []) -> void:

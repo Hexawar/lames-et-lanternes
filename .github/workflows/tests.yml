@@ -48,6 +48,9 @@ jobs:
         run: |
           "$RUNNER_TEMP/godot" --headless --path . --import 2>&1 | tail -n 20
 
+      - name: Traductions complètes (anglais)
+        run: python3 tools/traductions.py verifier
+
       - name: Test de l'interface
         run: bash tests/ci_run.sh tests/ui_smoke.gd "==== INTERFACE OK ====" 600
 
