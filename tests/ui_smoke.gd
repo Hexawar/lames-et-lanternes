@@ -245,6 +245,25 @@ func _run() -> void:
 	await _frames(2)
 	var ps = main._screen
 	check(ps.selected().size() == 2, "groupe pré-sélectionné (2 héros)")
+	# galerie : un clic ajoute ou retire, l'ordre des clics donne l'ordre de marche
+	var g0: int = ps.selected()[0]
+	var g1: int = ps.selected()[1]
+	check(ps._badges[g0].text == "1" and ps._badges[g1].text == "2" and ps._count_label.text == "Groupe : 2 / 4", "galerie : numéros d'ordre et compte du groupe")
+	ps._checks[g0].button_pressed = false
+	check(ps.selected() == [g1] and ps._badges[g0].text == "" and ps._badges[g1].text == "1", "galerie : héros retiré, le suivant mène le groupe")
+	ps._checks[g0].button_pressed = true
+	check(ps.selected() == [g1, g0] and ps._badges[g0].text == "2", "galerie : héros rajouté en fin de groupe")
+	ps.show_sheet(g1)
+	check(ps.sheet_title.get_parsed_text().contains(session.guild.hero(g1).name) and ps.sheet_text.get_parsed_text().contains("Attaques") and ps.sheet_status.get_parsed_text().contains("N° 1"), "fiche du héros survolé : nom, attaques, place dans le groupe")
+	await _frames(2)
+	var sheet_h: float = ps.sheet_panel.size.y
+	var screen_h: float = ps.get_child(0).get_child(0).size.y
+	ps.show_sheet(g0)
+	await _frames(2)
+	check(sheet_h == ps.SHEET_HEIGHT and ps.sheet_panel.size.y == sheet_h and ps.get_child(0).get_child(0).size.y == screen_h, "fiche de hauteur fixe : l'écran ne bouge pas d'un héros à l'autre")
+	ps._checks[g1].button_pressed = false
+	ps._checks[g1].button_pressed = true
+	check(ps.selected() == [g0, g1], "galerie : ordre de départ rétabli")
 	ps._start()
 	await _frames(15)
 	check(main._screen.get_script().resource_path.ends_with("game_screen.gd"), "expédition lancée")
