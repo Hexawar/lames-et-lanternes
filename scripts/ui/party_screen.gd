@@ -332,7 +332,7 @@ func _make_tile(h: Creature) -> Button:
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(nm)
 	var cl := Label.new()
-	cl.text = Lang.f("%s · niv. %d", [Lang.t(GameData.CLASSES[h.cls]["name"]), h.level])
+	cl.text = Lang.f("%s · niv. %d", [GameData.CLASSES[h.cls]["name"], h.level])   # Lang.f traduit déjà le nom
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	cl.clip_text = true

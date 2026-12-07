@@ -216,7 +216,7 @@ func _refresh_hero() -> void:
 			lab.text = Lang.f("[color=#9a9aa8]%s[/color]  [color=#6a6a78]— vide —[/color]", [Lang.t(GameData.SLOT_NAMES[slot])])
 		hb.add_child(lab)
 		var rm := Button.new()
-		rm.text = "Ranger"
+		rm.text = "Ranger au sac"
 		rm.disabled = it == null or _in_combat()
 		rm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		rm.pressed.connect(func(): Session.submit({"type": "unequip", "actor": h.id, "slot": slot}))

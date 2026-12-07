@@ -5758,10 +5758,6 @@ msgstr ""
 msgid "[color=#9a9aa8]%s[/color]  [color=#6a6a78]— vide —[/color]"
 msgstr "[color=#9a9aa8]%s[/color]  [color=#6a6a78]— empty —[/color]"
 
-#: scripts/ui/inventory_panel.gd:219
-msgid "Ranger"
-msgstr "Stow"
-
 #: scripts/ui/inventory_panel.gd:239
 msgid "[color=#9a9aa8]%s Personne dans le groupe ne peut le lire : il rejoindra le coffre de la guilde en cas de victoire.[/color]"
 msgstr "[color=#9a9aa8]%s No one in the party can read it: it will go to the guild Vault upon victory.[/color]"
@@ -6546,3 +6542,7 @@ msgstr "Return to the guild"
 #: scripts/ui/game_screen.gd:1707
 msgid "Le seigneur est vaincu : le groupe rentre à la guilde avec son or et son butin. L'objectif n'est pas rempli (%s) : il sera manqué."
 msgstr "The lord is defeated: the party returns to the guild with its gold and loot. The objective is not complete (%s): it will be failed."
+
+#: scripts/ui/inventory_panel.gd:219
+msgid "Ranger au sac"
+msgstr "Stow"

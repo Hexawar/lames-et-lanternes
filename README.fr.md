@@ -333,7 +333,7 @@ Après avoir ajouté ou modifié un texte :
 ```
 python tools/traductions.py extraire     # ajoute les nouveaux textes à locale/en.po (traduction vide)
 python tools/traductions.py manquants    # liste ce qui reste à traduire
-python tools/traductions.py verifier     # échoue s'il manque une traduction ou si un %s / %d diffère
+python tools/traductions.py verifier     # échoue s'il manque une traduction, si un %s / %d diffère, ou si une traduction est elle-même un texte français traduit autrement
 ```
 Les `%s` et `%d` d'une traduction gardent l'ordre du français (Godot ne sait pas les réordonner). La vérification tourne à chaque pull request. Les notes de version ont leur propre fichier anglais, `data/versions.en.md` (mêmes sections que `data/versions.md`). Le texte des releases GitHub est en anglais puis en français. La page de présentation existe dans les deux langues : `docs/index.html` en anglais à l'adresse principale du site, `docs/fr/index.html` en français (style commun dans `docs/style.css`, lien de l'une à l'autre en haut à droite) ; un navigateur en français est envoyé sur la page française, sauf si le visiteur a choisi l'anglais. Une modification de l'une se reporte dans l'autre. L'exécutable du jeu et la description du dépôt sur GitHub sont en anglais.
 
