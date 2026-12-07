@@ -210,7 +210,7 @@ Les tours de magie gagnent un dé aux niveaux 5, 11 et 17. **Retour à la vie** 
 ## Sauvegardes
 
 - 5 emplacements au choix (menu pause ou F5, hors combat), plus une **sauvegarde automatique** à chaque nouvel étage et en revenant au menu.
-- Menu principal : « Continuer l'expédition » reprend la sauvegarde la plus récente (son lieu est rappelé sous le bouton, qui n'apparaît que s'il y a une sauvegarde), « Charger » affiche toutes les sauvegardes (groupe, étage, niveau, or, date), avec suppression possible.
+- Menu principal : « Continuer l'expédition » reprend l'expédition en cours à sa sauvegarde la plus récente (son lieu est rappelé sous le bouton, qui n'apparaît que s'il y a une expédition en cours : les sauvegardes d'une expédition terminée depuis restent dans « Charger »), « Charger » affiche toutes les sauvegardes (groupe, étage, niveau, or, date), avec suppression possible.
 - En cas de défaite, seule la sauvegarde automatique est effacée : vos emplacements manuels restent disponibles pour retenter.
 - Fichiers : `%APPDATA%\Godot\app_userdata\Lames & Lanternes\sauvegardes\`, la guilde dans `guilde.txt` au même endroit. Les tests utilisent un dossier séparé.
 

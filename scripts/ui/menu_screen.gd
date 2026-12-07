@@ -53,8 +53,10 @@ func _ready() -> void:
 	box.add_child(sub)
 	box.add_child(_spacer(10))
 
-	var has_save := Session.has_save()
-	if has_save:
+	# Seulement si une expédition est en cours : pas pour une sauvegarde d'une expédition terminée.
+	var cont_slot := Session.latest_slot(true)
+	var can_continue := cont_slot != ""
+	if can_continue:
 		# Deux lignes de tailles différentes : l'action, puis le lieu de la partie en cours.
 		var cont := _button(box, "continue", "", func(): continue_pressed.emit(), true)
 		cont.custom_minimum_size = Vector2(0, 70)
@@ -64,7 +66,7 @@ func _ready() -> void:
 		lines.add_theme_constant_override("separation", 0)
 		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cont.add_child(lines)
-		for part in [[Lang.t("Continuer l'expédition"), 21, GOLD], [_save_place(), 15, Color("#d9c48a")]]:
+		for part in [[Lang.t("Continuer l'expédition"), 21, GOLD], [_save_place(cont_slot), 15, Color("#d9c48a")]]:
 			var l := Label.new()
 			l.text = part[0]
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -74,7 +76,7 @@ func _ready() -> void:
 			l.add_theme_color_override("font_color", part[2])
 			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			lines.add_child(l)
-	var camp := _button(box, "campaigns", Lang.t("Campagnes"), func(): campaigns_pressed.emit(), not has_save)
+	var camp := _button(box, "campaigns", Lang.t("Campagnes"), func(): campaigns_pressed.emit(), not can_continue)
 	camp.tooltip_text = Lang.t("Les histoires de la guilde, chapitre après chapitre.")
 	var free_btn := _button(box, "expedition", Lang.t("Expédition libre"), func(): new_game_pressed.emit())
 	free_btn.tooltip_text = Lang.t("Une expédition au hasard, avec ou sans contrat du tableau de la guilde.")
@@ -85,7 +87,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 8)
 	box.add_child(row)
 	var load_btn := _button(row, "load", Lang.t("Charger"), _open_load, false, 40, 16)
-	load_btn.disabled = not has_save
+	load_btn.disabled = not Session.has_save()
 	load_btn.tooltip_text = Lang.t("Reprendre une autre partie sauvegardée.")
 	_button(row, "settings", Lang.t("Réglages"), func(): settings_pressed.emit(), false, 40, 16)
 	_button(row, "news", Lang.t("Nouveautés"), func(): news_pressed.emit(), false, 40, 16)
@@ -114,8 +116,7 @@ func _ready() -> void:
 
 
 ## Lieu de la dernière sauvegarde, sous « Continuer » : « Crypte, étage 2/3 · niveau 4 ».
-func _save_place() -> String:
-	var slot := Session.latest_slot()
+func _save_place(slot: String) -> String:
 	for s in Session.list_saves():
 		if s["slot"] == slot:
 			var meta: Dictionary = s["meta"]
