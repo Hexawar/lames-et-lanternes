@@ -770,6 +770,92 @@ func _test_contracts() -> void:
 	s = GameState.new()
 	s.setup_new_game(_leveled_party(2), 7)
 	check(s.contract.is_empty() and s.contract_progress() == "" and not s.contract_done(), "expédition libre : aucun contrat")
+	# Seigneur vaincu avant l'objectif : l'expédition continue, avec ce qu'il reste à faire
+	var hunt := {"kind": "chasse", "family": "undead", "count": 2, "theme": "crypte", "unique": false, "prime": 100}
+	s = GameState.new()
+	s.setup_new_game(_leveled_party(3), 41, 3, "normal", "", hunt)
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	cell = _free_cells(s, s.heroes()[0].pos, 3)[0]
+	var lord := s._spawn("ogre", cell)
+	lord.boss = true
+	s.mode = GameState.COMBAT
+	s._kill_monster(lord)
+	s._end_combat()
+	check(s.boss_killed and not s.victory and s.objective_pending() and s.can_return_home() and "il reste 2 morts-vivants à abattre" in "\n".join(s.log_lines.slice(-3)),
+		"chasse : seigneur vaincu trop tôt, l'expédition continue et dit quoi faire")
+	check(AutoPlayer.next_action(s) == {"type": "return_home"}, "le joueur automatique rentre quand l'objectif reste à finir")
+	var loot_n := s.loot.size()
+	s.mode = GameState.COMBAT
+	s._kill_monster(s._spawn("zombie", cell))
+	s._end_combat()
+	check(not s.victory and s.loot.size() == loot_n, "chasse : un seul trésor du seigneur, toujours en cours")
+	var back2 := GameState.from_dict(str_to_var(var_to_str(s.to_dict())))
+	check(back2.boss_looted and back2.objective_pending(), "seigneur vaincu, objectif à finir : sauvegardé avec la partie")
+	s.mode = GameState.COMBAT
+	s._kill_monster(s._spawn("squelette", cell))
+	s._end_combat()
+	check(s.victory and s.contract_done() and "Victoire" in "\n".join(s.log_lines.slice(-2)), "chasse : objectif rempli après le seigneur, victoire")
+	s = GameState.new()
+	s.setup_new_game(_leveled_party(3), 41, 3, "normal", "", hunt)
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	lord = s._spawn("ogre", cell)
+	lord.boss = true
+	s.mode = GameState.COMBAT
+	s._kill_monster(lord)
+	s._end_combat()
+	check(s.apply_action({"type": "return_home"}) and s.victory and not s.contract_done() and "objectif manqué" in s.log_lines[-1],
+		"« Rentrer à la guilde » : fin de l'expédition, objectif manqué")
+	check(not s.can_return_home() and not s.apply_action({"type": "return_home"}), "on ne rentre qu'une fois")
+	# Purge : héros mort quand le seigneur tombe, le ramener à la vie remplit l'objectif
+	s = GameState.new()
+	s.setup_new_game(_leveled_party(2), 7, 3, "normal", "", {"kind": "purge", "theme": "caverne", "unique": false, "prime": 100})
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	var fallen: Creature = s.heroes()[1]
+	fallen.dead = true
+	fallen.hp = 0
+	lord = s._spawn("ogre", _free_cells(s, s.heroes()[0].pos, 3)[0])
+	lord.boss = true
+	s.mode = GameState.COMBAT
+	s._kill_monster(lord)
+	s._end_combat()
+	check(not s.victory and s.objective_pending() and ("ramenez %s à la vie" % fallen.name) in "\n".join(s.log_lines.slice(-3)), "purge : seigneur vaincu, héros à ramener à la vie")
+	fallen.dead = false
+	fallen.hp = 1
+	s.apply_action({"type": "search"})
+	check(s.victory and s.contract_done(), "purge : héros ramené à la vie, victoire")
+	# Objectif déjà manqué : le seigneur termine l'expédition, sans « Victoire »
+	s = GameState.new()
+	s.setup_new_game(_leveled_party(2), 4, 3, "normal", "", resc)
+	s.floor_num = 2
+	s.build_floor()
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	s.mode = GameState.EXPLORE
+	s.leader().pos = s.dungeon.stairs
+	check("prisonnier" in s.objective_warning("descend") and s.objective_warning("descend").ends_with("Le contrat sera rompu.") and s.objective_warning("rest") == "",
+		"avertissement avant de quitter l'étage sans le prisonnier")
+	s.contract["campaign"] = "lanterne_noire"
+	check(s.objective_warning("descend").ends_with("Le chapitre sera manqué."), "avertissement de campagne : chapitre manqué")
+	s.contract.erase("campaign")
+	s._act_descend()
+	check(s.objective_warning("descend") == "", "plus d'avertissement une fois le contrat rompu")
+	lord = s._spawn("ogre", _free_cells(s, s.heroes()[0].pos, 3)[0])
+	lord.boss = true
+	s.mode = GameState.COMBAT
+	s._kill_monster(lord)
+	s._end_combat()
+	check(s.victory and not s.contract_done() and "objectif manqué" in s.log_lines[-1] and not ("Victoire" in s.log_lines[-1]),
+		"objectif déjà manqué : retour à la guilde à la mort du seigneur, sans « Victoire »")
+	s = GameState.new()
+	s.setup_new_game(_leveled_party(2), 4, 3, "normal", "", {"kind": "relique", "theme": "", "floor": 1, "unique": false, "prime": 100})
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	s.mode = GameState.EXPLORE
+	s.leader().pos = s.dungeon.stairs
+	check("relique" in s.objective_warning("descend"), "avertissement avant de quitter l'étage sans la relique")
+	s = GameState.new()
+	s.setup_new_game(_leveled_party(2), 6, 3, "normal", "", march.merged({"prime": 100}))
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	s.mode = GameState.EXPLORE
+	check("marche forcée" in s.objective_warning("rest") and s.objective_warning("descend") == "", "avertissement avant de dresser le camp en marche forcée")
 	# Guilde : tableau, renommée, sauvegarde
 	var g := Guild.new()
 	check(g.board().size() == Contracts.BOARD_SIZE and g.renown == 0, "tableau créé pour une guilde neuve")

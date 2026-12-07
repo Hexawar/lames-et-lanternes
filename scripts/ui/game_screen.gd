@@ -66,6 +66,8 @@ var round_banner: Label
 const BANNER_BG := Color(0.06, 0.06, 0.08, 0.35)
 var overlay: Control
 var overlay_label: Label
+## Confirmation affichée avant de quitter l'étage de l'objectif ou de dresser le camp (tests).
+var objective_confirm: ConfirmationDialog
 var overlay_summary: Label
 var overlay_btn: Button
 
@@ -485,9 +487,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_P:
 			_potion()
 		KEY_R:
-			Session.submit({"type": "rest"})
+			_submit_checked("rest")
 		KEY_ENTER, KEY_KP_ENTER:
-			Session.submit({"type": "descend"})
+			_submit_checked("descend")
 		KEY_B:
 			_bonus()
 		KEY_G:
@@ -1071,6 +1073,25 @@ func _input(event: InputEvent) -> void:
 		_close_modal()
 
 
+## Descendre ou dresser le camp : confirmation d'abord si l'objectif du contrat serait manqué.
+func _submit_checked(t: String) -> void:
+	var warn: String = Session.state.objective_warning(t)
+	if warn == "":
+		Session.submit({"type": t})
+		return
+	var dlg := ConfirmationDialog.new()
+	dlg.title = Lang.t("Objectif du contrat")
+	dlg.dialog_text = warn + "\n\n" + (Lang.t("Descendre quand même ?") if t == "descend" else Lang.t("Dresser le camp quand même ?"))
+	dlg.ok_button_text = Lang.t("Oui")
+	dlg.cancel_button_text = Lang.t("Rester") if t == "descend" else Lang.t("Annuler")
+	dlg.confirmed.connect(func(): Session.submit({"type": t}))
+	dlg.canceled.connect(dlg.queue_free)
+	dlg.confirmed.connect(dlg.queue_free)
+	add_child(dlg)
+	objective_confirm = dlg
+	dlg.popup_centered()
+
+
 func _to_menu() -> void:
 	var s: GameState = Session.state
 	if s.game_over or s.victory:
@@ -1236,8 +1257,13 @@ func _refresh() -> void:
 			overlay_summary.text = Session.finish_expedition()
 			if Session.campaign_ended:
 				overlay_btn.text = "Épilogue de la campagne"
-		overlay_label.text = "VICTOIRE !" if s.victory else Lang.t("Le groupe a péri...")
-		overlay_label.add_theme_color_override("font_color", Color("#ffd75e") if s.victory else Color("#ff6b6b"))
+		# Rentré sans l'objectif du contrat : pas de « Victoire » (le chapitre ou le contrat est manqué).
+		var missed := s.victory and not s.contract.is_empty() and not s.contract_done()
+		if missed:
+			overlay_label.text = Lang.t("Chapitre manqué") if s.contract.has("campaign") else Lang.t("Contrat manqué")
+		else:
+			overlay_label.text = "VICTOIRE !" if s.victory else Lang.t("Le groupe a péri...")
+		overlay_label.add_theme_color_override("font_color", Color("#e0a040") if missed else Color("#ffd75e") if s.victory else Color("#ff6b6b"))
 		overlay.visible = true
 
 
@@ -1676,9 +1702,12 @@ func _fill_actions(s: GameState) -> void:
 		end_turn_btn.visible = true
 		return
 	var someone_hurt := s.living_heroes().any(func(x): return x.hp < x.max_hp)
+	if s.can_return_home():
+		_btn(Lang.t("Rentrer à la guilde"), func(): Session.submit({"type": "return_home"}), true,
+			Lang.f("Le seigneur est vaincu : le groupe rentre à la guilde avec son or et son butin. L'objectif n'est pas rempli (%s) : il sera manqué.", [s.objective_hint().trim_suffix(".")]))
 	_btn(Lang.f("Sac du groupe (%d) [I]", [s.loot.size()]), _open_inventory, true,
 		Lang.f("Butin de l'expédition (%d objet(s)) : équiper un objet trouvé sur un héros, ou ranger un objet porté. Ce qui reste dans le sac rejoint le coffre de la guilde en cas de victoire.", [s.loot.size()]))
-	_btn(Lang.t("Descendre [Entrée]"), func(): Session.submit({"type": "descend"}), s.party_on_stairs(),
+	_btn(Lang.t("Descendre [Entrée]"), _submit_checked.bind("descend"), s.party_on_stairs(),
 		Lang.f("Le groupe descend à l'étage %d. L'étage %d abrite le seigneur du donjon. Sauvegarde automatique à l'arrivée.", [s.floor_num + 1, s.floors]),
 		Lang.t("un héros doit se tenir sur l'escalier."))
 	_btn(Lang.t("Fouiller [X]"), func(): Session.submit({"type": "search"}), true,
@@ -1692,7 +1721,7 @@ func _fill_actions(s: GameState) -> void:
 	_btn(Lang.t("Désamorcer le piège [N]"), func(): Session.submit({"type": "disarm"}), trap_near,
 		Lang.t("Le héros le plus habile du groupe tente de désamorcer le piège repéré au contact (jet de Dextérité, expertise du roublard avec ses outils de voleur). Raté de 5 ou plus : le piège se déclenche."),
 		Lang.t("aucun piège repéré au contact du groupe."))
-	_btn(Lang.t("Repos long [R]"), func(): Session.submit({"type": "rest"}), not s.rested_this_floor,
+	_btn(Lang.t("Repos long [R]"), _submit_checked.bind("rest"), not s.rested_this_floor,
 		Lang.t("Tout le groupe récupère ses PV, ses réserves de sorts et ses capacités (second souffle, fougue, renvoi...).\nUne fois par étage, avec 30 % de risque d'être surpris par des monstres errants."),
 		Lang.t("le groupe s'est déjà reposé à cet étage."))
 	_btn(Lang.f("Potion (%d) [P]", [s.potions]), _potion, s.potions > 0 and someone_hurt,
@@ -2156,9 +2185,9 @@ func context_items(tile: Vector2i) -> Array:
 			out.append({"label": Lang.t("Désamorcer le piège"), "do": _walk_then.bind(_cell_next_to(tile), func(): Session.submit({"type": "disarm"}))})
 		elif d.get_tile(tile) == Dungeon.STAIRS and not combat:
 			if s.party_on_stairs():
-				out.append({"label": Lang.f("Descendre à l'étage %d", [(s.floor_num + 1)]), "do": func(): Session.submit({"type": "descend"})})
+				out.append({"label": Lang.f("Descendre à l'étage %d", [(s.floor_num + 1)]), "do": _submit_checked.bind("descend")})
 			else:
-				out.append({"label": Lang.t("Aller à l'escalier et descendre"), "do": _walk_then.bind(tile, func(): Session.submit({"type": "descend"}))})
+				out.append({"label": Lang.t("Aller à l'escalier et descendre"), "do": _walk_then.bind(tile, _submit_checked.bind("descend"))})
 		elif hero_turn and tile != actor.pos:
 			out.append({"label": Lang.t("Aller ici"), "do": _on_tile_clicked.bind(tile, MOUSE_BUTTON_LEFT)})
 	out.append({"label": Lang.t("Examiner"), "do": _describe.bind(tile)})
