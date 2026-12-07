@@ -62,6 +62,8 @@ var rested_this_floor: bool = false
 var game_over: bool = false
 var victory: bool = false
 var boss_killed: bool = false
+## Trésor du seigneur déjà donné (le seigneur vaincu, l'expédition peut continuer : objectif à finir).
+var boss_looted: bool = false
 ## Butin de l'expédition (objets trouvés), rapporté à la guilde en cas de victoire.
 var loot: Array = []
 ## Objets uniques que la guilde possède déjà hors de l'expédition (coffre, héros restés à la
@@ -123,6 +125,7 @@ func setup_new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, 
 	game_over = false
 	victory = false
 	boss_killed = false
+	boss_looted = false
 	if contract.has("campaign"):
 		var cp := Campaign.data(str(contract["campaign"]))
 		say("[color=%s][b]%s — %s[/b][/color]" % [C_GOLD, Lang.t(cp["name"]), Contracts.title(contract)])
@@ -204,6 +207,56 @@ func _break_contract(reason: String) -> void:
 		say(Lang.f("[color=%s][b]Chapitre manqué[/b] : %s Il faudra le retenter.[/color]", [C_BAD, reason]))
 		return
 	say(Lang.f("[color=%s][b]Contrat rompu[/b] : %s Pas de prime pour cette expédition.[/color]", [C_BAD, reason]))
+
+
+## Seigneur vaincu mais objectif du contrat encore faisable (chasse incomplète, héros mort à
+## ramener à la vie pour une purge) : l'expédition continue au lieu de se terminer.
+func objective_pending() -> bool:
+	return boss_killed and not victory and not contract.is_empty() and not contract.get("broken", false) and not contract_done()
+
+
+## Ce qu'il reste à faire pour remplir l'objectif (message après la mort du seigneur).
+func objective_hint() -> String:
+	match contract.get("kind", ""):
+		"chasse":
+			return Lang.f("il reste %d %s à abattre.", [int(contract["count"]) - int(contract["kills"]), Lang.t(Contracts.HUNTS[contract["family"]]["label"])])
+		"purge":
+			var dead: Array = heroes().filter(func(h): return h.dead).map(func(h): return h.name)
+			return Lang.f("ramenez %s à la vie avant de rentrer.", [", ".join(dead)])
+	return contract_progress() + "."
+
+
+## Le seigneur est vaincu et l'expédition n'est pas finie : le groupe peut rentrer à la guilde.
+func can_return_home() -> bool:
+	return boss_killed and not victory and not game_over and mode == EXPLORE
+
+
+## Fin victorieuse : le groupe rentre avec son or et son butin (objectif rempli ou non).
+func _win() -> void:
+	victory = true
+	if contract.is_empty() or contract_done():
+		sfx("victoire")
+		say(Lang.f("[color=%s][b]Le seigneur du donjon est vaincu ! Victoire ![/b] Vous repartez avec %d pièces d'or et %d objet(s).[/color]", [C_GOLD, gold, loot.size()]))
+	else:
+		say(Lang.f("[color=%s][b]Le groupe rentre à la guilde, objectif manqué.[/b] Vous repartez avec %d pièces d'or et %d objet(s).[/color]", [C_BAD, gold, loot.size()]))
+
+
+## Avertissement avant une action qui ferait manquer l'objectif (descendre sans le prisonnier ou
+## la relique de l'étage, dresser le camp pendant une marche forcée) ; "" si rien à craindre.
+func objective_warning(action_type: String) -> String:
+	if contract.is_empty() or contract.get("broken", false) or contract_done() or mode != EXPLORE:
+		return ""
+	var what := ""
+	if action_type == "descend" and party_on_stairs():
+		if contract_here("sauvetage") and not contract["rescued"]:
+			what = Lang.t("Le prisonnier est toujours retenu à cet étage.")
+		elif contract_here("relique") and not contract["relic"]:
+			what = Lang.t("La relique est toujours cachée à cet étage.")
+	elif action_type == "rest" and contract.get("kind", "") == "marche" and not rested_this_floor:
+		what = Lang.t("La marche forcée interdit de dresser le camp.")
+	if what == "":
+		return ""
+	return what + " " + (Lang.t("Le chapitre sera manqué.") if contract.has("campaign") else Lang.t("Le contrat sera rompu."))
 
 
 func _contract_fulfilled(text: String) -> void:
@@ -1530,14 +1583,21 @@ func _end_combat() -> void:
 		for h in lh:
 			gain_xp(h, share)
 		pending_xp = 0
-	if boss_killed:
+	if boss_killed and not boss_looted:
+		boss_looted = true
 		var treasure := _random_unique(UNIQUE_CHANCE_BOSS)
 		if not treasure.is_empty():
 			loot.append(treasure)
 			say(Lang.f("[color=%s][b]Dans le trésor du seigneur du donjon : un objet unique, %s ![/b] (%s)[/color]", [C_GOLD, GameData.item_name(treasure), GameData.item_stats(treasure)]))
-		victory = true
-		sfx("victoire")
-		say(Lang.f("[color=%s][b]Le seigneur du donjon est vaincu ! Victoire ![/b] Vous repartez avec %d pièces d'or et %d objet(s).[/color]", [C_GOLD, gold, loot.size()]))
+		if objective_pending():
+			sfx("niveau")
+			say(Lang.f("[color=%s][b]Le seigneur du donjon est vaincu, mais l'objectif n'est pas encore rempli[/b] : %s L'expédition continue ; « Rentrer à la guilde » y met fin quand vous le voulez.[/color]", [C_GOLD, objective_hint()]))
+		else:
+			_win()
+			return
+	# Objectif rempli après la mort du seigneur (dernier monstre de la chasse) : victoire.
+	if boss_looted and not victory and contract_done():
+		_win()
 		return
 	update_visibility()
 	check_threats()
@@ -2509,6 +2569,8 @@ func apply_action(a: Dictionary) -> bool:
 			ok = _act_rest()
 		"descend":
 			ok = _act_descend()
+		"return_home":
+			ok = _act_return_home()
 		"search":
 			ok = _act_search()
 		"disarm":
@@ -2525,6 +2587,8 @@ func apply_action(a: Dictionary) -> bool:
 		_action_sound(t, a)
 	if ok and mode == COMBAT:
 		_check_combat_end()
+	if ok and boss_looted and not victory and not game_over and mode == EXPLORE and contract_done():
+		_win()
 	return ok
 
 
@@ -3591,6 +3655,13 @@ func _ambush(msg: String = "", dmin: int = 5, dmax: int = 9) -> bool:
 	return true
 
 
+func _act_return_home() -> bool:
+	if not can_return_home():
+		return false
+	_win()
+	return true
+
+
 func _act_descend() -> bool:
 	if mode != EXPLORE:
 		return false
@@ -3806,7 +3877,7 @@ func to_dict() -> Dictionary:
 		"traps": traps.duplicate(true), "events": events.duplicate(true), "blessed": blessed,
 		"log_lines": log_lines.slice(-80), "pending_xp": pending_xp,
 		"rested_this_floor": rested_this_floor, "game_over": game_over,
-		"victory": victory, "boss_killed": boss_killed,
+		"victory": victory, "boss_killed": boss_killed, "boss_looted": boss_looted,
 		"loot": loot.duplicate(true), "depth": depth, "settled": settled, "difficulty": difficulty,
 		"theme": theme, "owned_uniques": owned_uniques.duplicate(), "contract": contract.duplicate(true), "stats": stats.duplicate(),
 		"floors": floors,
@@ -3843,6 +3914,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.game_over = d["game_over"]
 	s.victory = d["victory"]
 	s.boss_killed = d["boss_killed"]
+	s.boss_looted = bool(d.get("boss_looted", s.boss_killed))
 	s.loot = (d.get("loot", []) as Array).duplicate(true)
 	s.owned_uniques = (d.get("owned_uniques", []) as Array).duplicate()
 	s.contract = (d.get("contract", {}) as Dictionary).duplicate(true)

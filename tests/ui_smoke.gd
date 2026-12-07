@@ -918,11 +918,36 @@ func _run() -> void:
 	await _frames(10)
 	st = session.state
 	check(st.floors == 4 and st.theme == "caverne" and st.contract["kind"] == "sauvetage", "chapitre 2 : cavernes de 4 étages, sauvetage")
+	# Escalier de l'étage 3 sans Maëlle : le jeu demande confirmation avant de descendre.
+	var gch2 = main._screen
+	st.floor_num = 3
+	st.build_floor()
+	st.creatures = st.creatures.filter(func(c): return c.is_hero)
+	st.mode = GameState.EXPLORE
+	st.leader().pos = st.dungeon.stairs
+	gch2._submit_checked("descend")
+	await _frames(2)
+	check(st.floor_num == 3 and gch2.objective_confirm != null and gch2.objective_confirm.visible and "prisonnier" in gch2.objective_confirm.dialog_text
+		and "Le chapitre sera manqué." in gch2.objective_confirm.dialog_text, "escalier sans le prisonnier : confirmation, le groupe reste à l'étage")
+	gch2.objective_confirm.confirmed.emit()
+	await _frames(3)
+	check(st.floor_num == 4 and st.contract["broken"], "confirmation acceptée : descente, chapitre manqué")
 	st.boss_killed = true
+	st.boss_looted = true
+	st.contract["broken"] = false
+	st.contract["rescued"] = false
+	st.contract["floor"] = 4
+	gch2._refresh()
+	await _frames(2)
+	check(gch2.find_children("*", "Button", true, false).any(func(b): return b.text == "Rentrer à la guilde" and b.visible),
+		"seigneur vaincu, objectif à finir : bouton « Rentrer à la guilde »")
+	st.contract["broken"] = true
+	st.contract["floor"] = 3
 	st.victory = true
 	session.state_changed.emit()
 	await _frames(3)
 	check(Campaign.done(session.guild) == 1 and main._screen.overlay_summary.text.contains("non réussi"), "chapitre 2 raté (prisonnier non libéré) : à retenter")
+	check(main._screen.overlay_label.text == "Chapitre manqué", "chapitre raté : titre « Chapitre manqué », pas « VICTOIRE ! »")
 	main.show_campaigns()
 	await _frames(2)
 	check(main._screen.campaign_text.text.contains("✓") and main._screen.chapter_btn.text == "Préparer le chapitre 2", "campagnes : chapitre 1 réussi, chapitre 2 à préparer")

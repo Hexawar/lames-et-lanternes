@@ -212,6 +212,9 @@ static func _explore_action(s: GameState) -> Dictionary:
 			return {"type": "rest"}
 		if s.potions > 1 and GameData.dist(lead.pos, hurt.pos) <= 1:
 			return {"type": "potion", "target": hurt.id, "actor": lead.id}
+	# Seigneur vaincu, objectif encore à finir : le joueur automatique rentre (pas de traque).
+	if s.can_return_home():
+		return {"type": "return_home"}
 	if s.party_on_stairs():
 		return {"type": "descend"}
 	var goal: Vector2i = s.dungeon.stairs
