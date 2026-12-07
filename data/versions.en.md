@@ -2,6 +2,11 @@
 
 English translation of `data/versions.md`, shown in the game's "What's new" window when the game is in English, and first in the GitHub release text. Same sections `## AAAA.MM.JJ.x`, same rules: written for the players, `**bold**` and `- ` lists are rendered, this preamble is not shown. **Every version published must have its section here too** (checked by `tools/preparer_version.py notes`); a version missing here is shown in French.
 
+## 2026.12.07.2
+
+- The Ranger class was shown as "Stow" on the party screen: it is shown as "Ranger" again.
+- The game is also available on **itch.io**: https://hexawar.itch.io/lames-et-lanternes
+
 ## 2026.12.07.1
 
 **New: a redesigned main menu and a Campaigns screen.**

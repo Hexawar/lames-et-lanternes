@@ -7,7 +7,7 @@
 <img src="assets/icon.png" width="128" alt="L&L logo">
 
 A turn-based dungeon role-playing game, inspired by the (simplified) **SRD 5.1** rules, which it develops in its own way. The game is playable in English and French.
-Engine: **Godot 4.7** (GDScript). Minimalist graphics: colored squares and board-game-style **miniatures** (blue base = heroes, red = monsters). Current version: `2026.12.07.1`.
+Engine: **Godot 4.7** (GDScript). Minimalist graphics: colored squares and board-game-style **miniatures** (blue base = heroes, red = monsters). Current version: `2026.12.07.2`.
 
 ![Screenshot](docs/capture_jeu.png)
 
