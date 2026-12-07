@@ -5,7 +5,7 @@ Sous-commandes :
   presets                 recopie cette version dans export_presets.cfg (version de fichier et de produit Windows)
   notes                   vérifie que data/versions.md et data/versions.en.md (notes en anglais, affichées
                           dans le jeu en anglais) contiennent la section de cette version
-  paquet EXE DOSSIER      construit DOSSIER/LamesEtLanternes-<version>-windows.zip (exécutable, LISEZMOI, licence)
+  paquet EXE DOSSIER      construit DOSSIER/LamesEtLanternes-<version>-windows.zip (exécutable, README anglais, LISEZMOI, licence)
                           et DOSSIER/notes.md (texte de la release, en anglais puis en français), puis affiche le nom du zip et son SHA-256
 
 Les sorties « cle=valeur » sont ajoutées à $GITHUB_OUTPUT quand la variable existe.
@@ -85,10 +85,12 @@ def cmd_paquet(exe, dossier):
     os.makedirs(dossier, exist_ok=True)
     nom = f"LamesEtLanternes-{v}-windows.zip"
     chemin_zip = os.path.join(dossier, nom)
-    lisezmoi = lire("tools/LISEZMOI.txt").replace("{VERSION}", v).replace("\n", "\r\n")
+    # Lisez-moi du zip : README.txt en anglais, LISEZMOI.txt en français (fins de ligne Windows).
+    textes = {n: lire(f"tools/{n}").replace("{VERSION}", v).replace("\n", "\r\n") for n in ("README.txt", "LISEZMOI.txt")}
     with zipfile.ZipFile(chemin_zip, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(exe, "LamesEtLanternes/LamesEtLanternes.exe")
-        z.writestr("LamesEtLanternes/LISEZMOI.txt", "﻿" + lisezmoi)
+        for n, texte in textes.items():
+            z.writestr(f"LamesEtLanternes/{n}", "﻿" + texte)
         with open(os.path.join(RACINE, "LICENSE"), "rb") as f:
             z.writestr("LamesEtLanternes/LICENSE.txt", f.read())
     h = hashlib.sha256()
