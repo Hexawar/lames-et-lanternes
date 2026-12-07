@@ -4,6 +4,15 @@ Notes de chaque version publiée, de la plus récente à la plus ancienne. **Ell
 
 **Pour publier une version** : dans la pull request de version, passer `application/config/version` (project.godot) au nouveau numéro `AAAA.MM.JJ.x` et ajouter ici sa section `## AAAA.MM.JJ.x` (liste des changements pour les joueurs), ainsi que sa traduction dans `data/versions.en.md` (affichée dans le jeu en anglais ; vérifiée à la publication). À la fusion, une fois les tests passés sur `main`, le workflow « Publier » exporte le jeu, construit le zip et crée la release : son texte donne en anglais l'en-tête d'installation et la section de `data/versions.en.md`, puis en français l'en-tête et cette section, puis l'empreinte SHA-256 du zip.
 
+## 2026.12.07.0
+
+**Nouveau : le jeu en anglais.** Lames & Lanternes se joue désormais en français ou en anglais.
+
+- **Tout le jeu** existe en anglais : menus, guilde, journal de combat, sorts, objets, monstres, campagne, tutoriel et fenêtre Nouveautés.
+- Le jeu démarre dans la **langue de Windows** (français si Windows est en français, anglais sinon). Pour en changer : **Réglages → Langue**.
+- Le zip contient un `README.txt` en anglais à côté du `LISEZMOI.txt`.
+- Une partie sauvegardée en cours d'étage garde le nom des monstres de cet étage dans la langue où il a commencé ; l'étage suivant suit la langue choisie.
+
 ## 2026.12.06.0
 
 **Nouveau : la campagne « La Lanterne noire » et cinq nouvelles classes.**
