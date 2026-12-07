@@ -2,6 +2,18 @@
 
 English translation of `data/versions.md`, shown in the game's "What's new" window when the game is in English, and first in the GitHub release text. Same sections `## AAAA.MM.JJ.x`, same rules: written for the players, `**bold**` and `- ` lists are rendered, this preamble is not shown. **Every version published must have its section here too** (checked by `tools/preparer_version.py notes`); a version missing here is shown in French.
 
+## 2026.12.07.1
+
+**New: a redesigned main menu and a Campaigns screen.**
+
+- A nicer **main menu**: dungeon flagstones lit at the center, bronze-edged buttons. "Continue expedition" comes first, with where the game stands, then **Campaigns**, **Free expedition** and **Guild**.
+- **Campaigns screen** (menu button): each campaign with its progress, story, chapters, the choices between chapters, "Prepare chapter" and the epilogue. It replaces the guild's Campaign tab. Your campaign progress is kept as it is.
+- "**Continue expedition**" is greyed out when no expedition is in progress. A save of an expedition finished since then is no longer offered.
+- "**Load**" marks a save of an expedition finished since then ("Expedition finished"): it can no longer be loaded, so gold and loot are not brought back twice, but it can be deleted.
+- The game asks for confirmation before taking the stairs without the floor's prisoner or relic, and before making camp during a forced march.
+- If the lord falls while the objective can still be met (undead still to slay, a hero to bring back to life), the expedition goes on and a message says what is left to do. "**Return to the guild**" ends it whenever you want.
+- A party that returns without its objective sees "Chapter failed" or "Contract failed" instead of "Victory!"; it keeps its gold and loot.
+
 ## 2026.12.07.0
 
 **New: the game in English.** Lames & Lanternes can now be played in English or French.

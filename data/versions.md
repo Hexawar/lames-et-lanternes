@@ -4,6 +4,18 @@ Notes de chaque version publiée, de la plus récente à la plus ancienne. **Ell
 
 **Pour publier une version** : dans la pull request de version, passer `application/config/version` (project.godot) au nouveau numéro `AAAA.MM.JJ.x` et ajouter ici sa section `## AAAA.MM.JJ.x` (liste des changements pour les joueurs), ainsi que sa traduction dans `data/versions.en.md` (affichée dans le jeu en anglais ; vérifiée à la publication). À la fusion, une fois les tests passés sur `main`, le workflow « Publier » exporte le jeu, construit le zip et crée la release : son texte donne en anglais l'en-tête d'installation et la section de `data/versions.en.md`, puis en français l'en-tête et cette section, puis l'empreinte SHA-256 du zip.
 
+## 2026.12.07.1
+
+**Nouveau : un menu principal repensé et un écran Campagnes.**
+
+- **Menu principal** plus agréable : fond de dalles de donjon éclairé au centre, boutons bordés de bronze. « Continuer l'expédition » vient en premier, avec le lieu de la partie, puis **Campagnes**, **Expédition libre** et **Guilde**.
+- **Écran Campagnes** (bouton du menu) : chaque campagne avec son avancement, son histoire, ses chapitres, les choix entre chapitres, « Préparer le chapitre » et l'épilogue. Il remplace l'onglet Campagne de la guilde. L'avancement de votre campagne est repris tel quel.
+- « **Continuer l'expédition** » est grisé quand aucune expédition n'est en cours. Une sauvegarde d'une expédition terminée depuis n'est plus proposée.
+- « **Charger** » signale une sauvegarde d'une expédition terminée (« Expédition terminée ») : elle ne peut plus être rechargée, pour ne pas rapporter deux fois l'or et le butin, mais peut être supprimée.
+- Le jeu demande confirmation avant de prendre l'escalier sans le prisonnier ou la relique de l'étage, et avant de dresser le camp pendant une marche forcée.
+- Si le seigneur tombe alors que l'objectif est encore faisable (morts-vivants encore à abattre, héros à ramener à la vie), l'expédition continue et un message dit ce qu'il reste à faire. « **Rentrer à la guilde** » y met fin quand vous le voulez.
+- Un groupe qui rentre sans son objectif voit « Chapitre manqué » ou « Contrat manqué » au lieu de « Victoire ! » ; il garde son or et son butin.
+
 ## 2026.12.07.0
 
 **Nouveau : le jeu en anglais.** Lames & Lanternes se joue désormais en français ou en anglais.
