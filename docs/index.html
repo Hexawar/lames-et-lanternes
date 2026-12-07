@@ -1,231 +1,233 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lames &amp; Lanternes — jeu de rôle en donjon</title>
-<meta name="description" content="Lames & Lanternes : jeu de rôle en donjon au tour par tour, inspiré des règles du SRD 5.1. Gratuit et libre (GPL v3), pour Windows.">
+<title>Lames &amp; Lanternes — dungeon role-playing game</title>
+<meta name="description" content="Lames & Lanternes: a turn-based dungeon role-playing game inspired by the SRD 5.1 rules. Free and open source (GPL v3), for Windows.">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="style.css">
-<link rel="alternate" hreflang="fr" href="https://hexawar.github.io/lames-et-lanternes/">
-<link rel="alternate" hreflang="en" href="https://hexawar.github.io/lames-et-lanternes/en/">
+<link rel="alternate" hreflang="en" href="https://hexawar.github.io/lames-et-lanternes/">
+<link rel="alternate" hreflang="fr" href="https://hexawar.github.io/lames-et-lanternes/fr/">
 <script>
-// Page anglaise pour un navigateur qui n'est pas en français, comme le jeu (« Langue du système ») ;
-// le lien de langue en haut de page l'emporte (choix retenu dans le navigateur).
+// French page for a browser in French, like the game ("System language");
+// the language link at the top of the page wins (choice remembered by the browser).
 try {
-  var choix = localStorage.getItem("langue");
-  if (choix === "en" || (choix !== "fr" && !/^fr\b/i.test(navigator.language || ""))) location.replace("en/");
+  var choice = localStorage.getItem("langue");
+  if (choice === "fr" || (choice !== "en" && /^fr\b/i.test(navigator.language || ""))) location.replace("fr/");
 } catch (e) {}
 </script>
 </head>
 <body>
 
+<!-- Main page, in English; French version in docs/fr/index.html: a change to one page goes into the other. -->
+
 <header class="hero">
-  <nav class="langues"><a href="en/" hreflang="en" lang="en" onclick="try { localStorage.setItem('langue', 'en'); } catch (e) {}">English</a> · <strong>Français</strong></nav>
+  <nav class="langues"><strong>English</strong> · <a href="fr/" hreflang="fr" lang="fr" onclick="try { localStorage.setItem('langue', 'fr'); } catch (e) {}">Français</a></nav>
   <div class="page">
-    <img class="logo" src="logo.png" alt="Logo de Lames & Lanternes : L&L sous une lanterne et deux lames croisées">
+    <img class="logo" src="logo.png" alt="Lames & Lanternes logo: L&L under a lantern and two crossed blades">
     <h1>Lames &amp; Lanternes</h1>
-    <p class="accroche">Un jeu de rôle en donjon, au tour par tour, inspiré des règles du SRD 5.1.</p>
-    <a class="bouton" href="https://github.com/Hexawar/lames-et-lanternes/releases/latest">Télécharger pour Windows</a>
-    <a class="bouton secondaire" href="https://github.com/Hexawar/lames-et-lanternes">Code source</a>
-    <p class="petit">Gratuit et libre (GPL v3) · Windows 10/11, 64 bits · aucune installation : on décompresse et on joue · mises à jour automatiques · <a href="#nouveautes">nouveautés</a></p>
+    <p class="accroche">A turn-based dungeon role-playing game, inspired by the SRD 5.1 rules.</p>
+    <a class="bouton" href="https://github.com/Hexawar/lames-et-lanternes/releases/latest">Download for Windows</a>
+    <a class="bouton secondaire" href="https://github.com/Hexawar/lames-et-lanternes/blob/main/README.md">Source code</a>
+    <p class="petit">Free and open source (GPL v3) · Windows 10/11, 64-bit · no installation: unzip and play · automatic updates · in English and French · <a href="#whats-new">what's new</a></p>
   </div>
 </header>
 
 <main class="page">
 
   <section>
-    <img class="capture" src="capture_jeu.png" alt="Combat dans un couloir du donjon : quatre héros sur socle bleu face à des monstres sur socle rouge, avec le journal des jets de dés à droite">
+    <img class="capture" src="capture_jeu.png" alt="A fight in a dungeon corridor: four heroes on blue bases facing monsters on red bases, with the dice roll log on the right">
   </section>
 
   <section>
-    <h2>Le principe</h2>
+    <h2>How it plays</h2>
     <ol>
-      <li><strong>Recrutez vos héros</strong> à la guilde : race, classe, caractéristiques tirées aux dés. Ils sont permanents et gardent leur expérience et leur équipement d'une expédition à l'autre.</li>
-      <li><strong>Partez en expédition</strong> avec 1 à 4 d'entre eux, dans un donjon de 5 étages généré aléatoirement qui s'adapte au niveau du groupe.</li>
-      <li><strong>Explorez et combattez</strong> au tour par tour sur une grille : initiative, déplacement, action et action bonus, comme à la table.</li>
-      <li><strong>Battez le seigneur du donjon</strong> au 5e étage et rentrez avec l'or et le butin. En cas de défaite, tout le groupe est perdu.</li>
+      <li><strong>Recruit your heroes</strong> at the guild: race, class, ability scores rolled with dice. They are permanent and keep their experience and equipment from one expedition to the next.</li>
+      <li><strong>Set out on an expedition</strong> with 1 to 4 of them, into a randomly generated 5-floor dungeon that adapts to the party's level.</li>
+      <li><strong>Explore and fight</strong> turn by turn on a grid: initiative, movement, action and bonus action, just like at the table.</li>
+      <li><strong>Defeat the dungeon lord</strong> on the 5th floor and come back with the gold and the loot. If you are defeated, the whole party is lost.</li>
     </ol>
   </section>
 
   <section>
-    <h2>Ce qui vous attend</h2>
+    <h2>What awaits you</h2>
     <div class="grille">
       <div class="carte">
         <h3>12 classes, 4 races</h3>
-        <p>Guerrier, roublard, magicien, clerc, barbare, paladin, rôdeur, druide, barde, ensorceleur, moine et occultiste ; humain, elfe, nain et halfelin. Chaque classe a ses capacités et ses sorts, de Trait de feu à Nuée de météores.</p>
+        <p>Fighter, rogue, wizard, cleric, barbarian, paladin, ranger, druid, bard, sorcerer, monk and warlock; human, elf, dwarf and halfling. Each class has its own features and spells, from Fire Bolt to Meteor Swarm.</p>
       </div>
       <div class="carte">
-        <h3>Jusqu'au niveau 20</h3>
-        <p>La table de progression du SRD : attaques supplémentaires, attaque sournoise, sorts de haut niveau, Retour à la vie…</p>
+        <h3>Up to level 20</h3>
+        <p>The SRD advancement table: extra attacks, Sneak Attack, high-level spells, Revivify…</p>
       </div>
       <div class="carte">
-        <h3>Des règles fidèles</h3>
-        <p>d20 contre la CA, critiques, avantage et désavantage, jets de sauvegarde, jets contre la mort, attaques d'opportunité, tactique de meute, régénération du troll.</p>
+        <h3>Faithful rules</h3>
+        <p>d20 against AC, critical hits, advantage and disadvantage, saving throws, death saving throws, opportunity attacks, pack tactics, troll regeneration.</p>
       </div>
       <div class="carte">
-        <h3>États et sorts de contrôle</h3>
-        <p>Empoisonné, paralysé, effrayé, endormi, étourdi, ralenti… infligés par les monstres et par des sorts comme Sommeil, Lenteur ou Mot de pouvoir étourdissant.</p>
+        <h3>Conditions and control spells</h3>
+        <p>Poisoned, paralyzed, frightened, asleep, stunned, slowed… inflicted by monsters and by spells such as Sleep, Slow or Power Word Stun.</p>
       </div>
       <div class="carte">
-        <h3>Donjons à thème</h3>
-        <p>Crypte oubliée, cavernes, forteresse naine ou donjon classique, tirés au sort à chaque expédition : forme des étages, décor et monstres changent.</p>
+        <h3>Themed dungeons</h3>
+        <p>Forgotten crypt, caverns, dwarven fortress or classic dungeon, drawn at random for each expedition: the floor layout, scenery and monsters change.</p>
       </div>
       <div class="carte">
-        <h3>Pièges et passages secrets</h3>
-        <p>Fosses, fléchettes empoisonnées, jets de flammes : fouillez, désamorcez, et trouvez la porte secrète qui mène à un trésor caché.</p>
+        <h3>Traps and secret passages</h3>
+        <p>Pits, poisoned darts, jets of flame: search, disarm, and find the secret door that leads to a hidden treasure.</p>
       </div>
       <div class="carte">
-        <h3>Objets magiques</h3>
-        <p>Anneaux, capes, baguettes et parchemins à trouver dans les coffres. Et gare aux dragons rouges : leur souffle embrase tout un cône.</p>
+        <h3>Magic items</h3>
+        <p>Rings, cloaks, wands and scrolls to find in chests. And beware of red dragons: their breath sets a whole cone ablaze.</p>
       </div>
       <div class="carte">
-        <h3>Salles spéciales</h3>
-        <p>Fontaine mystérieuse, autel oublié, prisonnier enchaîné, grimoire runique : à vous de choisir, entre bénédiction, trésor et mauvaises surprises.</p>
+        <h3>Special rooms</h3>
+        <p>Mysterious fountain, forgotten altar, chained prisoner, runic grimoire: the choice is yours, between blessings, treasure and nasty surprises.</p>
       </div>
       <div class="carte">
-        <h3>Des combats vivants</h3>
-        <p>Les figurines glissent de case en case, chaque coup affiche ses dégâts ou ses soins, un éclair salue les critiques, et une bulle détaille la créature survolée.</p>
+        <h3>Lively combat</h3>
+        <p>Miniatures slide from square to square, every blow shows its damage or healing, a flash greets critical hits, and a tooltip details the creature under the mouse.</p>
       </div>
       <div class="carte">
-        <h3>Guilde et marchand</h3>
-        <p>Jusqu'à 12 héros, un coffre commun, des armes et armures enchantées jusqu'à +3, un marchand aux prix du SRD.</p>
+        <h3>Guild and merchant</h3>
+        <p>Up to 12 heroes, a shared vault, weapons and armor enchanted up to +3, a merchant with SRD prices.</p>
       </div>
       <div class="carte">
-        <h3>Trois difficultés</h3>
-        <p>Facile, normal ou difficile : la taille des rencontres change, et les récompenses suivent.</p>
+        <h3>Three difficulty levels</h3>
+        <p>Easy, normal or hard: the size of encounters changes, and the rewards follow.</p>
       </div>
       <div class="carte">
-        <h3>Ambiance sonore</h3>
-        <p>Musiques d'exploration et de combat, bruitages pour les coups, les sorts et les coffres. Volume réglable.</p>
+        <h3>Soundscape</h3>
+        <p>Exploration and combat music, sound effects for blows, spells and chests. Adjustable volume.</p>
       </div>
     </div>
 
     <div class="duo">
       <figure>
-        <img class="capture" src="capture_guilde.png" alt="La guilde : fiche d'un guerrier nain de niveau 7, son équipement et le coffre de la guilde">
-        <figcaption>La guilde : fiches des héros, équipement et coffre commun.</figcaption>
+        <img class="capture" src="capture_guilde.png" alt="The guild: the sheet of a level 7 dwarf fighter, their equipment and the guild vault">
+        <figcaption>The guild: hero sheets, equipment and shared vault (screenshots of the French version).</figcaption>
       </figure>
       <figure>
-        <img class="capture" src="capture_groupe.png" alt="Préparation d'une expédition : choix des héros et de la difficulté">
-        <figcaption>Choix du groupe et de la difficulté.</figcaption>
+        <img class="capture" src="capture_groupe.png" alt="Preparing an expedition: choosing the heroes and the difficulty">
+        <figcaption>Choosing the party and the difficulty.</figcaption>
       </figure>
     </div>
   </section>
 
   <section>
-    <h2>Les difficultés</h2>
+    <h2>Difficulty levels</h2>
     <table>
       <thead>
-        <tr><th></th><th>Facile</th><th>Normal</th><th>Difficile</th></tr>
+        <tr><th></th><th>Easy</th><th>Normal</th><th>Hard</th></tr>
       </thead>
       <tbody>
-        <tr><td>Le donjon s'aligne sur</td><td>le héros le plus faible</td><td>le niveau moyen</td><td>le héros le plus fort</td></tr>
-        <tr><td>Taille des rencontres</td><td>× 0,75</td><td>× 1</td><td>× 1,3</td></tr>
-        <tr><td>Or et expérience</td><td>× 0,75</td><td>× 1</td><td>× 1,5 (or), × 1,25 (PX)</td></tr>
-        <tr><td>Coffres avec un objet magique</td><td>15 %</td><td>25 %</td><td>40 %</td></tr>
+        <tr><td>The dungeon matches</td><td>the weakest hero</td><td>the average level</td><td>the strongest hero</td></tr>
+        <tr><td>Encounter size</td><td>× 0.75</td><td>× 1</td><td>× 1.3</td></tr>
+        <tr><td>Gold and experience</td><td>× 0.75</td><td>× 1</td><td>× 1.5 (gold), × 1.25 (XP)</td></tr>
+        <tr><td>Chests with a magic item</td><td>15%</td><td>25%</td><td>40%</td></tr>
       </tbody>
     </table>
   </section>
 
-  <section id="nouveautes">
-    <h2>Nouveautés et mises à jour</h2>
-    <p>Le jeu se met à jour tout seul au lancement. Voici ce qu'apporte chaque version, de la plus récente à la plus ancienne.</p>
-    <div id="versions"><p class="petit">Chargement des notes de version…</p></div>
-    <noscript><p class="note">Les notes de version s'affichent avec JavaScript. Elles sont aussi sur la <a href="https://github.com/Hexawar/lames-et-lanternes/releases">page des versions</a>.</p></noscript>
+  <section id="whats-new">
+    <h2>What's new and updates</h2>
+    <p>The game updates itself at launch. Here is what each version brings, from the most recent to the oldest.</p>
+    <div id="versions"><p class="petit">Loading the release notes…</p></div>
+    <noscript><p class="note">The release notes are shown with JavaScript. They are also on the <a href="https://github.com/Hexawar/lames-et-lanternes/releases">releases page</a>.</p></noscript>
   </section>
 
   <section>
-    <h2>Installer et jouer</h2>
+    <h2>Install and play</h2>
     <ol>
-      <li>Téléchargez le fichier <code>.zip</code> de la <a href="https://github.com/Hexawar/lames-et-lanternes/releases/latest">dernière version</a>.</li>
-      <li>Décompressez-le où vous voulez, puis lancez <code>LamesEtLanternes.exe</code>. Le jeu se joue en français ou en anglais (Réglages → Langue).</li>
+      <li>Download the <code>.zip</code> file of the <a href="https://github.com/Hexawar/lames-et-lanternes/releases/latest">latest version</a>.</li>
+      <li>Unzip it wherever you like, then run <code>LamesEtLanternes.exe</code>. The game starts in your system language; change it in <strong>Settings → Language</strong>.</li>
     </ol>
-    <p class="note">Le jeu n'est pas signé : au premier lancement, Windows SmartScreen peut afficher « Windows a protégé votre ordinateur ». Cliquez sur <strong>Informations complémentaires</strong> puis <strong>Exécuter quand même</strong>. Le code source complet est consultable sur GitHub.</p>
-    <p>Commandes principales : flèches ou ZQSD pour se déplacer, clic pour cibler, <strong>F</strong> pour attaquer, <strong>1 à 9</strong> pour les sorts, <strong>Espace</strong> pour finir le tour, <strong>F1</strong> pour l'aide complète.</p>
+    <p class="note">The game is not signed: on first launch, Windows SmartScreen may show "Windows protected your PC". Click <strong>More info</strong>, then <strong>Run anyway</strong>. The complete source code can be read on GitHub.</p>
+    <p>Main controls: arrows or WASD to move (ZQSD on an AZERTY keyboard), click to target, <strong>F</strong> to attack, <strong>1 to 9</strong> for spells, <strong>Space</strong> to end the turn, <strong>F1</strong> for the full help.</p>
   </section>
 
   <section>
-    <h2>Un projet libre</h2>
-    <p>Lames &amp; Lanternes est développé avec le moteur <a href="https://godotengine.org/">Godot</a>. Le code est publié sous licence <strong>GPL v3</strong> : vous pouvez le lire, le modifier et le redistribuer. Les suggestions et corrections sont bienvenues sous forme d'<a href="https://github.com/Hexawar/lames-et-lanternes/issues">issues</a> ou de pull requests, relues avant d'être intégrées.</p>
+    <h2>An open source project</h2>
+    <p>Lames &amp; Lanternes is developed with the <a href="https://godotengine.org/">Godot</a> engine. The code is published under the <strong>GPL v3</strong> license: you can read it, modify it and redistribute it. Suggestions and fixes are welcome as <a href="https://github.com/Hexawar/lames-et-lanternes/issues">issues</a> or pull requests, which are reviewed before being merged.</p>
   </section>
 
 </main>
 
 <footer>
   <div class="page">
-    Règles inspirées du System Reference Document 5.1 (Wizards of the Coast, licence CC-BY-4.0). Ce jeu n'est ni affilié à Wizards of the Coast ni approuvé par elle.<br>
-    Images générées avec FLUX.1 [schnell] (Apache 2.0) ; sons et musiques générés avec Stable Audio Open (Powered by Stability AI) et ACE-Step (Apache 2.0).<br>
-    © Hexawar — code sous licence GPL v3.
+    Rules inspired by the System Reference Document 5.1 (Wizards of the Coast, CC-BY-4.0 license). This game is neither affiliated with nor endorsed by Wizards of the Coast.<br>
+    Images generated with FLUX.1 [schnell] (Apache 2.0); sounds and music generated with Stable Audio Open (Powered by Stability AI) and ACE-Step (Apache 2.0).<br>
+    © Hexawar — code under the GPL v3 license.
   </div>
 </footer>
 
 <script>
-// Notes de version : lues dans data/versions.md, le fichier qu'affiche la fenêtre « Nouveautés » du jeu.
+// Release notes: read from data/versions.en.md, the file shown by the game's "What's new" window in English.
 (function () {
-  var SOURCE = "https://raw.githubusercontent.com/Hexawar/lames-et-lanternes/main/data/versions.md";
+  var SOURCE = "https://raw.githubusercontent.com/Hexawar/lames-et-lanternes/main/data/versions.en.md";
   var RELEASE = "https://github.com/Hexawar/lames-et-lanternes/releases/tag/";
-  var MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
-              "septembre", "octobre", "novembre", "décembre"];
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
+                "September", "October", "November", "December"];
   var zone = document.getElementById("versions");
 
-  function echapper(s) {
+  function escape(s) {
     return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
-  // Même mise en forme que dans le jeu : **gras** et `code`.
-  function enLigne(s) {
-    return echapper(s)
+  // Same formatting as in the game: **bold** and `code`.
+  function inline(s) {
+    return escape(s)
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/`([^`]+)`/g, "<code>$1</code>");
   }
-  // Corps d'une version : paragraphes et listes « - ».
-  function corps(lignes) {
-    var html = "", liste = false, para = [];
-    function finirPara() {
-      if (para.length) { html += "<p>" + enLigne(para.join(" ")) + "</p>"; para = []; }
+  // Body of a version: paragraphs and "- " lists.
+  function body(lines) {
+    var html = "", list = false, para = [];
+    function endPara() {
+      if (para.length) { html += "<p>" + inline(para.join(" ")) + "</p>"; para = []; }
     }
-    lignes.forEach(function (l) {
+    lines.forEach(function (l) {
       var t = l.trim();
       if (t.indexOf("- ") === 0) {
-        finirPara();
-        if (!liste) { html += "<ul>"; liste = true; }
-        html += "<li>" + enLigne(t.slice(2)) + "</li>";
+        endPara();
+        if (!list) { html += "<ul>"; list = true; }
+        html += "<li>" + inline(t.slice(2)) + "</li>";
       } else {
-        if (liste) { html += "</ul>"; liste = false; }
-        if (t === "") finirPara(); else para.push(t);
+        if (list) { html += "</ul>"; list = false; }
+        if (t === "") endPara(); else para.push(t);
       }
     });
-    finirPara();
-    if (liste) html += "</ul>";
+    endPara();
+    if (list) html += "</ul>";
     return html;
   }
-  // « 2026.12.03.2 » -> « 3 décembre 2026 »
-  function dateDe(v) {
+  // "2026.12.03.2" -> "December 3, 2026"
+  function dateOf(v) {
     var m = /^(\d{4})\.(\d{2})\.(\d{2})/.exec(v);
-    return m ? parseInt(m[3], 10) + " " + MOIS[parseInt(m[2], 10) - 1] + " " + m[1] : "";
+    return m ? MONTHS[parseInt(m[2], 10) - 1] + " " + parseInt(m[3], 10) + ", " + m[1] : "";
   }
-  function echec() {
-    zone.innerHTML = '<p class="note">Impossible de charger les notes de version pour le moment. ' +
-      'Elles sont aussi sur la <a href="https://github.com/Hexawar/lames-et-lanternes/releases">page des versions</a>.</p>';
+  function failure() {
+    zone.innerHTML = '<p class="note">The release notes cannot be loaded right now. ' +
+      'They are also on the <a href="https://github.com/Hexawar/lames-et-lanternes/releases">releases page</a>.</p>';
   }
 
   fetch(SOURCE, { cache: "no-cache" })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-    .then(function (texte) {
-      // Seules les sections « ## AAAA.MM.JJ.x » sont des versions (le préambule est pour les développeurs).
-      var sections = texte.replace(/\r/g, "").split(/^## /m).slice(1)
+    .then(function (text) {
+      // Only the "## YYYY.MM.DD.x" sections are versions (the preamble is for developers).
+      var sections = text.replace(/\r/g, "").split(/^## /m).slice(1)
         .filter(function (s) { return /^\d{4}\.\d{2}\.\d{2}\.\d+\s*$/.test(s.split("\n")[0]); });
-      if (!sections.length) { echec(); return; }
+      if (!sections.length) { failure(); return; }
       zone.innerHTML = sections.map(function (s, i) {
-        var lignes = s.split("\n");
-        var v = lignes[0].trim();
-        return '<details class="version"' + (i === 0 ? " open" : "") + "><summary>Version " + echapper(v) +
-          '<span class="date">' + dateDe(v) + "</span>" + (i === 0 ? '<span class="actuelle">actuelle</span>' : "") +
-          '</summary><div class="corps">' + corps(lignes.slice(1)) +
-          '<a href="' + RELEASE + encodeURIComponent(v) + '">Page de la version sur GitHub</a></div></details>';
+        var lines = s.split("\n");
+        var v = lines[0].trim();
+        return '<details class="version"' + (i === 0 ? " open" : "") + "><summary>Version " + escape(v) +
+          '<span class="date">' + dateOf(v) + "</span>" + (i === 0 ? '<span class="actuelle">current</span>' : "") +
+          '</summary><div class="corps">' + body(lines.slice(1)) +
+          '<a href="' + RELEASE + encodeURIComponent(v) + '">Version page on GitHub</a></div></details>';
       }).join("");
     })
-    .catch(echec);
+    .catch(failure);
 })();
 </script>
 

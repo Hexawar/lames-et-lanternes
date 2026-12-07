@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lames &amp; Lanternes — jeu de rôle en donjon</title>
+<meta name="description" content="Lames & Lanternes : jeu de rôle en donjon au tour par tour, inspiré des règles du SRD 5.1. Gratuit et libre (GPL v3), pour Windows.">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="stylesheet" href="../style.css">
+<link rel="alternate" hreflang="en" href="https://hexawar.github.io/lames-et-lanternes/">
+<link rel="alternate" hreflang="fr" href="https://hexawar.github.io/lames-et-lanternes/fr/">
+</head>
+<body>
+
+<!-- Version française de la page principale (docs/index.html, en anglais) : une modification de l'une se reporte dans l'autre. -->
+
+<header class="hero">
+  <nav class="langues"><a href="../" hreflang="en" lang="en" onclick="try { localStorage.setItem('langue', 'en'); } catch (e) {}">English</a> · <strong>Français</strong></nav>
+  <div class="page">
+    <img class="logo" src="../logo.png" alt="Logo de Lames & Lanternes : L&L sous une lanterne et deux lames croisées">
+    <h1>Lames &amp; Lanternes</h1>
+    <p class="accroche">Un jeu de rôle en donjon, au tour par tour, inspiré des règles du SRD 5.1.</p>
+    <a class="bouton" href="https://github.com/Hexawar/lames-et-lanternes/releases/latest">Télécharger pour Windows</a>
+    <a class="bouton secondaire" href="https://github.com/Hexawar/lames-et-lanternes/blob/main/README.fr.md">Code source</a>
+    <p class="petit">Gratuit et libre (GPL v3) · Windows 10/11, 64 bits · aucune installation : on décompresse et on joue · mises à jour automatiques · <a href="#nouveautes">nouveautés</a></p>
+  </div>
+</header>
+
+<main class="page">
+
+  <section>
+    <img class="capture" src="../capture_jeu.png" alt="Combat dans un couloir du donjon : quatre héros sur socle bleu face à des monstres sur socle rouge, avec le journal des jets de dés à droite">
+  </section>
+
+  <section>
+    <h2>Le principe</h2>
+    <ol>
+      <li><strong>Recrutez vos héros</strong> à la guilde : race, classe, caractéristiques tirées aux dés. Ils sont permanents et gardent leur expérience et leur équipement d'une expédition à l'autre.</li>
+      <li><strong>Partez en expédition</strong> avec 1 à 4 d'entre eux, dans un donjon de 5 étages généré aléatoirement qui s'adapte au niveau du groupe.</li>
+      <li><strong>Explorez et combattez</strong> au tour par tour sur une grille : initiative, déplacement, action et action bonus, comme à la table.</li>
+      <li><strong>Battez le seigneur du donjon</strong> au 5e étage et rentrez avec l'or et le butin. En cas de défaite, tout le groupe est perdu.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Ce qui vous attend</h2>
+    <div class="grille">
+      <div class="carte">
+        <h3>12 classes, 4 races</h3>
+        <p>Guerrier, roublard, magicien, clerc, barbare, paladin, rôdeur, druide, barde, ensorceleur, moine et occultiste ; humain, elfe, nain et halfelin. Chaque classe a ses capacités et ses sorts, de Trait de feu à Nuée de météores.</p>
+      </div>
+      <div class="carte">
+        <h3>Jusqu'au niveau 20</h3>
+        <p>La table de progression du SRD : attaques supplémentaires, attaque sournoise, sorts de haut niveau, Retour à la vie…</p>
+      </div>
+      <div class="carte">
+        <h3>Des règles fidèles</h3>
+        <p>d20 contre la CA, critiques, avantage et désavantage, jets de sauvegarde, jets contre la mort, attaques d'opportunité, tactique de meute, régénération du troll.</p>
+      </div>
+      <div class="carte">
+        <h3>États et sorts de contrôle</h3>
+        <p>Empoisonné, paralysé, effrayé, endormi, étourdi, ralenti… infligés par les monstres et par des sorts comme Sommeil, Lenteur ou Mot de pouvoir étourdissant.</p>
+      </div>
+      <div class="carte">
+        <h3>Donjons à thème</h3>
+        <p>Crypte oubliée, cavernes, forteresse naine ou donjon classique, tirés au sort à chaque expédition : forme des étages, décor et monstres changent.</p>
+      </div>
+      <div class="carte">
+        <h3>Pièges et passages secrets</h3>
+        <p>Fosses, fléchettes empoisonnées, jets de flammes : fouillez, désamorcez, et trouvez la porte secrète qui mène à un trésor caché.</p>
+      </div>
+      <div class="carte">
+        <h3>Objets magiques</h3>
+        <p>Anneaux, capes, baguettes et parchemins à trouver dans les coffres. Et gare aux dragons rouges : leur souffle embrase tout un cône.</p>
+      </div>
+      <div class="carte">
+        <h3>Salles spéciales</h3>
+        <p>Fontaine mystérieuse, autel oublié, prisonnier enchaîné, grimoire runique : à vous de choisir, entre bénédiction, trésor et mauvaises surprises.</p>
+      </div>
+      <div class="carte">
+        <h3>Des combats vivants</h3>
+        <p>Les figurines glissent de case en case, chaque coup affiche ses dégâts ou ses soins, un éclair salue les critiques, et une bulle détaille la créature survolée.</p>
+      </div>
+      <div class="carte">
+        <h3>Guilde et marchand</h3>
+        <p>Jusqu'à 12 héros, un coffre commun, des armes et armures enchantées jusqu'à +3, un marchand aux prix du SRD.</p>
+      </div>
+      <div class="carte">
+        <h3>Trois difficultés</h3>
+        <p>Facile, normal ou difficile : la taille des rencontres change, et les récompenses suivent.</p>
+      </div>
+      <div class="carte">
+        <h3>Ambiance sonore</h3>
+        <p>Musiques d'exploration et de combat, bruitages pour les coups, les sorts et les coffres. Volume réglable.</p>
+      </div>
+    </div>
+
+    <div class="duo">
+      <figure>
+        <img class="capture" src="../capture_guilde.png" alt="La guilde : fiche d'un guerrier nain de niveau 7, son équipement et le coffre de la guilde">
+        <figcaption>La guilde : fiches des héros, équipement et coffre commun.</figcaption>
+      </figure>
+      <figure>
+        <img class="capture" src="../capture_groupe.png" alt="Préparation d'une expédition : choix des héros et de la difficulté">
+        <figcaption>Choix du groupe et de la difficulté.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Les difficultés</h2>
+    <table>
+      <thead>
+        <tr><th></th><th>Facile</th><th>Normal</th><th>Difficile</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Le donjon s'aligne sur</td><td>le héros le plus faible</td><td>le niveau moyen</td><td>le héros le plus fort</td></tr>
+        <tr><td>Taille des rencontres</td><td>× 0,75</td><td>× 1</td><td>× 1,3</td></tr>
+        <tr><td>Or et expérience</td><td>× 0,75</td><td>× 1</td><td>× 1,5 (or), × 1,25 (PX)</td></tr>
+        <tr><td>Coffres avec un objet magique</td><td>15 %</td><td>25 %</td><td>40 %</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="nouveautes">
+    <h2>Nouveautés et mises à jour</h2>
+    <p>Le jeu se met à jour tout seul au lancement. Voici ce qu'apporte chaque version, de la plus récente à la plus ancienne.</p>
+    <div id="versions"><p class="petit">Chargement des notes de version…</p></div>
+    <noscript><p class="note">Les notes de version s'affichent avec JavaScript. Elles sont aussi sur la <a href="https://github.com/Hexawar/lames-et-lanternes/releases">page des versions</a>.</p></noscript>
+  </section>
+
+  <section>
+    <h2>Installer et jouer</h2>
+    <ol>
+      <li>Téléchargez le fichier <code>.zip</code> de la <a href="https://github.com/Hexawar/lames-et-lanternes/releases/latest">dernière version</a>.</li>
+      <li>Décompressez-le où vous voulez, puis lancez <code>LamesEtLanternes.exe</code>. Le jeu se joue en français ou en anglais (Réglages → Langue).</li>
+    </ol>
+    <p class="note">Le jeu n'est pas signé : au premier lancement, Windows SmartScreen peut afficher « Windows a protégé votre ordinateur ». Cliquez sur <strong>Informations complémentaires</strong> puis <strong>Exécuter quand même</strong>. Le code source complet est consultable sur GitHub.</p>
+    <p>Commandes principales : flèches ou ZQSD pour se déplacer, clic pour cibler, <strong>F</strong> pour attaquer, <strong>1 à 9</strong> pour les sorts, <strong>Espace</strong> pour finir le tour, <strong>F1</strong> pour l'aide complète.</p>
+  </section>
+
+  <section>
+    <h2>Un projet libre</h2>
+    <p>Lames &amp; Lanternes est développé avec le moteur <a href="https://godotengine.org/">Godot</a>. Le code est publié sous licence <strong>GPL v3</strong> : vous pouvez le lire, le modifier et le redistribuer. Les suggestions et corrections sont bienvenues sous forme d'<a href="https://github.com/Hexawar/lames-et-lanternes/issues">issues</a> ou de pull requests, relues avant d'être intégrées.</p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="page">
+    Règles inspirées du System Reference Document 5.1 (Wizards of the Coast, licence CC-BY-4.0). Ce jeu n'est ni affilié à Wizards of the Coast ni approuvé par elle.<br>
+    Images générées avec FLUX.1 [schnell] (Apache 2.0) ; sons et musiques générés avec Stable Audio Open (Powered by Stability AI) et ACE-Step (Apache 2.0).<br>
+    © Hexawar — code sous licence GPL v3.
+  </div>
+</footer>
+
+<script>
+// Notes de version : lues dans data/versions.md, le fichier qu'affiche la fenêtre « Nouveautés » du jeu.
+(function () {
+  var SOURCE = "https://raw.githubusercontent.com/Hexawar/lames-et-lanternes/main/data/versions.md";
+  var RELEASE = "https://github.com/Hexawar/lames-et-lanternes/releases/tag/";
+  var MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
+              "septembre", "octobre", "novembre", "décembre"];
+  var zone = document.getElementById("versions");
+
+  function echapper(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  // Même mise en forme que dans le jeu : **gras** et `code`.
+  function enLigne(s) {
+    return echapper(s)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>");
+  }
+  // Corps d'une version : paragraphes et listes « - ».
+  function corps(lignes) {
+    var html = "", liste = false, para = [];
+    function finirPara() {
+      if (para.length) { html += "<p>" + enLigne(para.join(" ")) + "</p>"; para = []; }
+    }
+    lignes.forEach(function (l) {
+      var t = l.trim();
+      if (t.indexOf("- ") === 0) {
+        finirPara();
+        if (!liste) { html += "<ul>"; liste = true; }
+        html += "<li>" + enLigne(t.slice(2)) + "</li>";
+      } else {
+        if (liste) { html += "</ul>"; liste = false; }
+        if (t === "") finirPara(); else para.push(t);
+      }
+    });
+    finirPara();
+    if (liste) html += "</ul>";
+    return html;
+  }
+  // « 2026.12.03.2 » -> « 3 décembre 2026 »
+  function dateDe(v) {
+    var m = /^(\d{4})\.(\d{2})\.(\d{2})/.exec(v);
+    return m ? parseInt(m[3], 10) + " " + MOIS[parseInt(m[2], 10) - 1] + " " + m[1] : "";
+  }
+  function echec() {
+    zone.innerHTML = '<p class="note">Impossible de charger les notes de version pour le moment. ' +
+      'Elles sont aussi sur la <a href="https://github.com/Hexawar/lames-et-lanternes/releases">page des versions</a>.</p>';
+  }
+
+  fetch(SOURCE, { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(function (texte) {
+      // Seules les sections « ## AAAA.MM.JJ.x » sont des versions (le préambule est pour les développeurs).
+      var sections = texte.replace(/\r/g, "").split(/^## /m).slice(1)
+        .filter(function (s) { return /^\d{4}\.\d{2}\.\d{2}\.\d+\s*$/.test(s.split("\n")[0]); });
+      if (!sections.length) { echec(); return; }
+      zone.innerHTML = sections.map(function (s, i) {
+        var lignes = s.split("\n");
+        var v = lignes[0].trim();
+        return '<details class="version"' + (i === 0 ? " open" : "") + "><summary>Version " + echapper(v) +
+          '<span class="date">' + dateDe(v) + "</span>" + (i === 0 ? '<span class="actuelle">actuelle</span>' : "") +
+          '</summary><div class="corps">' + corps(lignes.slice(1)) +
+          '<a href="' + RELEASE + encodeURIComponent(v) + '">Page de la version sur GitHub</a></div></details>';
+      }).join("");
+    })
+    .catch(echec);
+})();
+</script>
+
+</body>
+</html>

@@ -22,6 +22,7 @@ on:
       - data/versions.md
       - data/versions.en.md
       - tools/LISEZMOI.txt
+      - tools/README.txt
       - tools/preparer_version.py
       - .github/workflows/publier.yml
   workflow_dispatch:
