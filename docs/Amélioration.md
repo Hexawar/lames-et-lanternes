@@ -66,7 +66,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 |---|---|---|---|---|
 | D1 | **Tests automatiques sur GitHub** (Actions) à chaque pull request | 1 | ✅ Validé | Interface + règles et simulations sous Linux, Godot à empreinte vérifiée, durée maximale contre les tests bloqués |
 | D2 | **Publication automatique** des versions (export + zip) | 2 | ✅ Validé | `2026.12.04.0` publiée ainsi : à la fusion d'une PR qui change la version, après les tests sur main, export Windows sur GitHub, zip et release ; construction à blanc dans la PR ; notes dans `data/versions.md` |
-| D3 | **Publication sur itch.io** | 2 | ⬜ À faire | |
+| D3 | **Publication sur itch.io** | 2 | 🔨 Fait | Page <https://hexawar.itch.io/lames-et-lanternes> en ligne le 2026-12-07 avec `2026.12.07.1` : gratuite (« No payments »), zip Windows de la release GitHub, description en anglais et en français, déclaration IA (images, sons, code, textes). Le zip est envoyé à la main à chaque version (pas d'envoi automatique par butler pour l'instant) ; les joueurs itch.io reçoivent les mises à jour automatiques depuis GitHub. Liens ajoutés aux README et à la page de présentation |
 | D4 | **Mise à jour automatique** au lancement : message, téléchargement, remplacement de l'exécutable, redémarrage | 1 | ✅ Validé | `2026.12.03.2` : vérifie la dernière release GitHub, empreinte SHA-256 contrôlée, sauvegardes conservées ; mise à jour vers `2026.12.04.0` réussie |
 
 ## 5. Multijoueur
