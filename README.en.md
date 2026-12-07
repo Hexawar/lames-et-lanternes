@@ -1,0 +1,364 @@
+# Lames & Lanternes
+
+[![Tests](https://github.com/Hexawar/lames-et-lanternes/actions/workflows/tests.yml/badge.svg)](https://github.com/Hexawar/lames-et-lanternes/actions/workflows/tests.yml)
+
+**English** · [Français](README.md)
+
+<img src="assets/icon.png" width="128" alt="L&L logo">
+
+A turn-based dungeon role-playing game, inspired by the (simplified) **SRD 5.1** rules, which it develops in its own way. The game is playable in English and French.
+Engine: **Godot 4.7** (GDScript). Minimalist graphics: colored squares and board-game-style **miniatures** (blue base = heroes, red = monsters). Current version: `2026.12.06.0`.
+
+![Screenshot](docs/capture_jeu.png)
+
+## Running the game
+
+**To play**: download the `.zip` of the [latest version](https://github.com/Hexawar/lames-et-lanternes/releases/latest) (Windows), unzip it and run `LamesEtLanternes.exe`. Game presentation (in French): <https://hexawar.github.io/lames-et-lanternes/>. The game starts in your system language (English unless Windows is in French); change it in **Settings → Language**.
+
+**Automatic updates** (included since `2026.12.03.2`, which therefore receives all later versions on its own): at launch, the game asks GitHub for the latest published version. If it is newer, a message warns the player, the zip is downloaded, its SHA-256 hash is checked, the executable is replaced and the game restarts. Heroes, saves and settings (user data folder) are kept. Without a connection, the game starts normally. The game folder must be writable (not `Program Files`); otherwise the message asks the player to download the version by hand. `-- --sans-maj` disables the check. The installed version is shown on the title screen, below the title.
+
+**What's new**: on the first launch of a new version (automatic update or zip installed by hand), a window presents the notes of every version released since the last one the player saw (stored in `user://nouveautes.cfg`). A new player, with no heroes, does not see it. The **What's new** button on the title screen shows all the notes. The notes come from [data/versions.md](data/versions.md), and from [data/versions.en.md](data/versions.en.md) when the game is in English (a version without a section there stays in French); both are embedded in the exported game. Only in the exported game: when run from Godot, only the button shows them.
+
+**Publishing a version** (automatic, "Publier" workflow): open a version pull request that sets `application/config/version` (project.godot) to the new number `YYYY.MM.DD.x` and adds its notes to [data/versions.md](data/versions.md) and their English translation to [data/versions.en.md](data/versions.en.md) (also shown in the game's "What's new" window; the release text gives the English first, then the French). In the pull request, a dry run exports the game and prepares the zip (downloadable from the run's artifacts) without publishing anything. On merge, once the tests pass on `main`, the game is exported on GitHub, the zip (`LamesEtLanternes-<version>-windows.zip`: executable, LISEZMOI, license) is built and the release is created with a tag equal to the version: the players' automatic update then finds it. A merge that does not change the version publishes nothing. `tools/preparer_version.py` checks the version format, copies the version into `export_presets.cfg`, checks the notes (French and English) and builds the zip.
+
+**From source**:
+- Open the folder in [Godot 4.7](https://godotengine.org/download/), then press F5.
+- Or from the command line:
+  ```
+  Godot_v4.7.2-stable_win64.exe --path <project folder>
+  ```
+- Demo mode (ready party of 4 heroes, played automatically): add `-- --demo --autoplay`. For a high-level party equipped to match: `-- --demo --demo-niveau=15` (without `--autoplay` to play it yourself).
+
+## How it plays
+
+**First game**: a tutorial accompanies the first expedition. With no heroes, the "New expedition" screen offers to recruit a **recommended party** in one click (dwarf fighter, human cleric, elf wizard, halfling rogue). In game, ten short tips appear at the bottom left of the map, each only once and when it is useful: movement, contract, combat, spells, healing, fallen heroes, level up, chest, trap, stairs. "Got it" moves to the next one, "Disable the tutorial" stops it, and **Settings → Replay the tutorial** starts it again from the beginning. A player who has already made an expedition or has experienced heroes does not see it by default.
+
+1. **The guild** ("Heroes and equipment" menu): your heroes are permanent. Recruit up to 12: race (human, elf, dwarf, halfling), class (fighter, rogue, wizard, cleric, barbarian, paladin, ranger, druid, bard, sorcerer, monk, warlock: the twelve SRD classes), ability scores by **4d6 keeping the best 3** or the standard array. Each recruit arrives with their class's starting equipment. Each hero's sheet shows their miniature, statistics and equipment (weapon, ranged weapon, armor, shield, amulet, ring, cloak, wand), which is changed from the shared **Vault**. The **Merchant** sells weapons, armor, potions and scrolls at SRD prices and buys at half price (scrolls included: the Vault lists them after the equipment, with the classes that can read them). Class proficiencies are respected (a wizard wears neither armor nor shield, a two-handed weapon rules out the shield).
+   **Contracts**: the guild offers 3 contracts of different types, renewed after each expedition. You pick one when setting out (or none: free expedition). The bounty is paid if the party returns victorious with the goal met; it is worth the contract's rate × the depth of the last floor, +10% per point of renown (up to +100%). Each successful contract gives 1 point of renown, except on Easy (the bounty is still paid); from 3 points, a contract on the board (★) also promises a unique item, if any remain to be found. Progress is shown in game below the header.
+
+   | Contract | Goal | Rate |
+   |---|---|---|
+   | Purge | Set theme; defeat the lord without losing any hero (a hero brought back to life counts as alive) | 60 gp |
+   | Hunt | Crypt: slay 15 undead (up to guild level 10); dwarven fortress: 4 constructs (up to level 12) | 50 gp |
+   | Rescue | A prisoner waits on floor 2 to 4: free them before leaving the floor | 50 gp |
+   | Relic | A relic is hidden in the secret room of a floor 2 to 4: open its chest before leaving the floor | 60 gp |
+   | Forced March | Defeat the lord without ever resting | 80 gp |
+
+   **Campaign** (the guild's "Campaign" tab): "The Black Lantern", a series of written expeditions, the **chapters**, tied together by a story. Each chapter sets its theme, number of floors, goal and a named lord, and opens and closes with a short text. "Prepare chapter" opens the party screen with the chosen chapter (it also appears among the contracts). A chapter's last floor is at least at its minimum depth, the previous floors one step lower each; a party clearly stronger than recommended faces the depth's ordinary lord, if it is more fearsome, under the chapter's title. Once successful (victorious return, goal met), a chapter earns a bounty (its rate × the depth of the last floor, renown included) and one point of renown (except on Easy), and unlocks the next one; if failed, it can be tried again. Between two chapters, free expeditions and contracts let the heroes grow.
+
+   **Campaign choices**: after chapters 2, 3 and 4, the guild makes a choice (in the "Campaign" tab) before it can set out for the next chapter. Each option has an immediate effect or shapes the following chapters, and the epilogue takes it into account:
+
+   | After | Choice | Option | Effect |
+   |---|---|---|---|
+   | Chapter 2 | Maëlle | Have her guide the guild | In the following chapters, each floor's stairs are spotted on arrival |
+   | | | Have her warn the villages | 500 gp right away |
+   | Chapter 3 | The Dawn Lantern | Keep it for the final assault | In chapter 5, the Nightbringer no longer regenerates and loses its frightful presence |
+   | | | Return it to the dwarves | A unique item in the Vault (1,000 gp if none remain) |
+   | Chapter 4 | The rift | Pursue him at once | Chapter 5 in 5 floors, Nightbringer at 75% of its HP, but without ever resting |
+   | | | Prepare the assault | Chapter 5 in 7 floors, rest allowed, 3 extra potions of healing at the start |
+
+   **End of the campaign**: once chapter 5 is won, an ending screen tells the epilogue according to the choices, with the guild's heroes and the campaign's summary (expeditions, failed chapters). The "Campaign" tab then lets you see the epilogue again or **restart the campaign** to make other choices; achievements, statistics and items are kept.
+
+   | Chapter | Theme | Floors | Goal | Minimum depth | Recommended level | Rate |
+   |---|---|---|---|---|---|---|
+   | 1. The Desecrated Crypt | Crypt | 3 | Defeat the Crypt Defiler | 3 | 1 | 60 gp |
+   | 2. The Ferryman's Caverns | Caverns | 4 | Free a scout on floor 3 | 5 | 5 | 70 gp |
+   | 3. The Sealed Forge | Dwarven Fortress | 5 | Recover the Dawn Lantern (secret room on floor 4) | 7 | 6 | 80 gp |
+   | 4. The Sanctum | Dungeon | 6 | Defeat the Sanctum Executioner without ever resting | 9 | 8 | 90 gp |
+   | 5. The Heart of Darkness | Crypt | 7 (or 5) | Defeat the Nightbringer | 11 | 10 | 100 gp |
+
+   The **Nightbringer**, lord of the last chapter, appears nowhere else: an undead that strikes in melee and at range, breathes darkness, regenerates and terrifies on its first turn. It stays the chapter's lord whatever the party's level, with 10% more HP per step of depth beyond the minimum depth.
+
+   **Guild buildings** ("Buildings" tab): built once and for all, they put the gold you have piled up to use.
+
+   | Building | Construction | Effect |
+   |---|---|---|
+   | Forge | 500 gp | Improves a weapon, armor or shield from the Vault by one bonus point, up to +3: 500 gp for +1, 1000 gp for +2, 1500 gp for +3. No ring, cloak or unique item. |
+   | Temple | 750 gp | Brings a dead hero back to life, for 200 gp per hero level. Equipment lost in the dungeon does not come back. |
+   | Library | 500 gp | A hero studies and gains a level: 1 gp per 2 missing XP, up to the level of the guild's best living hero minus 1. A recruit can thus catch up with the veterans. |
+   **Achievements and statistics** ("Achievements" tab): the guild adds up the statistics of all its expeditions (victories, defeats, monsters and lords defeated, dragons, greatest depth, heroes dropped to 0 HP and heroes killed, gold brought back, contracts and campaign chapters won, campaigns completed) and unlocks 19 achievements, announced in the expedition summary or in the guild: first victory, 10 victories, 100 then 1,000 monsters, a dragon, depth 10 then 20, a victory without any hero falling, a victory without resting, 10,000 gp brought back, 5 contracts, a hero at level 10 then 20, 3 then 9 unique items, all 3 buildings, a campaign chapter won, the campaign completed, then completed without failing a single chapter. Achievements still to come show their progress.
+
+2. **New expedition**: pick 1 to 4 living heroes from the guild's **gallery** of miniatures: a click adds or removes a hero, their number sets the marching order (no. 1 leads the party) and the card on the right details the hero under the mouse (HP, AC, ability scores, attacks, spells, equipment). Then pick the difficulty and, if you like, a **contract** (see above). The guild's potions and scrolls go with them. The dungeon adapts to the party's level: its **depth** (1 to 20) is the greater of the floor and the party's reference level, and sets the monsters met, the dungeon lord, the gold and the quality of the loot (+1, +2 from depth 4, +3 from 11). The **difficulty** is chosen at the start:
+
+   | | Easy | Normal | Hard |
+   |---|---|---|---|
+   | Reference level | weakest hero | average level (rounded) | strongest hero |
+   | Encounter size | × 0.75 | × 1 | × 1.3 |
+   | Chest gold / monster XP | × 0.75 / × 0.75 | × 1 / × 1 | × 1.5 / × 1.25 |
+   | Chests with a magic item | 15% | 25% | 40% |
+   | Maximum item bonus | by depth | by depth | one step higher (up to +3) |
+   | Renown for a successful contract | none | +1 | +1 |
+
+   Example with a level 6 hero and a level 1 hero: depth 1 on Easy, 4 on Normal, 6 on Hard. The difficulty is saved with the game (old saves are on Normal).
+3. **Exploring** a dungeon of 5 randomly generated floors, whose **theme** is drawn at random for each expedition (shown at the top of the panel and in the saves):
+
+   | Theme | Floors | Favorite monsters |
+   |---|---|---|
+   | Dungeon | Rectangular rooms and corridors | Those of the depth |
+   | Forgotten Crypt | Many small pillared rooms | Undead: skeletons, zombies, ghouls, wights, and two monsters of its own, the **specter** and the **mummy** (its fist frightens) |
+   | Caverns | Irregularly shaped caves, winding tunnels | Beasts: rats, wolves, owlbears, trolls, hydras, purple worms, plus the **giant spider** (poisonous bite) and the **otyugh** (its tentacles restrain) |
+   | Dwarven Fortress | Large columned halls, wide corridors | Automatons and invaders: orcs, golems, fire giants, plus the **animated armor**, the **gargoyle** and the **flesh golem** |
+
+   Each theme has its own floor and wall textures; its favorite monsters are added to those of the depth and come up three times as often. Fog of war, chests (gold, potions, scrolls, enchanted weapons and armor, magic items), stairs to the next floor, a **long rest** once per floor (risk of ambush). Items found go into the **party bag** (I key): they can be equipped right away on a hero, outside combat; the replaced item goes back into the bag.
+   **Magic items** (found in chests, more and more powerful with depth; each with its own picture):
+
+   | Item | Effect |
+   |---|---|
+   | Ring / Cloak of Protection | +1 to AC and to all saving throws (they stack) |
+   | Ring of Free Action | Never paralyzed, restrained or slowed |
+   | Ring of Regeneration | 1d6 HP at the start of each of their combat turns |
+   | Cloak of Displacement | Attacks against the wearer have disadvantage until they are hit; the illusion returns on their turn |
+   | Wand of Magic Missiles | Magic Missile, usable by anyone |
+   | Wands of Web / Fireballs | Web / Fireball, DC 15, spellcasters only |
+
+   Wands have 7 charges (one per use, an action), recharged at each long rest. **Scrolls** (Sleep, Cure Wounds, Fireball, Revivify) are party consumables, like potions: a hero whose class knows the spell reads it at no cost to their spell pool (**Magic items ▾** menu in combat, or with the spells outside combat), with their own DC.
+
+   **Unique items** (one of each, gold name, explanation tooltip on hover): from depth 3, rarely in the chest of a secret room (8%) or in the dungeon lord's treasure (25%). An item the guild already owns (Vault, heroes) is never found again. The Merchant does not sell them but buys them at half price.
+
+   | Item | Effect |
+   |---|---|
+   | Flame Tongue (longsword) | +2d6 fire damage on every hit |
+   | Mace of Dawn (mace) | Against an undead: +2d6 radiant, DC 15 Wisdom save or frightened |
+   | Dragon Slayer (greatsword) | +3d6 against dragons |
+   | Gearbreaker (battleaxe) | +2d6 against constructs |
+   | Sentinel's Bow (longbow) | +2 to hit, no disadvantage for shooting with an enemy in melee |
+   | Adamantine Plate (plate) | Critical hits against the wearer become normal hits |
+   | Amulet of Mending | At 0 HP, stabilized without a death saving throw |
+   | Ring of Vigilance | +5 to initiative |
+   | Cloak of Embers | Whoever hits the wearer in melee takes 1d6 fire damage |
+
+   **Traps and secret doors**: each floor hides 3 to 5 traps (far from the start, one in two in a corridor) and, most often, a **secret room** behind a hidden door, with a hidden chest (twice as much gold and always an item, twice as often magic).
+
+   | Trap | Effect (damage by depth: 1d10, 2d10, 4d10, then 10d10) |
+   |---|---|
+   | Hidden Pit | DEX save to catch the edge, otherwise bludgeoning damage |
+   | Poisoned Darts | Trap attack roll against AC, then CON save for half (poison) |
+   | Fire Jet (depth 2+) | DEX save for half (fire), also hits heroes in melee range |
+   | Collapsing Ceiling (depth 3+) | DEX save for half (bludgeoning), also hits heroes in melee range |
+
+   - **Spotting**: a hero spots on their own a trap within 3 squares or a secret door within 2 squares if their passive Perception (10 + Wisdom, + proficiency for the rogue, the ranger and elves) reaches the DC (12 to 15, +2 per depth tier). **Search [X]** (outside combat): each hero makes a Perception check for what is within 5 squares and in sight; a hiding place can only be searched once.
+   - **Disarm [N]** (outside combat, spotted trap in reach): the party's most skilled member makes a Dexterity check (the rogue doubles their proficiency: thieves' tools expertise); success: 10 XP per depth for each hero; failure by 5 or more: the trap goes off.
+   - Heroes refuse to step on a spotted trap and clicked paths go around it; a trap only works once. Monsters never trigger them. Outside combat, a hero who fell into a trap is helped back up with 1 HP by their companions.
+   **Special rooms**: one or two per floor (never in the starting room or the boss's room), marked by a golden border. The leader who stops there opens a choice window (mouse or keys 1 to 9); "Leave" (or Esc) keeps it in place, and the **Examine** button reopens it later. Rolls are made by the most gifted hero, against a DC of 12 to 15 (+2 per depth tier).
+
+   | Room | Choices |
+   |---|---|
+   | Mysterious Fountain | **Drink** (d6: stagnant water, poison with CON save for half; healing of half the HP; miraculous water: HP and spell pools restored, plus 25 XP per depth on a 6) or **fill a vial** (+1 potion) |
+   | Forgotten Altar | **Pray** (Wisdom, + proficiency for the cleric and the paladin) or **make an offering** (25 gp per depth): party **blessed** until the end of the floor, +1d4 to weapon attacks and saving throws; **loot**: gold, but the guardians attack |
+   | Chained Prisoner | **Break the chains** (Strength, + proficiency for the fighter, the barbarian and the paladin; a failure draws monsters) or **pick the shackles** (Dexterity and rogue expertise, DC −2; a failure breaks the lockpick). Once freed, they reveal every trap and secret passage on the floor and hand over their purse (+20 XP per depth) |
+   | Runic Grimoire | **Decipher** (Intelligence, + wizard proficiency): 50 XP per depth for each hero and a scroll, or psychic damage to the reader on a failure; **take**: 50 gp per depth |
+4. **Combat** as soon as a monster spots you: initiative (d20 + DEX), then on each turn **movement** (speed in squares), one **action** (attack, spell, Dash, Dodge, potion) and a **bonus action** depending on the class. Miniatures slide from one square to the next (monsters play one after another, once the previous one has arrived), the camera follows smoothly, and each blow shows its result above the target: damage, healing in green, "miss", and a flash with a small shake on critical hits.
+5. On the **5th floor**, the dungeon lord: an ogre at first, then minotaur, troll, giants, hydra, golems, red dragons and finally a balor at depth 20. Red dragons breathe a cone of **fire breath** (16d6 over 6 squares for the young one, 18d6 over 12 squares for the adult, DEX save for half), recharged on a 5-6 on a d6 at the start of their turn. **Victory**: the heroes return to the guild with their XP, levels and equipment; the gold, the loot found in chests, and the remaining potions and scrolls go to the shared Vault. **Defeat**: the whole party dies (it stays in the hero list, marked dead) and its equipment is lost.
+
+### Rules taken from the SRD
+
+Attack rolls d20 + bonus against AC, critical hits on a 20 (dice doubled) and critical misses on a 1, advantage/disadvantage, saving throws against the spell save DC, unlimited cantrips and spell pool, **death saving throws** (down at 0 HP, 3 successes = stable, 3 failures = dead), pack tactics (rats, kobolds, wolves), multiattack and regeneration (troll) for monsters, undead, XP and advancement **up to level 20** (SRD table), proficiency bonus from +2 to +6, ability score improvements (+2 at levels 4, 8, 12, 16, 19, plus 6 and 14 for the fighter, 10 for the rogue).
+
+House rules for advancement: monster XP is **doubled**, and each new floor is a **milestone**: on reaching floor N, each surviving hero reaches at least level N.
+
+Simplifications: a grid where diagonals cost 1 square; you can move through an ally's square (swapping places). The SRD's spell slots become a single **spell pool** ("Spells 10/10"): a level N spell has a **cost** of N (pool of 2 at level 1, 45 at level 20) and level 6 to 9 spells can only be cast once each per rest. Area spells only hit enemies, and dragon breath only hits heroes.
+
+### Conditions
+
+| Condition | Effects |
+|---|---|
+| Poisoned | Disadvantage on their attacks. |
+| Paralyzed | Can neither move nor act (their turn is skipped); automatically fails Strength and Dexterity saves; attacks against them have advantage, and any melee hit is a critical. |
+| Frightened | Disadvantage on their attacks; can't move closer to the source of their fear. |
+| Prone | Disadvantage on their attacks; attacks against them have advantage in melee, disadvantage at range. Stands up at the start of their turn for half their movement. |
+| Restrained | Can't move; disadvantage on their attacks and Dexterity saves; attacks against them have advantage. |
+| Blinded | Disadvantage on their attacks; attacks against them have advantage. |
+| Asleep | Like paralyzed (turn skipped, STR and DEX saves failed, advantage against them, critical in melee), but wakes up as soon as they take damage. |
+| Stunned | Can neither move nor act; automatically fails Strength and Dexterity saves; attacks against them have advantage. |
+| Slowed | Movement halved, -2 to AC and Dexterity saves, no reaction (no opportunity attack), a single attack per turn. |
+| Chilled | 2 fewer squares of movement on their next turn (Ray of Frost). |
+| Mocked | Disadvantage on their next attack roll (the bard's Vicious Mockery). |
+
+- **Sources**: the **wolf**'s bite (DC 11 STR save or prone), the **ghoul**'s claws (DC 10 CON save or paralyzed; elves are immune), the adult red dragon's **Frightful Presence** (DC 19 WIS save or frightened), the **mummy**'s fist (DC 11 WIS save or frightened), the **giant spider**'s bite (DC 11 CON save or poisoned), the **otyugh**'s tentacles (DC 13 STR save or restrained), and the spells Ray of Sickness, Web, Hold Person / Hold Monster, Sunburst (blinds).
+- **Control spells**: **Sleep** (no save: 5d8 HP of enemies put to sleep around the target, from weakest to strongest), **Command** (WIS save or prone, and loses their next turn), **Fear** (WIS save or frightened: enemies within 3 squares flee instead of acting), **Slow** (WIS save or slowed, 6 enemies at most), **Power Word Stun** (no save, one target with 150 HP or less, then a CON save each turn).
+- **Bardic Inspiration** (bard): a pink "I" marker on the ally, who adds the die to their next attack roll or saving throw.
+- **Utility cantrips** (free, unlimited): **Ray of Frost** (wizard: 1d8 cold at range, the target hit is chilled), **Shocking Grasp** (wizard: 1d8 lightning in melee, without disadvantage; the target hit can't take reactions until its turn, so you can move away from it without an opportunity attack), **Spare the Dying** (cleric: stabilizes an ally at 0 HP in reach), **Guidance** (cleric: +1d4 to an adjacent ally's next ability check: initiative, search, disarming, an event's challenge), **Resistance** (cleric, level 4: +1d4 to an adjacent ally's next saving throw). Guidance and Resistance: only one ally at a time per cleric, green or gold "+" marker, ends with the combat (10 rounds at most).
+- **Duration**: the victim repeats their saving throw at the end of each of their turns (10 rounds at most); all conditions end with the combat. The cleric cures them with **Lesser Restoration** (poisoned, paralyzed, blinded).
+- **Heroes' saving throws**: proficiency in those of their class (fighter STR/CON, rogue DEX/INT, wizard INT/WIS, cleric WIS/CHA, barbarian STR/CON, paladin WIS/CHA, ranger STR/DEX, druid INT/WIS, bard DEX/CHA, sorcerer CON/CHA, monk STR/DEX, warlock WIS/CHA; the monk is proficient in all of them at level 14). Halflings have advantage against fear, dwarves against poison. Dungeon lords have advantage against conditions.
+- **Immune**: undead to poison and sleep; golems to poison, paralysis, fear and sleep.
+- On the map, each condition is a colored marker on the miniature (V poisoned, P paralyzed, ! frightened, T prone, E restrained, A blinded, Z asleep, S stunned, R slowed, G chilled, M mocked); the party sheet and the target panel detail them (tooltip).
+
+### Advancement up to level 20
+
+| Class | Features | Spells |
+|---|---|---|
+| Fighter | Second Wind (1) · **Action Surge**: one more action, once per rest (2; twice at 17) · Critical on 19-20 (3), 18-20 (15) · 2 attacks (5), 3 (11), 4 (20) · Survivor: regenerates below half their HP (18) | — |
+| Rogue | Sneak Attack 1d6 to 10d6 · Cunning Action (2) · **Uncanny Dodge**: half damage from one attack per round (5) · Elusive: never advantage against them (18) · Lucky (20) | — |
+| Wizard | Sculpt Spells (2) · Empowered Evocation: + INT to damage (10) · Greater Arcana (11) · Spell Mastery: free Magic Missile and Scorching Ray (18) | Fire Bolt, **Ray of Frost**, **Shocking Grasp**, Magic Missile, Ray of Sickness, Burning Hands, **Sleep** (1) · Scorching Ray, Web, Hold Person (3) · **Fear**, **Slow**, Fireball (5) · Blight (7) · Cone of Cold, Hold Monster (9) · Disintegrate (11) · Finger of Death (13) · **Power Word Stun**, Sunburst (15) · Meteor Swarm (17) |
+| Cleric | Disciple of Life: improved healing (1) · **Turn Undead** (2) then destroy (5) · Divine Strike 1d8 (8), 2d8 (14) · Miracles (11) · Supreme Healing: maximum healing (17) | Sacred Flame, **Spare the Dying**, **Guidance**, **Command**, Cure Wounds, Healing Word (1) · Prayer of Healing (3, outside combat), Hold Person, **Lesser Restoration** (3) · **Resistance** (4) · Spirit Guardians, **Revivify**, Mass Healing Word (5) · Mass Cure Wounds, Flame Strike (9) · Heal, Harm (11) · Fire Storm (13) · Sunburst (15) · Mass Heal (17) |
+| Barbarian | **Rage** as a bonus action (2 to 6 per rest, unlimited at 20): +2 to +4 melee damage, damage taken halved, advantage on Strength saves · Unarmored Defense: AC 10 + DEX + CON (1) · **Reckless Attack**, Danger Sense (2) · 2 attacks, +2 squares of movement (5) · Feral Instinct: advantage on initiative (7) · Brutal Critical: +1 die (9), +2 (13), +3 (17) · Relentless Rage (11) · Primal Champion: STR and CON +4 (20) | — |
+| Paladin | **Lay on Hands**: pool of 5 × level HP (1) · **Divine Smite**: +2d8 radiant for a cost of 1, Defense style: +1 AC in armor (2) · 2 attacks (5) · **Aura of Protection**: + CHA to saves of allies within 2 squares (6; 6 squares at 18) · Aura of Courage: allies immune to fear (10) · Improved Divine Smite: +1d8 radiant on every hit (11) | Half-caster (Charisma, spells from level 2): Cure Wounds (2) · Lesser Restoration (5) · Revivify (9) |
+| Ranger | Natural Explorer: vision +1 square (1) · Archery style: +2 to hit at range (2) · **Colossus Slayer**: +1d8 once per turn against a wounded target (3) · 2 attacks (5) · Uncanny Dodge (15) · Foe Slayer: + WIS to Colossus Slayer (20) | Half-caster (Wisdom, spells from level 2): **Hunter's Mark** (bonus action, +1d6 on every weapon hit), Cure Wounds (2) · Lesser Restoration (5) · Volley (9) · Storm of Arrows (17) |
+
+| Druid | **Wild Shape** as a bonus action (2): until the end of the combat, 4 × level + 4 temporary HP and claws 2d6 + WIS (2d8 at 6, 2d10 at 10, 2d12 at 14), twice per rest; no spells in that form before Beast Spells (18) · Archdruid: unlimited Wild Shape (20) | Wisdom: **Produce Flame**, Guidance, Cure Wounds, Healing Word, **Thunderwave**, **Entangle** (1) · Lesser Restoration, Hold Person (3) · Resistance (4) · **Call Lightning** (5) · Blight, **Ice Storm** (7) · Mass Cure Wounds (9) · Heal (11) · Fire Storm (13) · Sunburst (15) |
+| Bard | **Bardic Inspiration** as a bonus action: +1d6 (d8 at 5, d10 at 10, d12 at 15) to the next attack roll or saving throw of an ally within 12 squares, CHA times per rest (1) · Jack of All Trades: half proficiency to initiative, Perception, disarming and challenges (2) · Countercharm: allies within 6 squares have advantage against fear (6) · Magical Secrets (10) · Superior Inspiration (20) | Charisma: **Vicious Mockery**, Cure Wounds, Healing Word, Sleep, **Dissonant Whispers** (1) · Hold Person, Lesser Restoration (3) · Fear, Slow (5) · Mass Cure Wounds, Hold Monster (9) · Fireball, Revivify (10) · Power Word Stun (15) · **Power Word Kill** (17) |
+| Sorcerer | Draconic Resilience: AC 13 + DEX without armor, +1 HP per level (1) · Sorcery Points: as many as their level (2) · **Quickened Spell**: 2 points to cast their next spell as a bonus action (3) · Elemental Affinity: + CHA to fire spells (6) · Sorcerous Restoration (20) | Charisma: Fire Bolt, Ray of Frost, Shocking Grasp, Magic Missile, Burning Hands, Sleep (1) · Scorching Ray, Hold Person, Web (3) · Fireball, Slow, Fear (5) · Cone of Cold, Hold Monster (9) · Disintegrate (11) · Finger of Death (13) · Power Word Stun, Sunburst (15) · Meteor Swarm (17) |
+| Monk | Unarmored Defense: AC 10 + DEX + WIS · **Martial Arts**: unarmed 1d4 (1d6 at 5, 1d8 at 11, 1d10 at 17), one strike as a bonus action after attacking (1) · **Ki** (as much as their level): **Flurry of Blows**, Patient Defense, Step of the Wind; +2 squares (2; up to +6 at 18) · Deflect Missiles (3) · 2 attacks, **Stunning Strike** (5) · Evasion (7) · Purity of Body: immune to poison (10) · Diamond Soul (14) · Perfect Self (20) | — |
+| Warlock | **Pact Magic**: a small spell pool (1 at level 1, 20 at 17), half of which returns after each combat · Fiend pact: CHA + level temporary HP when they slay an enemy (1) · Agonizing Blast: + CHA to each beam (2) · **Mystic Arcanum**: free level 6 to 9 spells, once per rest each (11) | Charisma: **Eldritch Blast** (1 beam of 1d10, 2 at 5, 3 at 11, 4 at 17), **Hex** (bonus action, +1d6 on every hit), Burning Hands, Command (1) · Scorching Ray, Hold Person (3) · Fear, Fireball (5) · Blight (7) · Flame Strike, Hold Monster (9) · **Circle of Death** (11) · Finger of Death (13) · Power Word Stun (15) · Power Word Kill (17) |
+
+Half-casters (paladin, ranger) have the spell pool of a caster of half their level (2 at level 2, 20 at level 20), and spells of level 5 at most. New spells: **Thunderwave** (enemies in melee range, CON save, 2d8), **Entangle** (STR save or restrained, within 2 squares of the target), **Dissonant Whispers** (WIS save, 3d6), **Call Lightning** (3d10), **Ice Storm** (4d10), **Circle of Death** (8d6 within 3 squares), **Power Word Kill** (kills without a save a creature with 100 HP or less).
+
+Cantrips gain a die at levels 5, 11 and 17. **Revivify** brings back a hero who died during the expedition (with 1 HP). A hero's sheet, in the guild, lists their features and the next milestone to unlock.
+
+![Level 18 party against a fire giant and a stone golem](docs/capture_niveau18.png)
+
+## Saves
+
+- 5 slots to choose from (pause menu or F5, outside combat), plus an **autosave** on each new floor and when returning to the menu.
+- Main menu: "Continue expedition" resumes the most recent save, "Load a game" shows all the saves (party, floor, level, gold, date), which can be deleted.
+- On defeat, only the autosave is erased: your manual slots remain available to try again.
+- Files: `%APPDATA%\Godot\app_userdata\Lames & Lanternes\sauvegardes\`, the guild in `guilde.txt` in the same place. The tests use a separate folder.
+
+### Opportunity attacks
+
+Leaving an enemy's reach (moving from a square adjacent to it to one that is not) lets it make a melee attack with its **reaction**: only one per round, hero or monster. Circling around it without leaving it provokes nothing.
+
+- **Disengage** (E key): for an action, the hero moves without provoking opportunity attacks until the end of their turn. The **rogue** does it as a bonus action (Cunning Action) and keeps their action to attack.
+- No reaction for a creature that is paralyzed, unconscious or fleeing (Turn Undead), nor for a shooter without a melee weapon; the rogue's Uncanny Dodge also uses up their reaction.
+- An opportunity attack that knocks the fleeing creature prone, restrains it or paralyzes it (wolf, ghoul) stops it dead; a hero who falls unconscious ends their turn.
+- In combat, the turn panel warns when the active hero is in reach of an enemy that can strike them this way.
+
+## Controls
+
+The key letters below are those of the game, whatever the language. Movement uses key positions, so it is WASD on a QWERTY keyboard and ZQSD on an AZERTY one.
+
+| Key | Effect |
+|---|---|
+| Arrows / WASD / numpad (7-9-1-3 for diagonals) | Move; toward a monster = melee attack |
+| Left click | Target a monster (two clicks or a double-click = attack), choose an ally to heal, move to a square |
+| Right click | Square menu: attack, cast a spell on the creature, potion or healing on an ally, disarm a trap, go down, go here, examine |
+| Hovering over a square | Path shown square by square, with the number of squares; in combat, the dots turn red beyond the remaining movement, and an orange "!" marks the square that would trigger an opportunity attack |
+| Cursor shape | Crosshair on an enemy, hand on an ally or an object (chest, stairs, trap…), arrows on a reachable square, no-entry sign out of reach |
+| Hovering over a miniature | Tooltip below the miniature (above it at the bottom of the map): name, HP, AC, conditions; class and level for a hero |
+| Spell chosen in **Spells ▾** | Mouse aiming: the area hit is shown on hover (red out of range), a click casts the spell; right-click or Esc to cancel |
+| Mouse wheel | Zoom the map |
+| Middle button (drag) | Drag the map to look elsewhere; it recenters on the next move |
+| F | Attack the target (out of reach, the hero first moves up to it, stepping over their allies) |
+| 1 to 9, 0 | The active hero's spells, in the order of the **Spells ▾** menu (the button opens the list with costs and descriptions) |
+| B | Bonus action (Second Wind / Cunning Action / Rage / Wild Shape / Bardic Inspiration / the monk's unarmed strike) |
+| C | Action Surge (fighter, after using their action), Reckless Attack (barbarian), Divine Smite (paladin), Quickened Spell (sorcerer), Flurry of Blows (monk) |
+| T | Turn Undead (cleric), Lay on Hands (paladin), Stunning Strike (monk) |
+| G / V | Dash / Dodge (the monk, with their action used, does it as a bonus action for 1 ki point) |
+| E | Disengage (the rogue: as a bonus action) |
+| P | Potion |
+| I | Party bag: equip the loot found (outside combat) |
+| Tab | Next target (combat) / change leader (exploration) |
+| Space | End turn |
+| R / Enter | Long rest / go down the stairs |
+| X / N | Search (traps, secret doors) / disarm a spotted trap |
+| F5 / F9 | Save / load a game |
+| Esc | Cancel spell aiming, otherwise pause menu: resume, save, load, sound volumes, back to the main menu |
+| M | Mute / unmute |
+| F1 | Controls help |
+
+## Architecture
+
+```
+scripts/
+  data/game_data.gd     races, classes, spells, monsters, rules tables
+  core/dice.gd          seeded, reproducible dice ("2d6+3", criticals, 4d6)
+  core/creature.gd      heroes and monsters (pure, serializable data)
+  core/dungeon.gd       floor generation, line of sight, field of view
+  core/guild.gd         the guild: permanent heroes, shared Vault, gold, potions, merchant, buildings, contracts
+  core/contracts.gd     guild contracts: board, goals, bounties
+  core/campaign.gd      campaign: written chapters (theme, floors, goal, lord, texts), choices and their effects, epilogue, progress
+  core/achievements.gd  guild achievements and tracked statistics
+  core/game_state.gd    authoritative state: apply_action(), combat, monster AI, saving
+  core/auto_player.gd   automatic player (tests and demo)
+  core/lang.gd          game language: Lang.t() / Lang.f(), language setting
+  net/game_session.gd   "Session" autoload: the interface's single entry point to the state
+  ui/sons.gd            "Sons" autoload: sound effects, cross-faded music, volumes
+  ui/                   menu, character creation, game screen, map rendering
+  ui/tutorial.gd        first-expedition tutorial: in-game tips, recommended party
+  ui/epilogue_screen.gd campaign ending screen: epilogue according to the choices, heroes, summary
+  ui/updater.gd         automatic update from GitHub releases (exported Windows game)
+locale/en.po            English translation of the game's texts
+tests/                  headless tests
+assets/minis/           miniatures (one per hero class and per monster type)
+assets/decor/           textures for the floor, walls, stairs, chests, traps, secret door and special rooms
+assets/items/           item icons (weapons, armor, shield, amulet, rings, cloaks, wands, scrolls, potion)
+assets/sons/            sound effects (WAV)
+assets/musiques/        looping ambient music (OGG)
+tools/gen_minis.py      miniature generation script (local ComfyUI + rembg)
+tools/gen_sons.py       sound effect and music generation script (local ComfyUI)
+tools/gen_logos.py      logo generation script
+tools/traductions.py    extraction and checking of the translations
+```
+
+All the logic is **separate from the display**: the interface only sends actions (`{"type": "attack", "target": 12}`) to `Session.submit()`, which has them validated and applied by `GameState`.
+
+### Toward multiplayer
+
+The foundations are in place:
+- each hero has an owner (`Creature.owner_peer`) and `GameState` rejects an action sent by any player other than the one whose turn it is;
+- the complete state can be serialized (`to_dict()` / `from_dict()`) and the dice are seeded: the same sequence of actions gives exactly the same game again (checked by the tests);
+- next step: in `game_session.gd`, the host (ENet) runs `apply_action()` and the monster AI; clients send their actions by RPC and receive the state or the log lines.
+
+## Miniatures
+
+The 33 miniatures in `assets/minis/`, the scenery in `assets/decor/` and the icons in `assets/items/` were generated on the local ComfyUI server (Flux schnell), then cut out with rembg. To add or redo one, start ComfyUI and run:
+
+```
+<ComfyUI folder>\venv\Scripts\python.exe tools\gen_minis.py <output_folder> <key1,key2|all|decor|objets> [seeds]
+```
+
+Then copy the `<key>.png` file into `assets/minis/`. The key is the name of the class or monster, as in `game_data.gd`. Without a picture, the game shows a round token marked with a letter.
+
+## Sound
+
+The 22 sound effects in `assets/sons/` and the music in `assets/musiques/` were generated locally with ComfyUI: **Stable Audio Open 1.0** for the sound effects (Stability AI Community License), **ACE-Step** for the music (Apache 2.0). The game triggers the sound effects (`GameState.sfx()`, passed on by `Session.sounds_played`); the `Sons` autoload plays them and chains the menu, exploration and combat music. Volumes and muting are set in the main menu's **Settings** screen or in the pause menu (saved in `user://reglages.cfg`). A missing file is simply ignored.
+
+To redo a sound (ComfyUI started with `--fp32-vae --disable-dynamic-vram`, needed by the ACE-Step decoder on some graphics cards):
+
+```
+<ComfyUI folder>\venv\Scripts\python.exe tools\gen_sons.py <output_folder> <key1,key2|bruitages|musiques> [seeds]
+```
+
+## Languages
+
+The game exists in **French** and **English**: chosen in the Settings ("System language" by default: French if Windows is in French, English otherwise), saved in `user://langue.cfg`.
+
+French is the source language: each French text in the code serves as an identifier, and `locale/en.po` gives its English translation. Godot translates the fixed text of buttons, labels and tooltips on its own; composed sentences go through `Lang.f("%s attaque %s", [a, b])` (translated template, then each text argument that has a translation: monster, item or spell name), other texts through `Lang.t("...")` (`scripts/core/lang.gd`). The data (`game_data.gd`, `campaign.gd`...) stays in French and is translated at display time.
+
+After adding or changing a text:
+```
+python tools/traductions.py extraire     # adds the new texts to locale/en.po (empty translation)
+python tools/traductions.py manquants    # lists what remains to be translated
+python tools/traductions.py verifier     # fails if a translation is missing or a %s / %d differs
+```
+The `%s` and `%d` of a translation keep the French order (Godot cannot reorder them). The check runs on every pull request. The release notes have their own English file, `data/versions.en.md` (same sections as `data/versions.md`). The GitHub release text is in English, then French; the download page stays in French.
+
+This README is the English translation of [README.md](README.md), the reference version: a change to one goes into the other in the same pull request.
+
+## Tests
+
+```
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # rules, levels 1 to 20, difficulties, conditions, opportunity attacks, barbarian / paladin / ranger, druid / bard / sorcerer / monk / warlock, campaign, saving, English version (12 games played in English), 5 × 40 simulated games (one series per difficulty, plus two with the new classes) + 3 × 24 at high level + 5 × 16 campaign chapters
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, creation, game, resume, campaign, tutorial, language choice, release notes
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/diag.gd -- 3 4 # log of one game (seed, number of heroes)
+```
+
+**On GitHub** (`.github/workflows/tests.yml`): on every pull request to `main`, on every merge and on demand (Actions tab), Godot 4.7.2 for Linux (SHA-256 hash checked) runs the interface test, then the full rules suite. `tests/ci_run.sh` fails the run on an "ÉCHEC" line, a script error, a missing success line or a stuck test (maximum duration). The result is shown in the pull request before it is merged.
+
+## Rules license
+
+This game uses content from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC, available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/legalcode).
+
+The game departs from these rules as it develops; only the part taken from the SRD 5.1 falls under this license, the rest of the game being under the GPL v3 (see below).
+
+## License and credits
+
+- **Source code**: GNU General Public License v3 (see [LICENSE](LICENSE)). You may study, modify and redistribute the game, provided you publish your changes under the same license.
+- **Images** (miniatures, scenery, items, logo): generated locally with FLUX.1 [schnell] (Black Forest Labs, Apache 2.0) via ComfyUI, cut out with rembg.
+- **Sound effects**: generated with Stable Audio Open 1.0 — Powered by Stability AI (Stability AI Community License).
+- **Music**: generated with ACE-Step (Apache 2.0).
+- **Rules**: SRD 5.1 by Wizards of the Coast, CC-BY-4.0 (see above). "Lames & Lanternes" is neither affiliated with nor endorsed by Wizards of the Coast.
+
+## Contributing
+
+Proposals are welcome as *pull requests*: the `main` branch is protected and every change is reviewed and approved by the author before being merged.

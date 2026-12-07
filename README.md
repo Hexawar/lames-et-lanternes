@@ -2,6 +2,8 @@
 
 [![Tests](https://github.com/Hexawar/lames-et-lanternes/actions/workflows/tests.yml/badge.svg)](https://github.com/Hexawar/lames-et-lanternes/actions/workflows/tests.yml)
 
+[English](README.en.md) · **Français**
+
 <img src="assets/icon.png" width="128" alt="Logo L&L">
 
 Jeu de rôle en donjon, au tour par tour, inspiré des règles du **SRD 5.1** (simplifiées), qu'il fait évoluer à sa façon.
@@ -208,7 +210,7 @@ Les tours de magie gagnent un dé aux niveaux 5, 11 et 17. **Retour à la vie** 
 ## Sauvegardes
 
 - 5 emplacements au choix (menu pause ou F5, hors combat), plus une **sauvegarde automatique** à chaque nouvel étage et en revenant au menu.
-- Menu principal : « Continuer la partie » reprend la sauvegarde la plus récente, « Charger une partie » affiche toutes les sauvegardes (groupe, étage, niveau, or, date), avec suppression possible.
+- Menu principal : « Continuer l'expédition » reprend la sauvegarde la plus récente, « Charger une partie » affiche toutes les sauvegardes (groupe, étage, niveau, or, date), avec suppression possible.
 - En cas de défaite, seule la sauvegarde automatique est effacée : vos emplacements manuels restent disponibles pour retenter.
 - Fichiers : `%APPDATA%\Godot\app_userdata\Lames & Lanternes\sauvegardes\`, la guilde dans `guilde.txt` au même endroit. Les tests utilisent un dossier séparé.
 
@@ -222,6 +224,8 @@ Quitter le contact d'un ennemi (s'éloigner d'une case adjacente à lui vers une
 - En combat, le panneau du tour prévient quand le héros actif est au contact d'un ennemi qui peut le frapper ainsi.
 
 ## Commandes
+
+Le déplacement suit la position des touches : ZQSD sur un clavier AZERTY, WASD sur un QWERTY.
 
 | Touche | Effet |
 |---|---|
@@ -266,12 +270,14 @@ scripts/
   core/achievements.gd  succès de la guilde et statistiques suivies
   core/game_state.gd    état autoritaire : apply_action(), combat, IA des monstres, sauvegarde
   core/auto_player.gd   joueur automatique (tests et démo)
+  core/lang.gd          langue du jeu : Lang.t() / Lang.f(), réglage de la langue
   net/game_session.gd   autoload « Session » : seul point d'entrée de l'interface vers l'état
   ui/sons.gd            autoload « Sons » : bruitages, musiques en fondu enchaîné, volumes
   ui/                   menu, création de personnages, écran de jeu, rendu de la carte
   ui/tutorial.gd        tutoriel de la première expédition : conseils en jeu, groupe conseillé
   ui/epilogue_screen.gd écran de fin de la campagne : épilogue selon les choix, héros, bilan
   ui/updater.gd         mise à jour automatique depuis les releases GitHub (jeu exporté Windows)
+locale/en.po            traduction anglaise des textes du jeu
 tests/                  tests sans affichage
 assets/minis/           figurines (une par classe de héros et par type de monstre)
 assets/decor/           textures du sol, des murs, de l'escalier, des coffres, des pièges, de la porte secrète et des salles spéciales
@@ -281,6 +287,7 @@ assets/musiques/        musiques d'ambiance en boucle (OGG)
 tools/gen_minis.py      script de génération des figurines (ComfyUI local + rembg)
 tools/gen_sons.py       script de génération des bruitages et musiques (ComfyUI local)
 tools/gen_logos.py      script de génération du logo
+tools/traductions.py    extraction et vérification des traductions
 ```
 
 Toute la logique est **séparée de l'affichage** : l'interface n'envoie que des actions (`{"type": "attack", "target": 12}`) à `Session.submit()`, qui les fait valider et appliquer par `GameState`.
@@ -326,11 +333,13 @@ python tools/traductions.py verifier     # échoue s'il manque une traduction ou
 ```
 Les `%s` et `%d` d'une traduction gardent l'ordre du français (Godot ne sait pas les réordonner). La vérification tourne à chaque pull request. Les notes de version ont leur propre fichier anglais, `data/versions.en.md` (mêmes sections que `data/versions.md`). Le texte des releases GitHub est en anglais puis en français ; la page de téléchargement reste en français.
 
+[README.en.md](README.en.md) est la traduction anglaise de ce README, qui fait référence : une modification de l'un se reporte dans l'autre, dans la même pull request.
+
 ## Tests
 
 ```
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, états, attaques d'opportunité, barbare / paladin / rôdeur, druide / barde / ensorceleur / moine / occultiste, campagne, sauvegarde, version anglaise (12 parties jouées en anglais), 5 × 40 parties simulées (une série par difficulté, plus deux avec les nouvelles classes) + 3 × 24 à haut niveau + 5 × 16 chapitres de campagne
-Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise, campagne, tutoriel, choix de la langue
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise, campagne, tutoriel, choix de la langue, notes de version
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/diag.gd -- 3 4 # journal d'une partie (graine, nb de héros)
 ```
 
