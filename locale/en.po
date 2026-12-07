@@ -6062,32 +6062,32 @@ msgstr ""
 "%s\n"
 "%s, floor %d/%d · %s · level %d · %d gp · %s"
 
-#: scripts/ui/save_panel.gd:120
+#: scripts/ui/save_panel.gd:124
 msgid "Sauvegarder ici"
 msgstr "Save here"
 
-#: scripts/ui/save_panel.gd:120
+#: scripts/ui/save_panel.gd:124
 msgid "Écraser"
 msgstr "Overwrite"
 
 #: scripts/ui/menu_screen.gd:92
-#: scripts/ui/save_panel.gd:123
+#: scripts/ui/save_panel.gd:127
 msgid "Charger"
 msgstr "Load"
 
-#: scripts/ui/save_panel.gd:128
+#: scripts/ui/save_panel.gd:134
 msgid "Supprimer"
 msgstr "Delete"
 
-#: scripts/ui/save_panel.gd:142
+#: scripts/ui/save_panel.gd:148
 msgid "Remplacer la sauvegarde de l'emplacement %s ?"
 msgstr "Replace the save in slot %s?"
 
-#: scripts/ui/save_panel.gd:152
+#: scripts/ui/save_panel.gd:158
 msgid "Échec de l'écriture de la sauvegarde."
 msgstr "Failed to write the save."
 
-#: scripts/ui/save_panel.gd:156
+#: scripts/ui/save_panel.gd:162
 msgid "Supprimer définitivement « %s » ?"
 msgstr "Permanently delete “%s”?"
 
@@ -6469,3 +6469,11 @@ msgstr "No expedition in progress: start a campaign or a free expedition."
 #: scripts/ui/menu_screen.gd:71
 msgid "Aucune expédition en cours"
 msgstr "No expedition in progress"
+
+#: scripts/ui/save_panel.gd:119
+msgid "Expédition terminée : les héros sont rentrés à la guilde."
+msgstr "Expedition finished: the heroes are back at the guild."
+
+#: scripts/ui/save_panel.gd:130
+msgid "Cette expédition est terminée : elle ne peut plus être reprise. Vous pouvez supprimer la sauvegarde."
+msgstr "This expedition is finished: it can no longer be resumed. You can delete the save."

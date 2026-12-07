@@ -111,8 +111,12 @@ func _rebuild() -> void:
 		txt.scroll_active = false
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var col := "#9a9aa8" if meta.is_empty() else "#e8e8ee"
+		# Expédition terminée depuis : on ne peut plus la reprendre (elle serait réglée deux fois).
+		var finished := not meta.is_empty() and Session.is_finished(slot)
+		var col := "#9a9aa8" if meta.is_empty() or finished else "#e8e8ee"
 		txt.text = "[b]%s[/b]\n[color=%s]%s[/color]" % [Lang.t(entry["label"]), col, format_meta(meta)]
+		if finished:
+			txt.text += "\n[color=#c9a94a]%s[/color]" % Lang.t("Expédition terminée : les héros sont rentrés à la guilde.")
 		h.add_child(txt)
 		var act := Button.new()
 		act.custom_minimum_size = Vector2(150, 0)
@@ -121,7 +125,9 @@ func _rebuild() -> void:
 			act.pressed.connect(_on_save.bind(slot, not meta.is_empty()))
 		else:
 			act.text = "Charger"
-			act.disabled = meta.is_empty()
+			act.disabled = meta.is_empty() or finished
+			if finished:
+				act.tooltip_text = Lang.t("Cette expédition est terminée : elle ne peut plus être reprise. Vous pouvez supprimer la sauvegarde.")
 			act.pressed.connect(func(): load_requested.emit(slot))
 		h.add_child(act)
 		var del := Button.new()

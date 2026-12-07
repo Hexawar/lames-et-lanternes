@@ -377,11 +377,13 @@ func _ready() -> void:
 	load_guild()
 
 
+## Reprend une sauvegarde ("" : l'expédition en cours la plus récente). Refusé pour une expédition
+## terminée : ses héros sont déjà rentrés, elle serait réglée une seconde fois (or, butin, morts).
 func load_game(slot: String = "") -> bool:
 	if slot == "":
 		slot = latest_slot(true)
 	var data := _read(slot)
-	if data.is_empty():
+	if data.is_empty() or is_finished(slot):
 		return false
 	state = GameState.from_dict(data["state"])
 	_seen_log = state.log_total
