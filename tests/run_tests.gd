@@ -848,6 +848,9 @@ func _test_campaign() -> void:
 	check(Campaign.id_of(mig) == Campaign.DEFAULT and Campaign.done(mig) == 3 and Campaign.choices_of(mig)["maelle"] == "guide" and int(Campaign.progress(mig)["fails"]) == 1 and not Campaign.progress(mig).has("id"), "ancienne sauvegarde : avancement de campagne repris")
 	var mig2 := Guild.from_dict(str_to_var(var_to_str(mig.to_dict())))
 	check(Campaign.done(mig2) == 3 and not mig2.to_dict().has("campaign"), "avancement repris, sauvegardé au nouveau format")
+	mig.returned[3] = 1234.5
+	var mig3 := Guild.from_dict(str_to_var(var_to_str(mig.to_dict())))
+	check(mig3.returned.get(3) == 1234.5 and Guild.from_dict({}).returned.is_empty(), "date de retour des héros enregistrée avec la guilde")
 	# Plusieurs campagnes : chacune son avancement ; une campagne inconnue revient à la première
 	var g2 := Guild.new()
 	g2.campaigns = {Campaign.DEFAULT: {"done": 1}, "autre": {"done": 4}}

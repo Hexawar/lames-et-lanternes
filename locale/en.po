@@ -451,7 +451,7 @@ msgid "la guilde fournit %d potions de soins au départ"
 msgstr "the guild provides %d Potions of Healing at the start"
 
 #: scripts/core/campaign.gd:307
-#: scripts/ui/campaign_screen.gd:184
+#: scripts/ui/campaign_screen.gd:185
 msgid "Chapitre %d : %s"
 msgstr "Chapter %d: %s"
 
@@ -530,7 +530,7 @@ msgid "Seuls les héros portent de l'équipement."
 msgstr "Only heroes wear equipment."
 
 #: scripts/core/creature.gd:447
-#: scripts/core/guild.gd:258
+#: scripts/core/guild.gd:261
 msgid "%s est mort."
 msgstr "%s is dead."
 
@@ -1963,75 +1963,75 @@ msgstr "Library"
 msgid "Un héros étudie pour gagner un niveau : 1 po pour 2 PX manquants, sans dépasser le niveau du meilleur héros de la guilde moins 1."
 msgstr "A hero studies to gain a level: 1 gp per 2 missing XP, up to the level of the guild's best hero minus 1."
 
-#: scripts/core/guild.gd:95
-#: scripts/core/guild.gd:194
+#: scripts/core/guild.gd:98
+#: scripts/core/guild.gd:197
 msgid "Objet introuvable."
 msgstr "Item not found."
 
-#: scripts/core/guild.gd:118
-#: scripts/core/guild.gd:166
-#: scripts/core/guild.gd:201
+#: scripts/core/guild.gd:121
+#: scripts/core/guild.gd:169
+#: scripts/core/guild.gd:204
 msgid "Pas assez d'or (%d po nécessaires)."
 msgstr "Not enough gold (%d gp needed)."
 
-#: scripts/core/guild.gd:161
+#: scripts/core/guild.gd:164
 msgid "Bâtiment inconnu."
 msgstr "Unknown building."
 
-#: scripts/core/guild.gd:163
+#: scripts/core/guild.gd:166
 msgid "%s : déjà construite."
 msgstr "%s: already built."
 
-#: scripts/core/guild.gd:181
+#: scripts/core/guild.gd:184
 msgid "La forge ne travaille que les armes, les armures et les boucliers."
 msgstr "The forge only works weapons, armor and shields."
 
-#: scripts/core/guild.gd:183
+#: scripts/core/guild.gd:186
 msgid "Un objet unique ne se reforge pas."
 msgstr "A unique item cannot be reforged."
 
-#: scripts/core/guild.gd:185
+#: scripts/core/guild.gd:188
 msgid "Déjà au plus haut (+%d)."
 msgstr "Already at maximum (+%d)."
 
-#: scripts/core/guild.gd:192
+#: scripts/core/guild.gd:195
 msgid "Il faut d'abord construire la forge."
 msgstr "You must build the forge first."
 
-#: scripts/core/guild.gd:215
+#: scripts/core/guild.gd:218
 msgid "Il faut d'abord construire le temple."
 msgstr "You must build the temple first."
 
-#: scripts/core/guild.gd:218
-#: scripts/core/guild.gd:272
+#: scripts/core/guild.gd:221
+#: scripts/core/guild.gd:275
 msgid "Héros introuvable."
 msgstr "Hero not found."
 
-#: scripts/core/guild.gd:220
+#: scripts/core/guild.gd:223
 msgid "%s est bien vivant."
 msgstr "%s is alive and well."
 
-#: scripts/core/guild.gd:260
+#: scripts/core/guild.gd:263
 msgid "%s a atteint le niveau maximal."
 msgstr "%s has reached the maximum level."
 
-#: scripts/core/guild.gd:262
+#: scripts/core/guild.gd:265
 msgid "Les livres n'apprennent rien à %s : on ne dépasse pas, en étudiant, le niveau du meilleur héros de la guilde moins 1 (niveau %d)."
 msgstr "Books have nothing more to teach %s: studying cannot take a hero past the level of the guild's best hero minus 1 (level %d)."
 
-#: scripts/core/guild.gd:269
+#: scripts/core/guild.gd:272
 msgid "Il faut d'abord construire la bibliothèque."
 msgstr "You must build the library first."
 
-#: scripts/core/guild.gd:344
+#: scripts/core/guild.gd:347
 msgid "Succès débloqué : %s — %s"
 msgstr "Achievement unlocked: %s — %s"
 
-#: scripts/core/guild.gd:370
+#: scripts/core/guild.gd:374
 msgid "%d × %s"
 msgstr "%d × %s"
 
-#: scripts/core/guild.gd:371
+#: scripts/core/guild.gd:375
 msgid "aucun"
 msgstr "none"
 
@@ -4029,65 +4029,65 @@ msgstr " New %s save (DC %d) at the end of each of its turns; %d round(s) at mos
 msgid " Encore %d round(s)."
 msgstr " %d round(s) left."
 
-#: scripts/net/game_session.gd:135
+#: scripts/net/game_session.gd:150
 msgid "%s : %s, niveau %d"
 msgstr "%s: %s, level %d"
 
-#: scripts/net/game_session.gd:135
+#: scripts/net/game_session.gd:150
 msgid "mort"
 msgstr "dead"
 
-#: scripts/net/game_session.gd:135
+#: scripts/net/game_session.gd:150
 msgid "de retour"
 msgstr "back"
 
-#: scripts/net/game_session.gd:141
+#: scripts/net/game_session.gd:156
 msgid "Rapporté au coffre : %d po, %d objet(s), %d potion(s)."
 msgstr "Brought back to the Vault: %d gp, %d item(s), %d potion(s)."
 
-#: scripts/net/game_session.gd:143
+#: scripts/net/game_session.gd:158
 msgid "L'or, le butin et l'équipement du groupe sont perdus dans le donjon."
 msgstr "The party's gold, loot and equipment are lost in the dungeon."
 
-#: scripts/net/game_session.gd:165
+#: scripts/net/game_session.gd:180
 msgid "%s réussi : prime de %d po"
 msgstr "%s completed: bounty of %d gp"
 
-#: scripts/net/game_session.gd:168
-#: scripts/net/game_session.gd:186
+#: scripts/net/game_session.gd:183
+#: scripts/net/game_session.gd:201
 msgid ", renommée de la guilde %d."
 msgstr ", guild renown %d."
 
-#: scripts/net/game_session.gd:170
-#: scripts/net/game_session.gd:188
+#: scripts/net/game_session.gd:185
+#: scripts/net/game_session.gd:203
 msgid " (pas de renommée en difficulté facile)."
 msgstr " (no renown on Easy difficulty)."
 
-#: scripts/net/game_session.gd:174
+#: scripts/net/game_session.gd:189
 msgid "La campagne « %s » est terminée !"
 msgstr "The campaign “%s” is complete!"
 
-#: scripts/net/game_session.gd:177
+#: scripts/net/game_session.gd:192
 msgid "%s non réussi : il reste à faire, vous pourrez le retenter."
 msgstr "%s not completed: it still awaits you, and you can try it again."
 
-#: scripts/net/game_session.gd:183
+#: scripts/net/game_session.gd:198
 msgid "Contrat rempli : prime de %d po"
 msgstr "Contract fulfilled: bounty of %d gp"
 
-#: scripts/net/game_session.gd:193
+#: scripts/net/game_session.gd:208
 msgid " Objet unique en récompense : %s."
 msgstr " Unique item as a reward: %s."
 
-#: scripts/net/game_session.gd:196
+#: scripts/net/game_session.gd:211
 msgid "Contrat non rempli : pas de prime."
 msgstr "Contract not fulfilled: no bounty."
 
-#: scripts/net/game_session.gd:295
+#: scripts/net/game_session.gd:310
 msgid "Sauvegarde automatique"
 msgstr "Autosave"
 
-#: scripts/net/game_session.gd:295
+#: scripts/net/game_session.gd:310
 msgid "Emplacement %s"
 msgstr "Slot %s"
 
@@ -5281,15 +5281,15 @@ msgstr "Merchant"
 msgid "Bâtiments"
 msgstr "Buildings"
 
-#: scripts/ui/campaign_screen.gd:109
+#: scripts/ui/campaign_screen.gd:110
 msgid "Revoir l'épilogue"
 msgstr "Replay the epilogue"
 
-#: scripts/ui/campaign_screen.gd:116
+#: scripts/ui/campaign_screen.gd:117
 msgid "Recommencer la campagne"
 msgstr "Restart the campaign"
 
-#: scripts/ui/campaign_screen.gd:119
+#: scripts/ui/campaign_screen.gd:120
 msgid "Rejouer la campagne depuis le chapitre 1, en faisant d'autres choix. Les succès et les statistiques restent acquis."
 msgstr "Replay the campaign from chapter 1, making different choices. Achievements and statistics are kept."
 
@@ -5302,17 +5302,17 @@ msgstr "Achievements"
 msgid "Oui"
 msgstr "Yes"
 
-#: scripts/ui/campaign_screen.gd:129
+#: scripts/ui/campaign_screen.gd:130
 #: scripts/ui/guild_screen.gd:201
 #: scripts/ui/save_panel.gd:59
 msgid "Annuler"
 msgstr "Cancel"
 
-#: scripts/ui/campaign_screen.gd:128
+#: scripts/ui/campaign_screen.gd:129
 msgid "Recommencer"
 msgstr "Restart"
 
-#: scripts/ui/campaign_screen.gd:130
+#: scripts/ui/campaign_screen.gd:131
 msgid "Recommencer la campagne au chapitre 1 ? Les chapitres et les choix seront à refaire ; les succès, les statistiques et les objets restent acquis."
 msgstr "Restart the campaign at chapter 1? The chapters and choices will have to be done again; achievements, statistics and items are kept."
 
@@ -5320,7 +5320,7 @@ msgstr "Restart the campaign at chapter 1? The chapters and choices will have to
 msgid "Bienvenue à la guilde."
 msgstr "Welcome to the guild."
 
-#: scripts/ui/campaign_screen.gd:260
+#: scripts/ui/campaign_screen.gd:261
 #: scripts/ui/guild_screen.gd:260
 msgid "   ★ Succès débloqué : %s !"
 msgstr "   ★ Achievement unlocked: %s!"
@@ -5345,7 +5345,7 @@ msgstr "%s — %s lvl %d%s"
 msgid " (mort)"
 msgstr " (dead)"
 
-#: scripts/ui/campaign_screen.gd:186
+#: scripts/ui/campaign_screen.gd:187
 msgid ""
 "\n"
 "[color=#ffd75e]✓ [b]%s[/b][/color]\n"
@@ -5355,13 +5355,13 @@ msgstr ""
 "[color=#ffd75e]✓ [b]%s[/b][/color]\n"
 "[color=#9a9aa8][i]%s[/i][/color]\n"
 
-#: scripts/ui/campaign_screen.gd:190
+#: scripts/ui/campaign_screen.gd:191
 msgid ""
 "[color=#8fd3ff]Choix : %s.[/color]\n"
 msgstr ""
 "[color=#8fd3ff]Choice: %s.[/color]\n"
 
-#: scripts/ui/campaign_screen.gd:193
+#: scripts/ui/campaign_screen.gd:194
 msgid ""
 "\n"
 "[b]▶ %s[/b]\n"
@@ -5375,13 +5375,13 @@ msgstr ""
 "%s\n"
 "[color=#ffd75e]Goal: %s[/color]\n"
 
-#: scripts/ui/campaign_screen.gd:197
+#: scripts/ui/campaign_screen.gd:198
 msgid ""
 "[color=#8fd3ff]Vos choix : %s.[/color]\n"
 msgstr ""
 "[color=#8fd3ff]Your choices: %s.[/color]\n"
 
-#: scripts/ui/campaign_screen.gd:199
+#: scripts/ui/campaign_screen.gd:200
 msgid ""
 "\n"
 "[color=#6a6a78]Chapitre %d : à découvrir[/color]\n"
@@ -5389,7 +5389,7 @@ msgstr ""
 "\n"
 "[color=#6a6a78]Chapter %d: yet to be discovered[/color]\n"
 
-#: scripts/ui/campaign_screen.gd:202
+#: scripts/ui/campaign_screen.gd:203
 msgid ""
 "\n"
 "[b][color=#ffd75e]La campagne est terminée.[/color][/b] [color=#9a9aa8]Expéditions de campagne : %d · chapitres manqués : %d.[/color]"
@@ -5397,19 +5397,19 @@ msgstr ""
 "\n"
 "[b][color=#ffd75e]The campaign is complete.[/color][/b] [color=#9a9aa8]Campaign expeditions: %d · chapters failed: %d.[/color]"
 
-#: scripts/ui/campaign_screen.gd:206
+#: scripts/ui/campaign_screen.gd:207
 msgid "Préparer le chapitre %d"
 msgstr "Prepare chapter %d"
 
-#: scripts/ui/campaign_screen.gd:208
+#: scripts/ui/campaign_screen.gd:209
 msgid "Recrutez au moins un héros pour partir."
 msgstr "Recruit at least one hero to set out."
 
-#: scripts/ui/campaign_screen.gd:208
+#: scripts/ui/campaign_screen.gd:209
 msgid "Choisir le groupe et la difficulté, puis partir pour ce chapitre."
 msgstr "Choose the party and difficulty, then set out for this chapter."
 
-#: scripts/ui/campaign_screen.gd:225
+#: scripts/ui/campaign_screen.gd:226
 msgid ""
 "[b][color=#ffd75e]Un choix vous attend avant le chapitre %d.[/color][/b]\n"
 "%s"
@@ -5417,7 +5417,7 @@ msgstr ""
 "[b][color=#ffd75e]A choice awaits you before chapter %d.[/color][/b]\n"
 "%s"
 
-#: scripts/ui/campaign_screen.gd:251
+#: scripts/ui/campaign_screen.gd:252
 msgid "La campagne « %s » recommence au chapitre 1."
 msgstr "The campaign “%s” starts over at chapter 1."
 
@@ -5813,15 +5813,15 @@ msgstr "Lames & Lanternes"
 msgid "Un jeu de rôle en donjon, au tour par tour"
 msgstr "A turn-based dungeon role-playing game"
 
-#: scripts/ui/menu_screen.gd:87
+#: scripts/ui/menu_screen.gd:108
 msgid "Version"
 msgstr "Version"
 
-#: scripts/ui/menu_screen.gd:88
+#: scripts/ui/menu_screen.gd:109
 msgid "Version %s"
 msgstr "Version %s"
 
-#: scripts/ui/menu_screen.gd:58
+#: scripts/ui/menu_screen.gd:72
 msgid "Continuer l'expédition"
 msgstr "Continue expedition"
 
@@ -5829,22 +5829,22 @@ msgstr "Continue expedition"
 msgid "Charger une partie"
 msgstr "Load a game"
 
-#: scripts/ui/menu_screen.gd:74
+#: scripts/ui/menu_screen.gd:95
 #: scripts/ui/settings_screen.gd:27
 msgid "Réglages"
 msgstr "Settings"
 
-#: scripts/ui/menu_screen.gd:75
+#: scripts/ui/menu_screen.gd:96
 #: scripts/ui/news.gd:201
 #: scripts/ui/news.gd:204
 msgid "Nouveautés"
 msgstr "What's new"
 
-#: scripts/ui/menu_screen.gd:84
+#: scripts/ui/menu_screen.gd:105
 msgid "Quitter"
 msgstr "Quit"
 
-#: scripts/ui/menu_screen.gd:93
+#: scripts/ui/menu_screen.gd:114
 msgid "Règles inspirées du SRD 5.1 (Wizards of the Coast, CC-BY-4.0)."
 msgstr "Rules inspired by the SRD 5.1 (Wizards of the Coast, CC-BY-4.0)."
 
@@ -5909,7 +5909,7 @@ msgstr "Each contract completed earns 1 renown point (except on Easy difficulty)
 msgid "Campagne · "
 msgstr "Campaign · "
 
-#: scripts/ui/menu_screen.gd:63
+#: scripts/ui/menu_screen.gd:84
 #: scripts/ui/party_screen.gd:71
 #: scripts/ui/party_screen.gd:164
 msgid "Expédition libre"
@@ -6070,7 +6070,7 @@ msgstr "Save here"
 msgid "Écraser"
 msgstr "Overwrite"
 
-#: scripts/ui/menu_screen.gd:71
+#: scripts/ui/menu_screen.gd:92
 #: scripts/ui/save_panel.gd:123
 msgid "Charger"
 msgstr "Load"
@@ -6405,28 +6405,28 @@ msgstr ""
 msgid "vide"
 msgstr "empty"
 
-#: scripts/ui/campaign_screen.gd:41
-#: scripts/ui/menu_screen.gd:61
+#: scripts/ui/campaign_screen.gd:42
+#: scripts/ui/menu_screen.gd:82
 msgid "Campagnes"
 msgstr "Campaigns"
 
-#: scripts/ui/campaign_screen.gd:45
+#: scripts/ui/campaign_screen.gd:46
 msgid "Retour au menu  [Échap]"
 msgstr "Back to menu  [Esc]"
 
-#: scripts/ui/campaign_screen.gd:70
+#: scripts/ui/campaign_screen.gd:71
 msgid "D'autres campagnes viendront s'ajouter ici."
 msgstr "More campaigns will be added here."
 
-#: scripts/ui/campaign_screen.gd:165
+#: scripts/ui/campaign_screen.gd:166
 msgid "Terminée"
 msgstr "Completed"
 
-#: scripts/ui/campaign_screen.gd:167
+#: scripts/ui/campaign_screen.gd:168
 msgid "À commencer"
 msgstr "Not started"
 
-#: scripts/ui/campaign_screen.gd:168
+#: scripts/ui/campaign_screen.gd:169
 msgid "Chapitre %d sur %d"
 msgstr "Chapter %d of %d"
 
@@ -6434,30 +6434,38 @@ msgstr "Chapter %d of %d"
 msgid "Retour aux campagnes  [Échap]"
 msgstr "Back to campaigns  [Esc]"
 
-#: scripts/ui/menu_screen.gd:62
+#: scripts/ui/menu_screen.gd:83
 msgid "Les histoires de la guilde, chapitre après chapitre."
 msgstr "The guild's stories, chapter by chapter."
 
-#: scripts/ui/menu_screen.gd:64
+#: scripts/ui/menu_screen.gd:85
 msgid "Une expédition au hasard, avec ou sans contrat du tableau de la guilde."
 msgstr "A random expedition, with or without a contract from the guild board."
 
-#: scripts/ui/menu_screen.gd:65
+#: scripts/ui/menu_screen.gd:86
 msgid "Guilde"
 msgstr "Guild"
 
-#: scripts/ui/menu_screen.gd:66
+#: scripts/ui/menu_screen.gd:87
 msgid "Héros, équipement, marchand, bâtiments et succès."
 msgstr "Heroes, equipment, merchant, buildings and achievements."
 
-#: scripts/ui/menu_screen.gd:73
+#: scripts/ui/menu_screen.gd:94
 msgid "Reprendre une autre partie sauvegardée."
 msgstr "Resume another saved game."
 
-#: scripts/ui/menu_screen.gd:134
+#: scripts/ui/menu_screen.gd:127
 msgid "%s, étage %d/%d · niveau %d"
 msgstr "%s, floor %d/%d · level %d"
 
 #: scripts/ui/party_screen.gd:161
 msgid "Campagne « %s » : le prochain chapitre de l'histoire. Voir l'écran Campagnes du menu."
 msgstr "Campaign “%s”: the next chapter of the story. See the Campaigns screen in the menu."
+
+#: scripts/ui/menu_screen.gd:64
+msgid "Aucune expédition en cours : partez en campagne ou en expédition libre."
+msgstr "No expedition in progress: start a campaign or a free expedition."
+
+#: scripts/ui/menu_screen.gd:71
+msgid "Aucune expédition en cours"
+msgstr "No expedition in progress"

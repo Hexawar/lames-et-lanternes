@@ -50,9 +50,22 @@ func load_guild() -> Guild:
 		var data = str_to_var(FileAccess.get_file_as_string(guild_path))
 		if typeof(data) == TYPE_DICTIONARY:
 			guild = Guild.from_dict(data)
+			if not data.has("returned"):
+				_assume_returned()
 			return guild
 	guild = Guild.new()
 	return guild
+
+
+## Guilde d'avant le suivi des retours : ses sauvegardes ne disent pas si leur expédition est finie.
+## Seule la sauvegarde automatique est sûrement en cours (elle est effacée au retour) : les autres
+## héros sont considérés comme rentrés maintenant. Enregistré à la prochaine sauvegarde de la guilde.
+func _assume_returned() -> void:
+	var busy := _save_uids(_read("auto"))
+	var now := Time.get_unix_time_from_system()
+	for h in guild.heroes:
+		if not h.uid in busy:
+			guild.returned[h.uid] = now
 
 
 func save_guild() -> bool:
@@ -118,6 +131,7 @@ func finish_expedition() -> String:
 		load_guild()
 	state.settled = true
 	var lines: Array = []
+	var now := Time.get_unix_time_from_system()
 	for c in state.heroes():
 		var h := guild.hero(c.uid)
 		if h == null:
@@ -128,6 +142,7 @@ func finish_expedition() -> String:
 			var v = c.get(prop)
 			h.set(prop, v.duplicate(true) if v is Dictionary else v)
 		h.dead = c.dead or state.game_over
+		guild.returned[h.uid] = now   # les sauvegardes de cette expédition sont périmées
 		h.hp = h.max_hp
 		h.slots = h.slots_max
 		if state.game_over:
@@ -302,16 +317,54 @@ func has_save() -> bool:
 	return latest_slot() != ""
 
 
-## Emplacement de la sauvegarde la plus récente ("" s'il n'y en a aucune).
-func latest_slot() -> String:
+## Emplacement de la sauvegarde la plus récente ("" s'il n'y en a aucune). ongoing_only : seulement
+## parmi celles d'une expédition en cours (« Continuer l'expédition »), voir is_finished.
+func latest_slot(ongoing_only := false) -> String:
 	var best := ""
 	var best_t := -1.0
 	for s in list_saves():
 		var meta: Dictionary = s["meta"]
+		if ongoing_only and is_finished(s["slot"]):
+			continue
 		if not meta.is_empty() and float(meta.get("unix", 0)) > best_t:
 			best_t = float(meta.get("unix", 0))
 			best = s["slot"]
 	return best
+
+
+## Vrai si l'expédition de cette sauvegarde est terminée : déjà réglée, ou un de ses héros est
+## rentré à la guilde après qu'elle a été faite (sauvegarde manuelle d'une expédition finie depuis).
+## Une partie d'avant la guilde (héros sans uid) compte aussi comme terminée : on peut toujours la
+## charger, mais « Continuer » ne la propose pas.
+func is_finished(slot: String) -> bool:
+	var data := _read(slot)
+	if data.is_empty():
+		return false
+	if (data["state"] as Dictionary).get("settled", false):
+		return true
+	if guild == null:
+		load_guild()
+	var t := float((data.get("meta", {}) as Dictionary).get("unix", 0))
+	var uids := _save_uids(data)
+	if uids.is_empty():
+		return true
+	for uid in uids:
+		if float(guild.returned.get(uid, 0.0)) > t:
+			return true
+	return false
+
+
+## uid (guilde) des héros d'une sauvegarde.
+func _save_uids(data: Dictionary) -> Array:
+	var out: Array = []
+	if data.is_empty():
+		return out
+	var st: Dictionary = data["state"]
+	var ids: Array = st.get("hero_ids", [])
+	for cd in st.get("creatures", []):
+		if int(cd.get("id", -1)) in ids and int(cd.get("uid", 0)) > 0:
+			out.append(int(cd["uid"]))
+	return out
 
 
 func save_game(slot: String = "auto") -> bool:
@@ -326,7 +379,7 @@ func _ready() -> void:
 
 func load_game(slot: String = "") -> bool:
 	if slot == "":
-		slot = latest_slot()
+		slot = latest_slot(true)
 	var data := _read(slot)
 	if data.is_empty():
 		return false

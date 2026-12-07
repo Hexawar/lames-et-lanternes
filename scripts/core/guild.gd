@@ -43,6 +43,9 @@ var achievements: Array = []
 var campaigns: Dictionary = {}
 ## Campagne choisie dans l'écran Campagnes ("" : la première).
 var campaign_id: String = ""
+## Date (temps Unix) du dernier retour d'expédition de chaque héros : uid -> date. Une sauvegarde
+## faite avant le retour d'un de ses héros appartient à une expédition terminée.
+var returned: Dictionary = {}
 
 
 func hero(uid: int) -> Creature:
@@ -359,7 +362,8 @@ func to_dict() -> Dictionary:
 		hs.append(h.to_dict())
 	return {"heroes": hs, "stash": stash.duplicate(true), "gold": gold, "potions": potions, "scrolls": scrolls.duplicate(), "next_uid": next_uid,
 		"buildings": buildings.duplicate(), "contracts": contracts.duplicate(true), "renown": renown,
-		"stats": stats.duplicate(), "achievements": achievements.duplicate(), "campaigns": campaigns.duplicate(true), "campaign_id": campaign_id}
+		"stats": stats.duplicate(), "achievements": achievements.duplicate(), "campaigns": campaigns.duplicate(true), "campaign_id": campaign_id,
+		"returned": returned.duplicate()}
 
 
 ## Parchemins en texte (« 2 × Parchemin de soins, 1 × ... »), "aucun" s'il n'y en a pas.
@@ -401,6 +405,9 @@ static func from_dict(d: Dictionary) -> Guild:
 	g.achievements = (d.get("achievements", []) as Array).duplicate()
 	g.campaigns = (d.get("campaigns", {}) as Dictionary).duplicate(true)
 	g.campaign_id = str(d.get("campaign_id", ""))
+	var ret: Dictionary = d.get("returned", {})
+	for uid in ret:
+		g.returned[int(uid)] = float(ret[uid])
 	# Guilde d'avant les campagnes multiples : une seule campagne, rangée sous "campaign" avec son id.
 	var old: Dictionary = (d.get("campaign", {}) as Dictionary).duplicate(true)
 	if not d.has("campaigns") and not old.is_empty():
