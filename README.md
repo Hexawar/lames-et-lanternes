@@ -212,7 +212,7 @@ Cantrips gain a die at levels 5, 11 and 17. **Revivify** brings back a hero who 
 ## Saves
 
 - 5 slots to choose from (pause menu or F5, outside combat), plus an **autosave** on each new floor and when returning to the menu.
-- Main menu: "Continue expedition" resumes the expedition in progress from its most recent save (its location is shown under the button, which is greyed out when no expedition is in progress: saves of an expedition finished since then stay in "Load"), "Load" shows all the saves (party, floor, level, gold, date), which can be deleted.
+- Main menu: "Continue expedition" resumes the expedition in progress from its most recent save (its location is shown under the button, which is greyed out when no expedition is in progress: saves of an expedition finished since then stay in "Load"), "Load" shows all the saves (party, floor, level, gold, date), which can be deleted; a save of an expedition finished since then is marked as such and can no longer be loaded (its heroes are already back, it would be settled twice).
 - On defeat, only the autosave is erased: your manual slots remain available to try again.
 - Files: `%APPDATA%\Godot\app_userdata\Lames & Lanternes\sauvegardes\`, the guild in `guilde.txt` in the same place. The tests use a separate folder.
 

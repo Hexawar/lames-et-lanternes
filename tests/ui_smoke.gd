@@ -809,6 +809,15 @@ func _run() -> void:
 	await _frames(2)
 	check(main._screen.buttons["continue"].disabled and not main._screen.buttons["load"].disabled,
 		"expédition terminée : « Continuer l'expédition » grisé, « Charger » reste disponible")
+	var menu_end = main._screen
+	menu_end._open_load()
+	await _frames(2)
+	var sp = menu_end.get_children().filter(func(c): return c.get_script() == load("res://scripts/ui/save_panel.gd"))[0]
+	var row2: Array = sp._list.get_child(2).get_child(0).get_children()
+	check(row2[1].disabled and "Expédition terminée" in row2[0].text and not row2[2].disabled,
+		"Charger : expédition terminée signalée, chargement impossible, suppression possible")
+	sp._close()
+	check(not session.load_game("2") and session.state == st, "une expédition terminée ne se recharge pas (pas de second règlement)")
 	session.state = GameState.new()
 	session.state.setup_new_game([Creature.from_dict(session.guild.heroes[0].to_dict())], 5)
 	session.save_game("3")
