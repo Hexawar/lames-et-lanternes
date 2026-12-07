@@ -4,6 +4,12 @@ Notes de chaque version publiée, de la plus récente à la plus ancienne. **Ell
 
 **Pour publier une version** : dans la pull request de version, passer `application/config/version` (project.godot) au nouveau numéro `AAAA.MM.JJ.x` et ajouter ici sa section `## AAAA.MM.JJ.x` (liste des changements pour les joueurs), ainsi que sa traduction dans `data/versions.en.md` (affichée dans le jeu en anglais ; vérifiée à la publication). À la fusion, une fois les tests passés sur `main`, le workflow « Publier » exporte le jeu, construit le zip et crée la release : son texte donne en anglais l'en-tête d'installation et la section de `data/versions.en.md`, puis en français l'en-tête et cette section, puis l'empreinte SHA-256 du zip.
 
+## 2026.12.07.2
+
+- En anglais, la classe Rôdeur s'affichait « Stow » dans l'écran du groupe : elle s'affiche de nouveau « Ranger ».
+- Le bouton de l'inventaire qui remet un objet dans le sac s'appelle désormais « Ranger au sac ».
+- Le jeu est aussi disponible sur **itch.io** : https://hexawar.itch.io/lames-et-lanternes
+
 ## 2026.12.07.1
 
 **Nouveau : un menu principal repensé et un écran Campagnes.**
