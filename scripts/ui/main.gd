@@ -14,6 +14,7 @@ const PartyScreen := preload("res://scripts/ui/party_screen.gd")
 const GuildScreen := preload("res://scripts/ui/guild_screen.gd")
 const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
 const EpilogueScreen := preload("res://scripts/ui/epilogue_screen.gd")
+const CampaignScreen := preload("res://scripts/ui/campaign_screen.gd")
 const Updater := preload("res://scripts/ui/updater.gd")
 const News := preload("res://scripts/ui/news.gd")
 
@@ -127,6 +128,7 @@ func _switch(screen: Control) -> void:
 func show_menu() -> void:
 	var s := MenuScreen.new()
 	s.new_game_pressed.connect(show_party)
+	s.campaigns_pressed.connect(show_campaigns)
 	s.guild_pressed.connect(show_guild)
 	s.settings_pressed.connect(show_settings)
 	s.news_pressed.connect(func(): show_news(News.load_notes(), "", true))
@@ -136,22 +138,31 @@ func show_menu() -> void:
 	_switch(s)
 
 
-## return_to : écran à rouvrir après le recrutement ("party", "guild" ou "menu").
+## return_to : écran à rouvrir après le recrutement ("party", "party_campaign", "guild" ou "menu").
 func show_creation(return_to: String = "menu") -> void:
 	var s := CreationScreen.new()
 	s.back_requested.connect(func(): _go(return_to))
 	_switch(s)
 
 
-## campaign : présélectionner le prochain chapitre de la campagne (bouton de la guilde).
+## campaign : partir pour le prochain chapitre de la campagne choisie (écran Campagnes, où
+## ramène alors le retour) ; sinon expédition libre ou contrat du tableau.
 func show_party(campaign: bool = false) -> void:
 	var s := PartyScreen.new()
 	if campaign:
 		s.contract_index = Session.CAMPAIGN
 	s.start_requested.connect(_on_start)
-	s.recruit_requested.connect(func(): show_creation("party"))
+	s.recruit_requested.connect(func(): show_creation("party_campaign" if campaign else "party"))
+	s.back_requested.connect(show_campaigns if campaign else show_menu)
+	s.reload_requested.connect(func(): show_party(campaign))
+	_switch(s)
+
+
+func show_campaigns() -> void:
+	var s := CampaignScreen.new()
 	s.back_requested.connect(show_menu)
-	s.reload_requested.connect(func(): show_party(s.contract_index == Session.CAMPAIGN))
+	s.chapter_requested.connect(func(): show_party(true))
+	s.epilogue_requested.connect(show_epilogue)
 	_switch(s)
 
 
@@ -166,15 +177,13 @@ func show_guild() -> void:
 	var s := GuildScreen.new()
 	s.back_requested.connect(show_menu)
 	s.recruit_requested.connect(func(): show_creation("guild"))
-	s.campaign_requested.connect(func(): show_party(true))
-	s.epilogue_requested.connect(show_epilogue)
 	_switch(s)
 
 
-## Fin de la campagne : épilogue, puis retour à la guilde.
+## Fin de la campagne : épilogue, puis retour à l'écran Campagnes.
 func show_epilogue() -> void:
 	var s := EpilogueScreen.new()
-	s.back_requested.connect(show_guild)
+	s.back_requested.connect(show_campaigns)
 	_switch(s)
 
 
@@ -182,6 +191,8 @@ func _go(screen: String) -> void:
 	match screen:
 		"party":
 			show_party()
+		"party_campaign":
+			show_party(true)
 		"guild":
 			show_guild()
 		_:

@@ -146,19 +146,21 @@ func finish_expedition() -> String:
 	var chapter_ok := false
 	if state.contract.has("campaign"):
 		var idx := int(state.contract["chapter"])
-		var ch := Campaign.chapter(idx, str(state.contract["campaign"]))
-		guild.campaign["id"] = str(state.contract["campaign"])
-		guild.campaign["attempts"] = int(guild.campaign.get("attempts", 0)) + 1
+		var cid := str(state.contract["campaign"])
+		var ch := Campaign.chapter(idx, cid)
+		var prog := Campaign.progress(guild, cid)
+		prog["attempts"] = int(prog.get("attempts", 0)) + 1
 		if state.victory and state.contract_done():
 			chapter_ok = true
 			prime = int(state.contract.get("prime", 0))
 			guild.gold += prime
-			if Campaign.done(guild) == idx:
-				guild.campaign["done"] = idx + 1
-				if Campaign.finished(guild):
+			if Campaign.done(guild, cid) == idx:
+				prog["done"] = idx + 1
+				if Campaign.finished(guild, cid):
 					campaign_ended = true
+					guild.campaign_id = cid   # l'épilogue et l'écran Campagnes montrent celle-ci
 					guild.stats["campaigns"] = guild.stat("campaigns") + 1
-					if int(guild.campaign.get("fails", 0)) == 0:
+					if int(prog.get("fails", 0)) == 0:
 						guild.stats["campaigns_flawless"] = guild.stat("campaigns_flawless") + 1
 			var reward := Lang.f("%s réussi : prime de %d po", [Contracts.title(state.contract), prime])
 			if Contracts.gives_renown(state.difficulty):
@@ -169,9 +171,9 @@ func finish_expedition() -> String:
 			lines.append(reward)
 			lines.append(str(Lang.t(ch.get("outro", ""))))
 			if campaign_ended:
-				lines.append(Lang.f("La campagne « %s » est terminée !", [Lang.t(Campaign.data(Campaign.id_of(guild))["name"])]))
+				lines.append(Lang.f("La campagne « %s » est terminée !", [Lang.t(Campaign.data(cid)["name"])]))
 		else:
-			guild.campaign["fails"] = int(guild.campaign.get("fails", 0)) + 1
+			prog["fails"] = int(prog.get("fails", 0)) + 1
 			lines.append(Lang.f("%s non réussi : il reste à faire, vous pourrez le retenter.", [Contracts.title(state.contract)]))
 	elif not state.contract.is_empty():
 		if state.victory and state.contract_done():

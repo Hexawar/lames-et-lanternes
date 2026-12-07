@@ -832,14 +832,28 @@ func _test_campaign() -> void:
 	# Guilde : avancement sauvegardé, campagne terminée
 	var g := Guild.new()
 	check(Campaign.done(g) == 0 and Campaign.next_index(g) == 0, "guilde neuve : chapitre 1 à jouer")
-	g.campaign = {"id": Campaign.DEFAULT, "done": 2}
+	check(not Campaign.started(g) and g.campaigns.is_empty() and Campaign.id_of(g) == Campaign.DEFAULT, "guilde neuve : campagne pas commencée, la première choisie")
+	g.campaigns = {Campaign.DEFAULT: {"done": 2}}
 	var gb := Guild.from_dict(str_to_var(var_to_str(g.to_dict())))
-	check(Campaign.done(gb) == 2 and Campaign.next_index(gb) == 2, "avancement de la campagne sauvegardé")
-	g.campaign["done"] = chs.size()
+	check(Campaign.done(gb) == 2 and Campaign.next_index(gb) == 2 and Campaign.started(gb), "avancement de la campagne sauvegardé")
+	Campaign.progress(g)["done"] = chs.size()
 	check(Campaign.next_index(g) == -1, "campagne terminée : plus de chapitre")
 	var old := g.to_dict()
-	old.erase("campaign")
-	check(Guild.from_dict(old).campaign.is_empty(), "guilde d'avant la campagne : aucun chapitre réussi")
+	old.erase("campaigns")
+	old.erase("campaign_id")
+	check(Guild.from_dict(old).campaigns.is_empty(), "guilde d'avant la campagne : aucun chapitre réussi")
+	# Guilde d'avant les campagnes multiples : son avancement unique est repris sous l'id de sa campagne
+	old["campaign"] = {"id": Campaign.DEFAULT, "done": 3, "choices": {"maelle": "guide"}, "attempts": 5, "fails": 1}
+	var mig := Guild.from_dict(old)
+	check(Campaign.id_of(mig) == Campaign.DEFAULT and Campaign.done(mig) == 3 and Campaign.choices_of(mig)["maelle"] == "guide" and int(Campaign.progress(mig)["fails"]) == 1 and not Campaign.progress(mig).has("id"), "ancienne sauvegarde : avancement de campagne repris")
+	var mig2 := Guild.from_dict(str_to_var(var_to_str(mig.to_dict())))
+	check(Campaign.done(mig2) == 3 and not mig2.to_dict().has("campaign"), "avancement repris, sauvegardé au nouveau format")
+	# Plusieurs campagnes : chacune son avancement ; une campagne inconnue revient à la première
+	var g2 := Guild.new()
+	g2.campaigns = {Campaign.DEFAULT: {"done": 1}, "autre": {"done": 4}}
+	check(Campaign.done(g2) == 1 and Campaign.done(g2, "autre") == 4, "avancement rangé par campagne")
+	g2.campaign_id = "inconnue"
+	check(Campaign.id_of(g2) == Campaign.DEFAULT and Campaign.ids()[0] == Campaign.DEFAULT, "campagne inconnue : la première")
 
 
 func _test_campaign_choices() -> void:
@@ -860,9 +874,9 @@ func _test_campaign_choices() -> void:
 	check(Campaign.boss_kind(c5, 11) == "porte_nuit" and Campaign.boss_kind(c5, 20) == "porte_nuit", "dernier chapitre : toujours le Porte-Nuit")
 	# Choix en attente : ils bloquent le chapitre suivant, dans l'ordre
 	var g := Guild.new()
-	g.campaign = {"id": Campaign.DEFAULT, "done": 1}
+	g.campaigns = {Campaign.DEFAULT: {"done": 1}}
 	check(Campaign.pending_choice(g).is_empty() and Campaign.available_index(g) == 1, "après le chapitre 1 : pas de choix")
-	g.campaign["done"] = 2
+	Campaign.progress(g)["done"] = 2
 	check(Campaign.pending_choice(g)["id"] == "maelle" and Campaign.available_index(g) == -1 and Campaign.next_index(g) == 2, "après le chapitre 2 : choix de Maëlle avant le chapitre 3")
 	check(Campaign.choose(g, "lanterne", "garder") == "" and Campaign.choose(g, "maelle", "rien") == "", "choix hors de propos refusé")
 	var gold0 := g.gold
@@ -872,7 +886,7 @@ func _test_campaign_choices() -> void:
 	check(Campaign.choose(g, "maelle", "guide") == "", "un choix ne se refait pas")
 	# Guilde qui avait déjà fini les 4 chapitres avant les choix : les trois choix, dans l'ordre
 	g = Guild.new()
-	g.campaign = {"id": Campaign.DEFAULT, "done": 4}
+	g.campaigns = {Campaign.DEFAULT: {"done": 4}}
 	var order: Array = []
 	for o in ["guide", "nains", "poursuivre"]:
 		var cho := Campaign.pending_choice(g)
@@ -913,12 +927,12 @@ func _test_campaign_choices() -> void:
 	# Épilogue et nouvelle partie
 	var ep := Campaign.epilogue(g)
 	check(cp["epilogue_start"] in ep and "première éclaireuse" in ep and "nains de Durnheim" in ep and "enchaîné" in ep, "épilogue selon les choix")
-	g.campaign["done"] = chs.size()
+	Campaign.progress(g)["done"] = chs.size()
 	check(Campaign.finished(g) and Campaign.next_index(g) == -1, "campagne terminée")
 	Campaign.restart(g)
-	check(Campaign.done(g) == 0 and Campaign.choices_of(g).is_empty() and int(g.campaign["runs"]) == 1, "campagne recommencée : chapitre 1, choix à refaire")
+	check(Campaign.done(g) == 0 and Campaign.choices_of(g).is_empty() and int(Campaign.progress(g)["runs"]) == 1, "campagne recommencée : chapitre 1, choix à refaire")
 	var gb := Guild.from_dict(str_to_var(var_to_str(g.to_dict())))
-	check(int(gb.campaign["runs"]) == 1, "campagne recommencée sauvegardée")
+	check(int(Campaign.progress(gb)["runs"]) == 1, "campagne recommencée sauvegardée")
 
 
 func _test_achievements() -> void:

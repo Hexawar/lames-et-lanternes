@@ -210,248 +210,248 @@ msgstr "Unfaltering"
 msgid "Terminer la campagne sans manquer un seul chapitre."
 msgstr "Complete the campaign without failing a single chapter."
 
-#: scripts/core/campaign.gd:36
+#: scripts/core/campaign.gd:38
 msgid "La Lanterne noire"
 msgstr "The Black Lantern"
 
-#: scripts/core/campaign.gd:37
+#: scripts/core/campaign.gd:39
 msgid "Dans les villages de la vallée, les lanternes s'éteignent une à une, et les morts se relèvent dans l'obscurité. Un culte, la Lanterne noire, prépare la venue d'un maître que l'on nomme le Porte-Nuit. La guilde est la dernière lumière de la vallée."
 msgstr "In the villages of the valley, the lanterns go out one by one, and the dead rise in the darkness. A cult, the Black Lantern, is preparing the coming of a master known as the Nightbringer. The guild is the valley's last light."
 
-#: scripts/core/campaign.gd:40
+#: scripts/core/campaign.gd:42
 msgid "La crypte profanée"
 msgstr "The Desecrated Crypt"
 
-#: scripts/core/campaign.gd:42
+#: scripts/core/campaign.gd:44
 msgid "le Profanateur de la crypte"
 msgstr "the Crypt Defiler"
 
-#: scripts/core/campaign.gd:43
+#: scripts/core/campaign.gd:45
 msgid "Vaincre le Profanateur, au dernier étage de la crypte."
 msgstr "Defeat the Defiler on the deepest floor of the crypt."
 
-#: scripts/core/campaign.gd:44
+#: scripts/core/campaign.gd:46
 msgid "Au cimetière de Valbrune, la crypte des anciens seigneurs a été forcée. Chaque nuit, les morts en sortent un peu plus nombreux. Descendez-y et abattez celui qui les réveille."
 msgstr "In the cemetery of Valbrune, the crypt of the old lords has been broken open. Each night, the dead pour out of it in greater numbers. Go down and strike down the one who wakes them."
 
-#: scripts/core/campaign.gd:45
+#: scripts/core/campaign.gd:47
 msgid "Sur le corps du Profanateur, vous trouvez une lanterne de fer noirci frappée d'un œil clos : le sceau de la Lanterne noire. Un nom revient dans ses papiers, celui du passeur des cavernes de Gouffre-Gris."
 msgstr "On the Defiler's body you find a lantern of blackened iron stamped with a closed eye: the seal of the Black Lantern. One name keeps coming up in its papers: the Ferryman of the Greychasm caverns."
 
-#: scripts/core/campaign.gd:48
+#: scripts/core/campaign.gd:50
 msgid "Les cavernes du passeur"
 msgstr "The Ferryman's Caverns"
 
-#: scripts/core/campaign.gd:50
+#: scripts/core/campaign.gd:52
 msgid "la Bête du passeur"
 msgstr "the Ferryman's Beast"
 
-#: scripts/core/campaign.gd:51
+#: scripts/core/campaign.gd:53
 msgid "Libérer Maëlle, retenue à l'étage 3, puis vaincre la Bête du passeur."
 msgstr "Free Maëlle, held on floor 3, then defeat the Ferryman's Beast."
 
-#: scripts/core/campaign.gd:52
+#: scripts/core/campaign.gd:54
 msgid "Le passeur guidait autrefois les voyageurs à travers les cavernes de Gouffre-Gris ; il y guide désormais les cultistes. Maëlle, une éclaireuse de la guilde partie sur sa piste, n'est jamais revenue : on la dit retenue à l'étage 3."
 msgstr "The Ferryman once guided travelers through the caverns of Greychasm; now he guides the cultists. Maëlle, a guild scout who set out on his trail, never came back: she is said to be held on floor 3."
 
-#: scripts/core/campaign.gd:53
+#: scripts/core/campaign.gd:55
 msgid "Maëlle a vu les cultistes charger des caisses vers le nord, jusqu'à la forteresse naine de Durnheim. Ils y cherchent la Lanterne d'aube, la seule lumière que le Porte-Nuit ne puisse éteindre."
 msgstr "Maëlle saw the cultists hauling crates north, all the way to the dwarven fortress of Durnheim. They seek the Dawn Lantern there, the one light the Nightbringer cannot put out."
 
-#: scripts/core/campaign.gd:56
+#: scripts/core/campaign.gd:58
 msgid "La forge scellée"
 msgstr "The Sealed Forge"
 
-#: scripts/core/campaign.gd:58
+#: scripts/core/campaign.gd:60
 msgid "le Gardien de la forge"
 msgstr "the Forge Warden"
 
-#: scripts/core/campaign.gd:59
+#: scripts/core/campaign.gd:61
 msgid "Retrouver la Lanterne d'aube, cachée dans une salle secrète de l'étage 4, puis vaincre le Gardien de la forge."
 msgstr "Recover the Dawn Lantern, hidden in a secret room on floor 4, then defeat the Forge Warden."
 
-#: scripts/core/campaign.gd:60
+#: scripts/core/campaign.gd:62
 msgid "Les nains de Durnheim ont scellé leur forge il y a trois siècles, et la Lanterne d'aube avec elle. Les automates veillent toujours, mais les cultistes ont ouvert une brèche. Trouvez la lanterne avant eux : elle dort dans une salle secrète de l'étage 4."
 msgstr "The dwarves of Durnheim sealed their forge three centuries ago, and the Dawn Lantern with it. The automatons still keep watch, but the cultists have opened a breach. Find the lantern before they do: it slumbers in a secret room on floor 4."
 
-#: scripts/core/campaign.gd:61
+#: scripts/core/campaign.gd:63
 msgid "La Lanterne d'aube brille d'une lumière douce et tenace. Privé d'elle, le culte se replie sur son sanctuaire, où Morvan, son lieutenant, prépare l'éveil du Porte-Nuit."
 msgstr "The Dawn Lantern shines with a soft, unyielding light. Deprived of it, the cult falls back to its sanctum, where Morvan, its lieutenant, prepares the awakening of the Nightbringer."
 
-#: scripts/core/campaign.gd:64
+#: scripts/core/campaign.gd:66
 msgid "Le sanctuaire"
 msgstr "The Sanctum"
 
-#: scripts/core/campaign.gd:66
+#: scripts/core/campaign.gd:68
 msgid "le Bourreau du sanctuaire"
 msgstr "the Sanctum Executioner"
 
-#: scripts/core/campaign.gd:67
+#: scripts/core/campaign.gd:69
 msgid "Atteindre le Bourreau du sanctuaire et le vaincre sans jamais dresser le camp : le rituel de Morvan avance à chaque heure perdue."
 msgstr "Reach the Sanctum Executioner and defeat it without ever making camp: Morvan's ritual advances with every hour lost."
 
-#: scripts/core/campaign.gd:68
+#: scripts/core/campaign.gd:70
 msgid "Le sanctuaire de la Lanterne noire s'enfonce sous les ruines d'un ancien donjon. Morvan y achève le rituel qui doit éveiller le Porte-Nuit. Il n'y a pas de temps pour le repos : descendez sans vous arrêter."
 msgstr "The sanctum of the Black Lantern burrows deep beneath the ruins of an ancient dungeon. There, Morvan is completing the ritual meant to awaken the Nightbringer. There is no time for rest: descend without stopping."
 
-#: scripts/core/campaign.gd:69
+#: scripts/core/campaign.gd:71
 msgid "Le Bourreau s'effondre, mais l'autel est déjà froid : Morvan a achevé son rituel et s'est enfui par une faille qui plonge vers le cœur des ténèbres, là où le Porte-Nuit s'éveille."
 msgstr "The Executioner collapses, but the altar is already cold: Morvan has completed his ritual and fled through a rift that plunges toward the heart of darkness, where the Nightbringer is stirring."
 
-#: scripts/core/campaign.gd:72
+#: scripts/core/campaign.gd:74
 msgid "Le cœur des ténèbres"
 msgstr "The Heart of Darkness"
 
-#: scripts/core/campaign.gd:74
+#: scripts/core/campaign.gd:76
 msgid "le Porte-Nuit"
 msgstr "the Nightbringer"
 
-#: scripts/core/campaign.gd:74
+#: scripts/core/campaign.gd:76
 msgid "Le Porte-Nuit"
 msgstr "The Nightbringer"
 
-#: scripts/core/campaign.gd:75
+#: scripts/core/campaign.gd:77
 msgid "Descendre jusqu'au cœur des ténèbres et vaincre le Porte-Nuit."
 msgstr "Descend to the heart of darkness and defeat the Nightbringer."
 
-#: scripts/core/campaign.gd:76
+#: scripts/core/campaign.gd:78
 msgid "Par la faille, Morvan a gagné le cœur des ténèbres, une nécropole engloutie sous la vallée où dort le Porte-Nuit. Son éveil a commencé : déjà, les dernières lanternes vacillent. C'est la dernière descente de la guilde."
 msgstr "Through the rift, Morvan has reached the heart of darkness, a necropolis swallowed beneath the valley where the Nightbringer sleeps. Its awakening has begun: already, the last lanterns flicker. This is the guild's final descent."
 
-#: scripts/core/campaign.gd:77
+#: scripts/core/campaign.gd:79
 msgid "Le Porte-Nuit s'effondre dans un dernier hurlement. Au-dessus de vous, dans la vallée, les lanternes se rallument une à une."
 msgstr "The Nightbringer collapses with a final howl. Above you, in the valley, the lanterns are rekindled one by one."
 
-#: scripts/core/campaign.gd:83
+#: scripts/core/campaign.gd:85
 msgid "Maëlle connaît désormais les chemins du culte. Que lui demander ?"
 msgstr "Maëlle now knows the cult's paths. What will you ask of her?"
 
-#: scripts/core/campaign.gd:85
+#: scripts/core/campaign.gd:87
 msgid "Qu'elle guide la guilde"
 msgstr "Have her guide the guild"
 
-#: scripts/core/campaign.gd:86
+#: scripts/core/campaign.gd:88
 msgid "Aux chapitres suivants, l'escalier de chaque étage est repéré sur la carte dès l'arrivée."
 msgstr "In the following chapters, the stairs on each floor are marked on the map as soon as you arrive."
 
-#: scripts/core/campaign.gd:88
+#: scripts/core/campaign.gd:90
 msgid "Maëlle, qui a guidé la guilde jusqu'au cœur des ténèbres, en devient la première éclaireuse : on dit qu'aucun chemin de la vallée ne lui est inconnu."
 msgstr "Maëlle, who guided the guild all the way to the heart of darkness, becomes its first scout: it is said that no path in the valley is unknown to her."
 
-#: scripts/core/campaign.gd:89
+#: scripts/core/campaign.gd:91
 msgid "Qu'elle prévienne les villages"
 msgstr "Have her warn the villages"
 
-#: scripts/core/campaign.gd:90
+#: scripts/core/campaign.gd:92
 msgid "Les villages de la vallée, reconnaissants, versent tout de suite 500 po à la guilde."
 msgstr "The grateful villages of the valley immediately pay the guild 500 gp."
 
-#: scripts/core/campaign.gd:92
+#: scripts/core/campaign.gd:94
 msgid "Prévenus à temps par Maëlle, les villages ont tenu bon : chaque année, ils fêtent les lanternes en l'honneur de la guilde."
 msgstr "Warned in time by Maëlle, the villages held firm: every year, they hold a festival of lanterns in the guild's honor."
 
-#: scripts/core/campaign.gd:97
+#: scripts/core/campaign.gd:99
 msgid "La Lanterne d'aube est entre vos mains. Qu'en faire ?"
 msgstr "The Dawn Lantern is in your hands. What will you do with it?"
 
-#: scripts/core/campaign.gd:99
+#: scripts/core/campaign.gd:101
 msgid "La garder pour l'assaut final"
 msgstr "Keep it for the final assault"
 
-#: scripts/core/campaign.gd:100
+#: scripts/core/campaign.gd:102
 msgid "Au dernier chapitre, sa lumière empêche le Porte-Nuit de se régénérer et dissipe sa présence terrifiante."
 msgstr "In the last chapter, its light prevents the Nightbringer from regenerating and dispels its frightful presence."
 
-#: scripts/core/campaign.gd:102
+#: scripts/core/campaign.gd:104
 msgid "La Lanterne d'aube, dont la lumière a brisé la nuit du Porte-Nuit, brille désormais au-dessus de la porte de la guilde."
 msgstr "The Dawn Lantern, whose light broke the Nightbringer's night, now shines above the guild's door."
 
-#: scripts/core/campaign.gd:103
+#: scripts/core/campaign.gd:105
 msgid "La rendre aux nains de Durnheim"
 msgstr "Return it to the dwarves of Durnheim"
 
-#: scripts/core/campaign.gd:104
+#: scripts/core/campaign.gd:106
 msgid "En remerciement, les nains offrent à la guilde un objet unique (dans le coffre ; 1 000 po s'il n'en reste aucun à trouver)."
 msgstr "In gratitude, the dwarves give the guild a unique item (in the Vault; 1,000 gp if none remain to be found)."
 
-#: scripts/core/campaign.gd:106
+#: scripts/core/campaign.gd:108
 msgid "Les nains de Durnheim ont rallumé leur forge, où la Lanterne d'aube veille de nouveau : la guilde y sera toujours la bienvenue."
 msgstr "The dwarves of Durnheim have rekindled their forge, where the Dawn Lantern keeps watch once more: the guild will always be welcome there."
 
-#: scripts/core/campaign.gd:111
+#: scripts/core/campaign.gd:113
 msgid "Morvan s'est enfui par la faille. Comment le suivre ?"
 msgstr "Morvan has fled through the rift. How will you follow him?"
 
-#: scripts/core/campaign.gd:113
+#: scripts/core/campaign.gd:115
 msgid "Le poursuivre sur-le-champ"
 msgstr "Pursue him at once"
 
-#: scripts/core/campaign.gd:114
+#: scripts/core/campaign.gd:116
 msgid "Le dernier chapitre ne compte que 5 étages et le Porte-Nuit, à peine éveillé, a un quart de PV en moins ; mais il faut l'atteindre sans jamais dresser le camp."
 msgstr "The last chapter has only 5 floors and the Nightbringer, barely awake, has a quarter less HP; but you must reach it without ever making camp."
 
-#: scripts/core/campaign.gd:116
+#: scripts/core/campaign.gd:118
 msgid "Rattraper Morvan et vaincre le Porte-Nuit, à peine éveillé, sans jamais dresser le camp."
 msgstr "Catch Morvan and defeat the barely awakened Nightbringer without ever making camp."
 
-#: scripts/core/campaign.gd:117
+#: scripts/core/campaign.gd:119
 msgid "Rattrapé avant la fin de son rituel, Morvan a été ramené enchaîné dans la vallée pour y être jugé."
 msgstr "Caught before his ritual was complete, Morvan was brought back to the valley in chains to stand trial."
 
-#: scripts/core/campaign.gd:118
+#: scripts/core/campaign.gd:120
 msgid "Préparer l'assaut"
 msgstr "Prepare the assault"
 
-#: scripts/core/campaign.gd:119
+#: scripts/core/campaign.gd:121
 msgid "Le dernier chapitre compte 7 étages et le Porte-Nuit est pleinement éveillé ; mais la guilde fournit 3 potions de soins au départ, et le repos est permis."
 msgstr "The last chapter has 7 floors and the Nightbringer is fully awake; but the guild provides 3 Potions of Healing at the start, and resting is allowed."
 
-#: scripts/core/campaign.gd:121
+#: scripts/core/campaign.gd:123
 msgid "Morvan, lui, n'a pas survécu à son maître : le Porte-Nuit l'a dévoré à son éveil. Il ne reste rien de la Lanterne noire."
 msgstr "As for Morvan, he did not survive his master: the Nightbringer devoured him upon waking. Nothing remains of the Black Lantern."
 
-#: scripts/core/campaign.gd:125
+#: scripts/core/campaign.gd:127
 msgid "Le Porte-Nuit n'est plus. L'obscurité qui l'enveloppait se dissipe comme une fumée, et dans toute la vallée, une à une, les lanternes se rallument."
 msgstr "The Nightbringer is no more. The darkness that shrouded it scatters like smoke, and throughout the valley, one by one, the lanterns are rekindled."
 
-#: scripts/core/campaign.gd:126
+#: scripts/core/campaign.gd:128
 msgid "La guilde, dernière lumière de la vallée, est entrée dans la légende."
 msgstr "The guild, the valley's last light, has passed into legend."
 
-#: scripts/core/campaign.gd:203
+#: scripts/core/campaign.gd:230
 msgid "Choix retenu : %s."
 msgstr "Choice made: %s."
 
-#: scripts/core/campaign.gd:206
+#: scripts/core/campaign.gd:233
 msgid " La guilde reçoit %d po."
 msgstr " The guild receives %d gp."
 
-#: scripts/core/campaign.gd:211
+#: scripts/core/campaign.gd:238
 msgid " Plus aucun objet unique à offrir : les nains versent 1 000 po."
 msgstr " No unique items left to give: the dwarves pay 1,000 gp instead."
 
-#: scripts/core/campaign.gd:215
+#: scripts/core/campaign.gd:242
 msgid " Objet unique ajouté au coffre : %s."
 msgstr " Unique item added to the Vault: %s."
 
-#: scripts/core/campaign.gd:266
+#: scripts/core/campaign.gd:294
 msgid "Maëlle vous guide : l'escalier de chaque étage est repéré dès l'arrivée"
 msgstr "Maëlle guides you: the stairs on each floor are marked as soon as you arrive"
 
-#: scripts/core/campaign.gd:268
+#: scripts/core/campaign.gd:296
 msgid "la Lanterne d'aube empêche le Porte-Nuit de se régénérer et de vous terrifier"
 msgstr "the Dawn Lantern prevents the Nightbringer from regenerating and frightening you"
 
-#: scripts/core/campaign.gd:270
+#: scripts/core/campaign.gd:298
 msgid "le Porte-Nuit, à peine éveillé, a %d %% de ses PV"
 msgstr "the Nightbringer, barely awake, has %d %% of its HP"
 
-#: scripts/core/campaign.gd:272
+#: scripts/core/campaign.gd:300
 msgid "la guilde fournit %d potions de soins au départ"
 msgstr "the guild provides %d Potions of Healing at the start"
 
-#: scripts/core/campaign.gd:279
-#: scripts/ui/guild_screen.gd:367
+#: scripts/core/campaign.gd:307
+#: scripts/ui/campaign_screen.gd:184
 msgid "Chapitre %d : %s"
 msgstr "Chapter %d: %s"
 
@@ -530,7 +530,7 @@ msgid "Seuls les héros portent de l'équipement."
 msgstr "Only heroes wear equipment."
 
 #: scripts/core/creature.gd:447
-#: scripts/core/guild.gd:255
+#: scripts/core/guild.gd:258
 msgid "%s est mort."
 msgstr "%s is dead."
 
@@ -1963,75 +1963,75 @@ msgstr "Library"
 msgid "Un héros étudie pour gagner un niveau : 1 po pour 2 PX manquants, sans dépasser le niveau du meilleur héros de la guilde moins 1."
 msgstr "A hero studies to gain a level: 1 gp per 2 missing XP, up to the level of the guild's best hero minus 1."
 
-#: scripts/core/guild.gd:92
-#: scripts/core/guild.gd:191
+#: scripts/core/guild.gd:95
+#: scripts/core/guild.gd:194
 msgid "Objet introuvable."
 msgstr "Item not found."
 
-#: scripts/core/guild.gd:115
-#: scripts/core/guild.gd:163
-#: scripts/core/guild.gd:198
+#: scripts/core/guild.gd:118
+#: scripts/core/guild.gd:166
+#: scripts/core/guild.gd:201
 msgid "Pas assez d'or (%d po nécessaires)."
 msgstr "Not enough gold (%d gp needed)."
 
-#: scripts/core/guild.gd:158
+#: scripts/core/guild.gd:161
 msgid "Bâtiment inconnu."
 msgstr "Unknown building."
 
-#: scripts/core/guild.gd:160
+#: scripts/core/guild.gd:163
 msgid "%s : déjà construite."
 msgstr "%s: already built."
 
-#: scripts/core/guild.gd:178
+#: scripts/core/guild.gd:181
 msgid "La forge ne travaille que les armes, les armures et les boucliers."
 msgstr "The forge only works weapons, armor and shields."
 
-#: scripts/core/guild.gd:180
+#: scripts/core/guild.gd:183
 msgid "Un objet unique ne se reforge pas."
 msgstr "A unique item cannot be reforged."
 
-#: scripts/core/guild.gd:182
+#: scripts/core/guild.gd:185
 msgid "Déjà au plus haut (+%d)."
 msgstr "Already at maximum (+%d)."
 
-#: scripts/core/guild.gd:189
+#: scripts/core/guild.gd:192
 msgid "Il faut d'abord construire la forge."
 msgstr "You must build the forge first."
 
-#: scripts/core/guild.gd:212
+#: scripts/core/guild.gd:215
 msgid "Il faut d'abord construire le temple."
 msgstr "You must build the temple first."
 
-#: scripts/core/guild.gd:215
-#: scripts/core/guild.gd:269
+#: scripts/core/guild.gd:218
+#: scripts/core/guild.gd:272
 msgid "Héros introuvable."
 msgstr "Hero not found."
 
-#: scripts/core/guild.gd:217
+#: scripts/core/guild.gd:220
 msgid "%s est bien vivant."
 msgstr "%s is alive and well."
 
-#: scripts/core/guild.gd:257
+#: scripts/core/guild.gd:260
 msgid "%s a atteint le niveau maximal."
 msgstr "%s has reached the maximum level."
 
-#: scripts/core/guild.gd:259
+#: scripts/core/guild.gd:262
 msgid "Les livres n'apprennent rien à %s : on ne dépasse pas, en étudiant, le niveau du meilleur héros de la guilde moins 1 (niveau %d)."
 msgstr "Books have nothing more to teach %s: studying cannot take a hero past the level of the guild's best hero minus 1 (level %d)."
 
-#: scripts/core/guild.gd:266
+#: scripts/core/guild.gd:269
 msgid "Il faut d'abord construire la bibliothèque."
 msgstr "You must build the library first."
 
-#: scripts/core/guild.gd:341
+#: scripts/core/guild.gd:344
 msgid "Succès débloqué : %s — %s"
 msgstr "Achievement unlocked: %s — %s"
 
-#: scripts/core/guild.gd:367
+#: scripts/core/guild.gd:370
 msgid "%d × %s"
 msgstr "%d × %s"
 
-#: scripts/core/guild.gd:368
+#: scripts/core/guild.gd:371
 msgid "aucun"
 msgstr "none"
 
@@ -3822,7 +3822,7 @@ msgid "Thalion"
 msgstr "Thalion"
 
 #: scripts/data/game_data.gd:1091
-#: scripts/ui/main.gd:219
+#: scripts/ui/main.gd:230
 msgid "Lia"
 msgstr "Lia"
 
@@ -3867,7 +3867,7 @@ msgid "Rurik"
 msgstr "Rurik"
 
 #: scripts/data/game_data.gd:1093
-#: scripts/ui/main.gd:219
+#: scripts/ui/main.gd:230
 msgid "Pépin"
 msgstr "Pépin"
 
@@ -4008,8 +4008,8 @@ msgid "Lance %s une seule fois, sans puiser dans la réserve de sorts."
 msgstr "Casts %s once, without drawing on the spell pool."
 
 #: scripts/data/game_data.gd:1322
-#: scripts/ui/guild_screen.gd:609
-#: scripts/ui/guild_screen.gd:647
+#: scripts/ui/guild_screen.gd:469
+#: scripts/ui/guild_screen.gd:507
 msgid "Lisible par : %s."
 msgstr "Usable by: %s."
 
@@ -4049,51 +4049,51 @@ msgstr "Brought back to the Vault: %d gp, %d item(s), %d potion(s)."
 msgid "L'or, le butin et l'équipement du groupe sont perdus dans le donjon."
 msgstr "The party's gold, loot and equipment are lost in the dungeon."
 
-#: scripts/net/game_session.gd:163
+#: scripts/net/game_session.gd:165
 msgid "%s réussi : prime de %d po"
 msgstr "%s completed: bounty of %d gp"
 
-#: scripts/net/game_session.gd:166
-#: scripts/net/game_session.gd:184
+#: scripts/net/game_session.gd:168
+#: scripts/net/game_session.gd:186
 msgid ", renommée de la guilde %d."
 msgstr ", guild renown %d."
 
-#: scripts/net/game_session.gd:168
-#: scripts/net/game_session.gd:186
+#: scripts/net/game_session.gd:170
+#: scripts/net/game_session.gd:188
 msgid " (pas de renommée en difficulté facile)."
 msgstr " (no renown on Easy difficulty)."
 
-#: scripts/net/game_session.gd:172
+#: scripts/net/game_session.gd:174
 msgid "La campagne « %s » est terminée !"
 msgstr "The campaign “%s” is complete!"
 
-#: scripts/net/game_session.gd:175
+#: scripts/net/game_session.gd:177
 msgid "%s non réussi : il reste à faire, vous pourrez le retenter."
 msgstr "%s not completed: it still awaits you, and you can try it again."
 
-#: scripts/net/game_session.gd:181
+#: scripts/net/game_session.gd:183
 msgid "Contrat rempli : prime de %d po"
 msgstr "Contract fulfilled: bounty of %d gp"
 
-#: scripts/net/game_session.gd:191
+#: scripts/net/game_session.gd:193
 msgid " Objet unique en récompense : %s."
 msgstr " Unique item as a reward: %s."
 
-#: scripts/net/game_session.gd:194
+#: scripts/net/game_session.gd:196
 msgid "Contrat non rempli : pas de prime."
 msgstr "Contract not fulfilled: no bounty."
 
-#: scripts/net/game_session.gd:293
+#: scripts/net/game_session.gd:295
 msgid "Sauvegarde automatique"
 msgstr "Autosave"
 
-#: scripts/net/game_session.gd:293
+#: scripts/net/game_session.gd:295
 msgid "Emplacement %s"
 msgstr "Slot %s"
 
 #: scripts/ui/creation_screen.gd:46
-#: scripts/ui/guild_screen.gd:97
-#: scripts/ui/party_screen.gd:191
+#: scripts/ui/guild_screen.gd:84
+#: scripts/ui/party_screen.gd:196
 msgid "Recruter un héros"
 msgstr "Recruit a hero"
 
@@ -4202,16 +4202,13 @@ msgid " et bouclier"
 msgstr " and shield"
 
 #: scripts/ui/epilogue_screen.gd:34
+#: scripts/ui/party_screen.gd:69
 msgid "Campagne « %s »"
 msgstr "Campaign “%s”"
 
 #: scripts/ui/epilogue_screen.gd:40
 msgid "La lumière revient"
 msgstr "The Light Returns"
-
-#: scripts/ui/epilogue_screen.gd:87
-msgid "Retour à la guilde  [Échap]"
-msgstr "Back to the guild  [Esc]"
 
 #: scripts/ui/epilogue_screen.gd:109
 msgid "[color=#b8b8c4]Chapitres réussis : %d · expéditions de campagne : %d · chapitres manqués : %d · renommée de la guilde : %d[/color]"
@@ -4226,7 +4223,7 @@ msgid "Commandes"
 msgstr "Controls"
 
 #: scripts/ui/game_screen.gd:195
-#: scripts/ui/news.gd:171
+#: scripts/ui/news.gd:188
 msgid "Fermer"
 msgstr "Close"
 
@@ -5251,91 +5248,88 @@ msgstr "Examine"
 msgid "Impossible d'y aller."
 msgstr "Can't go there."
 
-#: scripts/ui/guild_screen.gd:69
+#: scripts/ui/guild_screen.gd:56
 msgid "La guilde des aventuriers"
 msgstr "The Adventurers' Guild"
 
-#: scripts/ui/guild_screen.gd:77
+#: scripts/ui/guild_screen.gd:64
 msgid "Retour au menu"
 msgstr "Back to menu"
 
-#: scripts/ui/guild_screen.gd:88
+#: scripts/ui/guild_screen.gd:75
 #: scripts/ui/inventory_panel.gd:66
 msgid "Héros"
 msgstr "Heroes"
 
-#: scripts/ui/guild_screen.gd:101
+#: scripts/ui/guild_screen.gd:88
 msgid "Renvoyer ce héros"
 msgstr "Dismiss this hero"
 
-#: scripts/ui/guild_screen.gd:122
+#: scripts/ui/guild_screen.gd:109
 msgid "Équipement"
 msgstr "Equipment"
 
-#: scripts/ui/guild_screen.gd:136
+#: scripts/ui/guild_screen.gd:123
 msgid "Coffre"
 msgstr "Vault"
 
-#: scripts/ui/guild_screen.gd:158
+#: scripts/ui/guild_screen.gd:145
 msgid "Marchand"
 msgstr "Merchant"
 
-#: scripts/ui/guild_screen.gd:171
+#: scripts/ui/guild_screen.gd:158
 msgid "Bâtiments"
 msgstr "Buildings"
 
-#: scripts/ui/guild_screen.gd:199
-msgid "Campagne"
-msgstr "Campaign"
-
-#: scripts/ui/guild_screen.gd:217
+#: scripts/ui/campaign_screen.gd:109
 msgid "Revoir l'épilogue"
 msgstr "Replay the epilogue"
 
-#: scripts/ui/guild_screen.gd:223
+#: scripts/ui/campaign_screen.gd:116
 msgid "Recommencer la campagne"
 msgstr "Restart the campaign"
 
-#: scripts/ui/guild_screen.gd:226
+#: scripts/ui/campaign_screen.gd:119
 msgid "Rejouer la campagne depuis le chapitre 1, en faisant d'autres choix. Les succès et les statistiques restent acquis."
 msgstr "Replay the campaign from chapter 1, making different choices. Achievements and statistics are kept."
 
-#: scripts/ui/guild_screen.gd:236
+#: scripts/ui/guild_screen.gd:186
 msgid "Succès"
 msgstr "Achievements"
 
-#: scripts/ui/guild_screen.gd:250
+#: scripts/ui/guild_screen.gd:200
 #: scripts/ui/save_panel.gd:58
 msgid "Oui"
 msgstr "Yes"
 
-#: scripts/ui/guild_screen.gd:251
-#: scripts/ui/guild_screen.gd:256
+#: scripts/ui/campaign_screen.gd:129
+#: scripts/ui/guild_screen.gd:201
 #: scripts/ui/save_panel.gd:59
 msgid "Annuler"
 msgstr "Cancel"
 
-#: scripts/ui/guild_screen.gd:255
+#: scripts/ui/campaign_screen.gd:128
 msgid "Recommencer"
 msgstr "Restart"
 
-#: scripts/ui/guild_screen.gd:257
+#: scripts/ui/campaign_screen.gd:130
 msgid "Recommencer la campagne au chapitre 1 ? Les chapitres et les choix seront à refaire ; les succès, les statistiques et les objets restent acquis."
 msgstr "Restart the campaign at chapter 1? The chapters and choices will have to be done again; achievements, statistics and items are kept."
 
-#: scripts/ui/guild_screen.gd:279
+#: scripts/ui/guild_screen.gd:223
 msgid "Bienvenue à la guilde."
 msgstr "Welcome to the guild."
 
-#: scripts/ui/guild_screen.gd:316
+#: scripts/ui/campaign_screen.gd:260
+#: scripts/ui/guild_screen.gd:260
 msgid "   ★ Succès débloqué : %s !"
 msgstr "   ★ Achievement unlocked: %s!"
 
-#: scripts/ui/guild_screen.gd:333
+#: scripts/ui/guild_screen.gd:277
 msgid "Or : %d po   ·   Potions de soins : %d   ·   Parchemins : %d   ·   Renommée : %d"
 msgstr "Gold: %d gp   ·   Potions of Healing: %d   ·   Scrolls: %d   ·   Renown: %d"
 
-#: scripts/ui/guild_screen.gd:334
+#: scripts/ui/guild_screen.gd:278
 msgid ""
 "Parchemins de la guilde : %s.\n"
 "Renommée : un point par contrat réussi (sauf en difficulté facile) ; +10 %% de prime par point (jusqu'à +100 %%)."
@@ -5343,15 +5337,15 @@ msgstr ""
 "Guild scrolls: %s.\n"
 "Renown: one point per contract completed (except on Easy difficulty); +10%% bounty per point (up to +100%%)."
 
-#: scripts/ui/guild_screen.gd:338
+#: scripts/ui/guild_screen.gd:282
 msgid "%s — %s niv. %d%s"
 msgstr "%s — %s lvl %d%s"
 
-#: scripts/ui/guild_screen.gd:338
+#: scripts/ui/guild_screen.gd:282
 msgid " (mort)"
 msgstr " (dead)"
 
-#: scripts/ui/guild_screen.gd:369
+#: scripts/ui/campaign_screen.gd:186
 msgid ""
 "\n"
 "[color=#ffd75e]✓ [b]%s[/b][/color]\n"
@@ -5361,13 +5355,13 @@ msgstr ""
 "[color=#ffd75e]✓ [b]%s[/b][/color]\n"
 "[color=#9a9aa8][i]%s[/i][/color]\n"
 
-#: scripts/ui/guild_screen.gd:373
+#: scripts/ui/campaign_screen.gd:190
 msgid ""
 "[color=#8fd3ff]Choix : %s.[/color]\n"
 msgstr ""
 "[color=#8fd3ff]Choice: %s.[/color]\n"
 
-#: scripts/ui/guild_screen.gd:376
+#: scripts/ui/campaign_screen.gd:193
 msgid ""
 "\n"
 "[b]▶ %s[/b]\n"
@@ -5381,13 +5375,13 @@ msgstr ""
 "%s\n"
 "[color=#ffd75e]Goal: %s[/color]\n"
 
-#: scripts/ui/guild_screen.gd:380
+#: scripts/ui/campaign_screen.gd:197
 msgid ""
 "[color=#8fd3ff]Vos choix : %s.[/color]\n"
 msgstr ""
 "[color=#8fd3ff]Your choices: %s.[/color]\n"
 
-#: scripts/ui/guild_screen.gd:382
+#: scripts/ui/campaign_screen.gd:199
 msgid ""
 "\n"
 "[color=#6a6a78]Chapitre %d : à découvrir[/color]\n"
@@ -5395,7 +5389,7 @@ msgstr ""
 "\n"
 "[color=#6a6a78]Chapter %d: yet to be discovered[/color]\n"
 
-#: scripts/ui/guild_screen.gd:384
+#: scripts/ui/campaign_screen.gd:202
 msgid ""
 "\n"
 "[b][color=#ffd75e]La campagne est terminée.[/color][/b] [color=#9a9aa8]Expéditions de campagne : %d · chapitres manqués : %d.[/color]"
@@ -5403,19 +5397,19 @@ msgstr ""
 "\n"
 "[b][color=#ffd75e]The campaign is complete.[/color][/b] [color=#9a9aa8]Campaign expeditions: %d · chapters failed: %d.[/color]"
 
-#: scripts/ui/guild_screen.gd:388
+#: scripts/ui/campaign_screen.gd:206
 msgid "Préparer le chapitre %d"
 msgstr "Prepare chapter %d"
 
-#: scripts/ui/guild_screen.gd:390
+#: scripts/ui/campaign_screen.gd:208
 msgid "Recrutez au moins un héros pour partir."
 msgstr "Recruit at least one hero to set out."
 
-#: scripts/ui/guild_screen.gd:390
+#: scripts/ui/campaign_screen.gd:208
 msgid "Choisir le groupe et la difficulté, puis partir pour ce chapitre."
 msgstr "Choose the party and difficulty, then set out for this chapter."
 
-#: scripts/ui/guild_screen.gd:407
+#: scripts/ui/campaign_screen.gd:225
 msgid ""
 "[b][color=#ffd75e]Un choix vous attend avant le chapitre %d.[/color][/b]\n"
 "%s"
@@ -5423,17 +5417,17 @@ msgstr ""
 "[b][color=#ffd75e]A choice awaits you before chapter %d.[/color][/b]\n"
 "%s"
 
-#: scripts/ui/guild_screen.gd:432
+#: scripts/ui/campaign_screen.gd:251
 msgid "La campagne « %s » recommence au chapitre 1."
 msgstr "The campaign “%s” starts over at chapter 1."
 
-#: scripts/ui/guild_screen.gd:439
+#: scripts/ui/guild_screen.gd:299
 msgid ""
 "[b]Statistiques de la guilde[/b]\n"
 msgstr ""
 "[b]Guild statistics[/b]\n"
 
-#: scripts/ui/guild_screen.gd:442
+#: scripts/ui/guild_screen.gd:302
 msgid ""
 "\n"
 "[b]Succès : %d / %d[/b]\n"
@@ -5441,51 +5435,51 @@ msgstr ""
 "\n"
 "[b]Achievements: %d / %d[/b]\n"
 
-#: scripts/ui/guild_screen.gd:445
+#: scripts/ui/guild_screen.gd:305
 msgid ""
 "[color=#ffd75e]★ [b]%s[/b] — %s[/color]\n"
 msgstr ""
 "[color=#ffd75e]★ [b]%s[/b] — %s[/color]\n"
 
-#: scripts/ui/guild_screen.gd:449
+#: scripts/ui/guild_screen.gd:309
 msgid ""
 "[color=#7a7a88]★ %s — %s (%d / %d)[/color]\n"
 msgstr ""
 "[color=#7a7a88]★ %s — %s (%d / %d)[/color]\n"
 
-#: scripts/ui/guild_screen.gd:460
+#: scripts/ui/guild_screen.gd:320
 msgid "[color=#8ef08e]construite[/color]"
 msgstr "[color=#8ef08e]built[/color]"
 
-#: scripts/ui/guild_screen.gd:460
+#: scripts/ui/guild_screen.gd:320
 msgid "[color=#9a9aa8]à construire : %d po[/color]"
 msgstr "[color=#9a9aa8]to build: %d gp[/color]"
 
-#: scripts/ui/guild_screen.gd:466
+#: scripts/ui/guild_screen.gd:326
 msgid "Construire (%d po)"
 msgstr "Build (%d gp)"
 
-#: scripts/ui/guild_screen.gd:473
+#: scripts/ui/guild_screen.gd:333
 msgid "Ressusciter %s (%d po)"
 msgstr "Resurrect %s (%d gp)"
 
-#: scripts/ui/guild_screen.gd:476
+#: scripts/ui/guild_screen.gd:336
 msgid "Ressusciter (choisir un héros mort)"
 msgstr "Resurrect (choose a dead hero)"
 
-#: scripts/ui/guild_screen.gd:479
+#: scripts/ui/guild_screen.gd:339
 msgid "Choisissez un héros."
 msgstr "Choose a hero."
 
-#: scripts/ui/guild_screen.gd:481
+#: scripts/ui/guild_screen.gd:341
 msgid "Faire étudier %s : niveau %d (%d po)"
 msgstr "Have %s study: level %d (%d gp)"
 
-#: scripts/ui/guild_screen.gd:484
+#: scripts/ui/guild_screen.gd:344
 msgid "Faire étudier (niveau suivant)"
 msgstr "Study (next level)"
 
-#: scripts/ui/guild_screen.gd:489
+#: scripts/ui/guild_screen.gd:349
 msgid ""
 "\n"
 "[color=#9a9aa8]Choisissez une arme, une armure ou un bouclier dans le coffre.[/color]"
@@ -5493,38 +5487,38 @@ msgstr ""
 "\n"
 "[color=#9a9aa8]Choose a weapon, armor or shield from the Vault.[/color]"
 
-#: scripts/ui/guild_screen.gd:506
+#: scripts/ui/guild_screen.gd:366
 msgid "niveau %d — %s"
 msgstr "level %d — %s"
 
-#: scripts/ui/guild_screen.gd:516
+#: scripts/ui/guild_screen.gd:376
 msgid "[i]Aucun héros dans la guilde. Recrutez-en un ![/i]"
 msgstr "[i]No heroes in the guild. Recruit one![/i]"
 
-#: scripts/ui/guild_screen.gd:523
+#: scripts/ui/guild_screen.gd:383
 msgid "  [color=#ff6b6b](mort)[/color]"
 msgstr "  [color=#ff6b6b](dead)[/color]"
 
-#: scripts/ui/guild_screen.gd:524
+#: scripts/ui/guild_screen.gd:384
 msgid ""
 "%s, niveau %d — PX %d / %d\n"
 msgstr ""
 "%s, level %d — XP %d / %d\n"
 
-#: scripts/ui/guild_screen.gd:525
-#: scripts/ui/party_screen.gd:396
+#: scripts/ui/guild_screen.gd:385
+#: scripts/ui/party_screen.gd:401
 msgid ""
 "[b]PV[/b] %d   [b]CA[/b] %d   [b]Vitesse[/b] %d cases\n"
 msgstr ""
 "[b]HP[/b] %d   [b]AC[/b] %d   [b]Speed[/b] %d squares\n"
 
-#: scripts/ui/guild_screen.gd:530
-#: scripts/ui/party_screen.gd:401
+#: scripts/ui/guild_screen.gd:390
+#: scripts/ui/party_screen.gd:406
 msgid "[b]Attaques[/b] : %s"
 msgstr "[b]Attacks[/b]: %s"
 
-#: scripts/ui/guild_screen.gd:535
-#: scripts/ui/party_screen.gd:406
+#: scripts/ui/guild_screen.gd:395
+#: scripts/ui/party_screen.gd:411
 msgid ""
 "\n"
 "[b]Sorts[/b] (réserve %d, DD %d) : %s"
@@ -5532,7 +5526,7 @@ msgstr ""
 "\n"
 "[b]Spells[/b] (pool %d, DC %d): %s"
 
-#: scripts/ui/guild_screen.gd:539
+#: scripts/ui/guild_screen.gd:399
 msgid ""
 "\n"
 "[b]Capacités[/b] : %s"
@@ -5540,7 +5534,7 @@ msgstr ""
 "\n"
 "[b]Features[/b]: %s"
 
-#: scripts/ui/guild_screen.gd:542
+#: scripts/ui/guild_screen.gd:402
 msgid ""
 "\n"
 "[color=#9a9aa8]Prochain palier : %s[/color]"
@@ -5548,69 +5542,69 @@ msgstr ""
 "\n"
 "[color=#9a9aa8]Next milestone: %s[/color]"
 
-#: scripts/ui/guild_screen.gd:574
+#: scripts/ui/guild_screen.gd:434
 msgid "vide (Armure du mage : CA 13 + DEX)"
 msgstr "empty (Mage Armor: AC 13 + DEX)"
 
-#: scripts/ui/guild_screen.gd:576
+#: scripts/ui/guild_screen.gd:436
 msgid "vide (Défense sans armure : CA 10 + DEX + CON)"
 msgstr "empty (Unarmored Defense: AC 10 + DEX + CON)"
 
-#: scripts/ui/guild_screen.gd:578
+#: scripts/ui/guild_screen.gd:438
 msgid "vide (Défense sans armure : CA 10 + DEX + SAG)"
 msgstr "empty (Unarmored Defense: AC 10 + DEX + WIS)"
 
-#: scripts/ui/guild_screen.gd:580
+#: scripts/ui/guild_screen.gd:440
 msgid "vide (Lignée draconique : CA 13 + DEX)"
 msgstr "empty (Draconic Resilience: AC 13 + DEX)"
 
-#: scripts/ui/guild_screen.gd:584
+#: scripts/ui/guild_screen.gd:444
 msgid "Retirer"
 msgstr "Unequip"
 
-#: scripts/ui/guild_screen.gd:608
+#: scripts/ui/guild_screen.gd:468
 msgid "%s × %d"
 msgstr "%s × %d"
 
-#: scripts/ui/guild_screen.gd:613
+#: scripts/ui/guild_screen.gd:473
 msgid "[color=#9a9aa8]Le coffre est vide. Le butin de vos expéditions victorieuses arrive ici.[/color]"
 msgstr "[color=#9a9aa8]The Vault is empty. Loot from your victorious expeditions ends up here.[/color]"
 
-#: scripts/ui/guild_screen.gd:619
+#: scripts/ui/guild_screen.gd:479
 msgid "Potion de soins (2d4+2 PV) — %d po"
 msgstr "Potion of Healing (2d4+2 HP) — %d gp"
 
-#: scripts/ui/guild_screen.gd:629
+#: scripts/ui/guild_screen.gd:489
 msgid "%s — %s — %d po"
 msgstr "%s — %s — %d gp"
 
-#: scripts/ui/guild_screen.gd:638
+#: scripts/ui/guild_screen.gd:498
 #: scripts/ui/inventory_panel.gd:229
 msgid "Équiper sur %s"
 msgstr "Equip on %s"
 
-#: scripts/ui/guild_screen.gd:638
+#: scripts/ui/guild_screen.gd:498
 #: scripts/ui/inventory_panel.gd:229
 msgid "Équiper"
 msgstr "Equip"
 
-#: scripts/ui/guild_screen.gd:641
+#: scripts/ui/guild_screen.gd:501
 msgid "Vendre"
 msgstr "Sell"
 
-#: scripts/ui/guild_screen.gd:646
+#: scripts/ui/guild_screen.gd:506
 msgid "Vendre 1 (%d po)"
 msgstr "Sell 1 (%d gp)"
 
-#: scripts/ui/guild_screen.gd:649
+#: scripts/ui/guild_screen.gd:509
 msgid "Dans la guilde : %s."
 msgstr "In the guild: %s."
 
-#: scripts/ui/guild_screen.gd:649
+#: scripts/ui/guild_screen.gd:509
 msgid "[color=#ff8080]Aucun héros de la guilde ne sait le lire.[/color]"
 msgstr "[color=#ff8080]No hero in the guild can read it.[/color]"
 
-#: scripts/ui/guild_screen.gd:650
+#: scripts/ui/guild_screen.gd:510
 msgid ""
 "%s %s\n"
 "Les parchemins ne s'équipent pas : ils partent tous avec le groupe et se lisent pendant l'expédition."
@@ -5618,110 +5612,110 @@ msgstr ""
 "%s %s\n"
 "Scrolls can't be equipped: they all go with the party and are read during the expedition."
 
-#: scripts/ui/guild_screen.gd:653
+#: scripts/ui/guild_screen.gd:513
 msgid "Vendre (%d po)"
 msgstr "Sell (%d gp)"
 
-#: scripts/ui/guild_screen.gd:656
+#: scripts/ui/guild_screen.gd:516
 #: scripts/ui/inventory_panel.gd:250
 msgid "[color=#8ef08e]%s peut l'utiliser.[/color]"
 msgstr "[color=#8ef08e]%s can use it.[/color]"
 
-#: scripts/ui/guild_screen.gd:656
-#: scripts/ui/guild_screen.gd:676
+#: scripts/ui/guild_screen.gd:516
+#: scripts/ui/guild_screen.gd:536
 msgid "[color=#ff8080]Un %s ne sait pas utiliser cet objet.[/color]"
 msgstr "[color=#ff8080]A %s cannot use this item.[/color]"
 
-#: scripts/ui/guild_screen.gd:659
+#: scripts/ui/guild_screen.gd:519
 msgid "[color=#9a9aa8]Sélectionnez un objet. En gris : inutilisable par le héros choisi.[/color]"
 msgstr "[color=#9a9aa8]Select an item. Grayed out: unusable by the selected hero.[/color]"
 
-#: scripts/ui/guild_screen.gd:663
+#: scripts/ui/guild_screen.gd:523
 msgid "Acheter"
 msgstr "Buy"
 
-#: scripts/ui/guild_screen.gd:667
+#: scripts/ui/guild_screen.gd:527
 msgid "Acheter (%d po)"
 msgstr "Buy (%d gp)"
 
-#: scripts/ui/guild_screen.gd:670
+#: scripts/ui/guild_screen.gd:530
 msgid "Les potions de la guilde partent toutes avec le groupe en expédition."
 msgstr "All the guild's potions go with the party on the expedition."
 
-#: scripts/ui/guild_screen.gd:673
+#: scripts/ui/guild_screen.gd:533
 msgid "À usage unique, lu pendant l'expédition par un héros de cette classe : %s. Les parchemins de la guilde partent tous avec le groupe."
 msgstr "Single use, read during the expedition by a hero of this class: %s. All the guild's scrolls go with the party."
 
-#: scripts/ui/guild_screen.gd:676
+#: scripts/ui/guild_screen.gd:536
 msgid "[color=#8ef08e]%s saurait l'utiliser.[/color]"
 msgstr "[color=#8ef08e]%s could use it.[/color]"
 
-#: scripts/ui/guild_screen.gd:678
+#: scripts/ui/guild_screen.gd:538
 msgid "[color=#9a9aa8]Prix du SRD. Le marchand rachète vos objets à moitié prix.[/color]"
 msgstr "[color=#9a9aa8]SRD prices. The merchant buys back your items at half price.[/color]"
 
-#: scripts/ui/guild_screen.gd:687
+#: scripts/ui/guild_screen.gd:547
 msgid "Forger (choisir une arme, une armure ou un bouclier)"
 msgstr "Forge (choose a weapon, armor or shield)"
 
-#: scripts/ui/guild_screen.gd:693
+#: scripts/ui/guild_screen.gd:553
 msgid "Forger : impossible"
 msgstr "Forge: not possible"
 
-#: scripts/ui/guild_screen.gd:697
+#: scripts/ui/guild_screen.gd:557
 msgid "Forger : %s +%d (%d po)"
 msgstr "Forge: %s +%d (%d gp)"
 
-#: scripts/ui/guild_screen.gd:718
+#: scripts/ui/guild_screen.gd:578
 msgid "%s range son équipement dans le coffre."
 msgstr "%s stores their equipment in the Vault."
 
-#: scripts/ui/guild_screen.gd:734
+#: scripts/ui/guild_screen.gd:594
 msgid "%s s'équipe : %s."
 msgstr "%s equips: %s."
 
-#: scripts/ui/guild_screen.gd:747
-#: scripts/ui/guild_screen.gd:754
+#: scripts/ui/guild_screen.gd:607
+#: scripts/ui/guild_screen.gd:614
 msgid "Vendu : %s pour %d po."
 msgstr "Sold: %s for %d gp."
 
-#: scripts/ui/guild_screen.gd:769
+#: scripts/ui/guild_screen.gd:629
 msgid "Acheté : %s."
 msgstr "Bought: %s."
 
-#: scripts/ui/guild_screen.gd:769
+#: scripts/ui/guild_screen.gd:629
 msgid "Potion de soins"
 msgstr "Potion of Healing"
 
-#: scripts/ui/guild_screen.gd:780
+#: scripts/ui/guild_screen.gd:640
 msgid "%s construite pour la guilde !"
 msgstr "%s built for the guild!"
 
-#: scripts/ui/guild_screen.gd:780
+#: scripts/ui/guild_screen.gd:640
 msgid "Temple construit pour la guilde !"
 msgstr "Temple built for the guild!"
 
-#: scripts/ui/guild_screen.gd:796
+#: scripts/ui/guild_screen.gd:656
 msgid "La forge rend son œuvre : %s."
 msgstr "The forge delivers its work: %s."
 
-#: scripts/ui/guild_screen.gd:812
+#: scripts/ui/guild_screen.gd:672
 msgid "Les prêtres du temple ramènent %s à la vie !"
 msgstr "The temple priests bring %s back to life!"
 
-#: scripts/ui/guild_screen.gd:826
+#: scripts/ui/guild_screen.gd:686
 msgid "Après de longues heures à la bibliothèque, %s passe au niveau %d."
 msgstr "After long hours in the library, %s reaches level %d."
 
-#: scripts/ui/guild_screen.gd:834
+#: scripts/ui/guild_screen.gd:694
 msgid "Renvoyer définitivement %s ? Son équipement sera rangé dans le coffre."
 msgstr "Permanently dismiss %s? Their equipment will be stored in the Vault."
 
-#: scripts/ui/guild_screen.gd:835
+#: scripts/ui/guild_screen.gd:695
 msgid "Retirer %s de la liste des héros ? Son équipement sera rangé dans le coffre."
 msgstr "Remove %s from the hero list? Their equipment will be stored in the Vault."
 
-#: scripts/ui/guild_screen.gd:845
+#: scripts/ui/guild_screen.gd:705
 msgid "%s a quitté la guilde."
 msgstr "%s has left the guild."
 
@@ -5791,11 +5785,11 @@ msgstr "[color=#9a9aa8]The bag is empty. Items found in chests end up here.[/col
 msgid "[color=#9a9aa8]Choisissez un objet. En gris : inutilisable par ce héros (parchemin : par tout le groupe).[/color]"
 msgstr "[color=#9a9aa8]Choose an item. Grayed out: unusable by this hero (scrolls: by the whole party).[/color]"
 
-#: scripts/ui/main.gd:219
+#: scripts/ui/main.gd:230
 msgid "Brak"
 msgstr "Brak"
 
-#: scripts/ui/main.gd:219
+#: scripts/ui/main.gd:230
 msgid "Sœur Agathe"
 msgstr "Sister Agathe"
 
@@ -5811,68 +5805,50 @@ msgstr "miss"
 msgid "%d case%s"
 msgstr "%d square%s"
 
-#: scripts/ui/menu_screen.gd:32
+#: scripts/ui/menu_screen.gd:42
 msgid "Lames & Lanternes"
 msgstr "Lames & Lanternes"
 
-#: scripts/ui/menu_screen.gd:38
+#: scripts/ui/menu_screen.gd:50
 msgid "Un jeu de rôle en donjon, au tour par tour"
 msgstr "A turn-based dungeon role-playing game"
 
-#: scripts/ui/menu_screen.gd:43
+#: scripts/ui/menu_screen.gd:87
 msgid "Version"
 msgstr "Version"
 
-#: scripts/ui/menu_screen.gd:44
+#: scripts/ui/menu_screen.gd:88
 msgid "Version %s"
 msgstr "Version %s"
-
-#: scripts/ui/menu_screen.gd:53
-msgid "Guilde : %d héros · %d po · %d potion(s)"
-msgstr "Guild: %d heroes · %d gp · %d potion(s)"
-
-#: scripts/ui/menu_screen.gd:57
-#: scripts/ui/party_screen.gd:66
-msgid "Nouvelle expédition"
-msgstr "New expedition"
 
 #: scripts/ui/menu_screen.gd:58
 msgid "Continuer l'expédition"
 msgstr "Continue expedition"
 
-#: scripts/ui/menu_screen.gd:60
 #: scripts/ui/save_panel.gd:40
 msgid "Charger une partie"
 msgstr "Load a game"
 
-#: scripts/ui/menu_screen.gd:62
-msgid "Héros et équipement"
-msgstr "Heroes and equipment"
-
-#: scripts/ui/menu_screen.gd:63
+#: scripts/ui/menu_screen.gd:74
 #: scripts/ui/settings_screen.gd:27
 msgid "Réglages"
 msgstr "Settings"
 
-#: scripts/ui/menu_screen.gd:64
-#: scripts/ui/news.gd:184
-#: scripts/ui/news.gd:187
+#: scripts/ui/menu_screen.gd:75
+#: scripts/ui/news.gd:201
+#: scripts/ui/news.gd:204
 msgid "Nouveautés"
 msgstr "What's new"
 
-#: scripts/ui/menu_screen.gd:65
-msgid "Multijoueur (bientôt)"
-msgstr "Multiplayer (coming soon)"
-
-#: scripts/ui/menu_screen.gd:67
+#: scripts/ui/menu_screen.gd:84
 msgid "Quitter"
 msgstr "Quit"
 
-#: scripts/ui/menu_screen.gd:70
+#: scripts/ui/menu_screen.gd:93
 msgid "Règles inspirées du SRD 5.1 (Wizards of the Coast, CC-BY-4.0)."
 msgstr "Rules inspired by the SRD 5.1 (Wizards of the Coast, CC-BY-4.0)."
 
-#: scripts/ui/news.gd:82
+#: scripts/ui/news.gd:99
 msgid ""
 "[font_size=22][color=#ffd75e]Version %s[/color][/font_size]\n"
 "%s"
@@ -5880,108 +5856,106 @@ msgstr ""
 "[font_size=22][color=#ffd75e]Version %s[/color][/font_size]\n"
 "%s"
 
-#: scripts/ui/news.gd:180
+#: scripts/ui/news.gd:197
 msgid "Mise à jour terminée"
 msgstr "Update complete"
 
-#: scripts/ui/news.gd:181
+#: scripts/ui/news.gd:198
 msgid "Lames & Lanternes est maintenant en version %s. Vos héros et vos sauvegardes sont conservés."
 msgstr "Lames & Lanternes is now at version %s. Your heroes and saves have been kept."
 
-#: scripts/ui/news.gd:182
-#: scripts/ui/news.gd:189
+#: scripts/ui/news.gd:199
+#: scripts/ui/news.gd:206
 msgid "Jouer"
 msgstr "Play"
 
-#: scripts/ui/news.gd:185
+#: scripts/ui/news.gd:202
 msgid "Vous jouez à la version %s. Toutes les versions parues :"
 msgstr "You are playing version %s. All released versions:"
 
-#: scripts/ui/news.gd:188
+#: scripts/ui/news.gd:205
 msgid "Vous jouez maintenant à la version %s."
 msgstr "You are now playing version %s."
 
-#: scripts/ui/news.gd:191
+#: scripts/ui/news.gd:208
 msgid "[color=#9a9aa8]Pas de notes pour cette version.[/color]"
 msgstr "[color=#9a9aa8]No notes for this version.[/color]"
 
-#: scripts/ui/news.gd:194
+#: scripts/ui/news.gd:211
 msgid " Nouveautés depuis votre dernière version :"
 msgstr " What's new since your last version:"
 
-#: scripts/ui/party_screen.gd:87
+#: scripts/ui/party_screen.gd:92
 msgid "Difficulté :"
 msgstr "Difficulty:"
 
-#: scripts/ui/party_screen.gd:128
+#: scripts/ui/party_screen.gd:133
 msgid "Contrat :"
 msgstr "Contract:"
 
-#: scripts/ui/party_screen.gd:128
+#: scripts/ui/party_screen.gd:133
 msgid "Contrat ou campagne :"
 msgstr "Contract or campaign:"
 
-#: scripts/ui/party_screen.gd:134
+#: scripts/ui/party_screen.gd:139
 msgid "Renommée de la guilde : %d"
 msgstr "Guild renown: %d"
 
-#: scripts/ui/party_screen.gd:136
+#: scripts/ui/party_screen.gd:141
 msgid "Chaque contrat réussi rapporte 1 point de renommée (sauf en difficulté facile) : +10 %% de prime par point (jusqu'à +100 %%) ; à partir de %d, un contrat du tableau promet aussi un objet unique."
 msgstr "Each contract completed earns 1 renown point (except on Easy difficulty): +10%% bounty per point (up to +100%%); from %d on, one contract on the board also promises a unique item."
 
-#: scripts/ui/party_screen.gd:155
+#: scripts/ui/party_screen.gd:160
 msgid "Campagne · "
 msgstr "Campaign · "
 
-#: scripts/ui/party_screen.gd:156
-msgid "Campagne « %s » : le prochain chapitre de l'histoire. Voir l'onglet Campagne de la guilde."
-msgstr "Campaign “%s”: the next chapter of the story. See the guild's Campaign tab."
-
-#: scripts/ui/party_screen.gd:159
+#: scripts/ui/menu_screen.gd:63
+#: scripts/ui/party_screen.gd:71
+#: scripts/ui/party_screen.gd:164
 msgid "Expédition libre"
 msgstr "Free expedition"
 
-#: scripts/ui/party_screen.gd:162
+#: scripts/ui/party_screen.gd:167
 msgid "★ : un objet unique en plus de la prime, s'il en reste à trouver."
 msgstr "★: a unique item on top of the bounty, if any remain to be found."
 
-#: scripts/ui/party_screen.gd:187
+#: scripts/ui/party_screen.gd:192
 msgid "Retour"
 msgstr "Back"
 
-#: scripts/ui/party_screen.gd:208
+#: scripts/ui/party_screen.gd:213
 msgid "Héros de la guilde : cliquez une figurine pour l'ajouter au groupe ou l'en retirer. Le n° 1 mène le groupe."
 msgstr "Guild heroes: click a figure to add it to the party or remove it. No. 1 leads the party."
 
-#: scripts/ui/party_screen.gd:233
+#: scripts/ui/party_screen.gd:238
 msgid "Aucun héros disponible : recrutez-en au moins un."
 msgstr "No heroes available: recruit at least one."
 
-#: scripts/ui/party_screen.gd:330
+#: scripts/ui/party_screen.gd:335
 msgid "%s · niv. %d"
 msgstr "%s · lvl %d"
 
-#: scripts/ui/party_screen.gd:369
+#: scripts/ui/party_screen.gd:374
 msgid "[color=#9a9aa8]Aucun héros disponible : recrutez-en au moins un.[/color]"
 msgstr "[color=#9a9aa8]No heroes available: recruit at least one.[/color]"
 
-#: scripts/ui/party_screen.gd:379
+#: scripts/ui/party_screen.gd:384
 msgid "[color=#ffd75e]N° 1 du groupe : il mène la marche.[/color] [color=#9a9aa8]Cliquez sa figurine pour le retirer.[/color]"
 msgstr "[color=#ffd75e]Party No. 1: leads the way.[/color] [color=#9a9aa8]Click their figure to remove them.[/color]"
 
-#: scripts/ui/party_screen.gd:381
+#: scripts/ui/party_screen.gd:386
 msgid "[color=#ffd75e]N° %d du groupe.[/color] [color=#9a9aa8]Cliquez sa figurine pour le retirer.[/color]"
 msgstr "[color=#ffd75e]Party No. %d.[/color] [color=#9a9aa8]Click their figure to remove them.[/color]"
 
-#: scripts/ui/party_screen.gd:383
+#: scripts/ui/party_screen.gd:388
 msgid "[color=#ff8a6a]Le groupe est complet (%d héros) : retirez-en un pour lui faire de la place.[/color]"
 msgstr "[color=#ff8a6a]The party is full (%d heroes): remove one to make room.[/color]"
 
-#: scripts/ui/party_screen.gd:385
+#: scripts/ui/party_screen.gd:390
 msgid "[color=#9a9aa8]Cliquez sa figurine pour l'ajouter au groupe.[/color]"
 msgstr "[color=#9a9aa8]Click their figure to add them to the party.[/color]"
 
-#: scripts/ui/party_screen.gd:390
+#: scripts/ui/party_screen.gd:395
 msgid ""
 "[font_size=22][b][color=%s]%s[/color][/b][/font_size]\n"
 "%s, niveau %d\n"
@@ -5991,7 +5965,7 @@ msgstr ""
 "%s, level %d\n"
 "[color=#9a9aa8]XP %d / %d[/color]"
 
-#: scripts/ui/party_screen.gd:415
+#: scripts/ui/party_screen.gd:420
 msgid ""
 "\n"
 "[b]Équipement[/b] : %s"
@@ -5999,60 +5973,60 @@ msgstr ""
 "\n"
 "[b]Equipment[/b]: %s"
 
-#: scripts/ui/party_screen.gd:434
+#: scripts/ui/party_screen.gd:439
 msgid "[color=#ffd75e][b]Tutoriel[/b][/color] · "
 msgstr "[color=#ffd75e][b]Tutorial[/b][/color] · "
 
-#: scripts/ui/party_screen.gd:438
+#: scripts/ui/party_screen.gd:443
 msgid "Recruter le groupe conseillé (guerrier, clerc, magicien, roublard)"
 msgstr "Recruit the recommended party (fighter, cleric, wizard, rogue)"
 
-#: scripts/ui/party_screen.gd:465
+#: scripts/ui/party_screen.gd:470
 msgid "Groupe : %d / %d"
 msgstr "Party: %d / %d"
 
-#: scripts/ui/party_screen.gd:468
+#: scripts/ui/party_screen.gd:473
 msgid "Partir à l'aventure ! (%d héros)"
 msgstr "Set out on an adventure! (%d heroes)"
 
-#: scripts/ui/party_screen.gd:469
+#: scripts/ui/party_screen.gd:474
 msgid "Profondeur au 1er étage : %d"
 msgstr "Depth at floor 1: %d"
 
-#: scripts/ui/party_screen.gd:470
+#: scripts/ui/party_screen.gd:475
 msgid "Profondeur du donjon au premier étage avec ce groupe et cette difficulté : elle fixe les monstres rencontrés, l'or et le niveau des objets trouvés."
 msgstr "Dungeon depth at the first floor with this party and this difficulty: it determines the monsters encountered, the gold, and the level of the items found."
 
-#: scripts/ui/party_screen.gd:472
+#: scripts/ui/party_screen.gd:477
 msgid "Partez avec 1 à 4 héros. Le donjon s'adapte à leur niveau selon la difficulté. Les %d potion(s) de la guilde partent avec le groupe. Butin et or ne sont rapportés qu'en cas de victoire ; un groupe vaincu est perdu."
 msgstr "Set out with 1 to 4 heroes. The dungeon adapts to their level according to the difficulty. The guild's %d potion(s) go with the party. Loot and gold are only brought back upon victory; a defeated party is lost."
 
-#: scripts/ui/party_screen.gd:481
+#: scripts/ui/party_screen.gd:486
 msgid "[color=#9a9aa8]Aucun contrat : le groupe explore librement, sans prime. Les contrats du tableau sont renouvelés après chaque expédition.[/color]"
 msgstr "[color=#9a9aa8]No contract: the party explores freely, with no bounty. The contracts on the board are renewed after each expedition.[/color]"
 
-#: scripts/ui/party_screen.gd:490
-#: scripts/ui/party_screen.gd:515
+#: scripts/ui/party_screen.gd:495
+#: scripts/ui/party_screen.gd:520
 msgid " [color=#9a9aa8](Pas de renommée en difficulté %s.)[/color]"
 msgstr " [color=#9a9aa8](No renown on %s difficulty.)[/color]"
 
-#: scripts/ui/party_screen.gd:505
+#: scripts/ui/party_screen.gd:510
 msgid "[b]%s[/b] — %s, %d étages. %s"
 msgstr "[b]%s[/b] — %s, %d floors. %s"
 
-#: scripts/ui/party_screen.gd:508
+#: scripts/ui/party_screen.gd:513
 msgid " [color=#8fd3ff]Vos choix : %s.[/color]"
 msgstr " [color=#8fd3ff]Your choices: %s.[/color]"
 
-#: scripts/ui/party_screen.gd:510
+#: scripts/ui/party_screen.gd:515
 msgid " [color=#ff8a6a]Niveau conseillé : %d (votre groupe : %d).[/color]"
 msgstr " [color=#ff8a6a]Recommended level: %d (your party: %d).[/color]"
 
-#: scripts/ui/party_screen.gd:512
+#: scripts/ui/party_screen.gd:517
 msgid " [color=#9a9aa8]Niveau conseillé : %d.[/color]"
 msgstr " [color=#9a9aa8]Recommended level: %d.[/color]"
 
-#: scripts/ui/party_screen.gd:513
+#: scripts/ui/party_screen.gd:518
 msgid ""
 "\n"
 "[color=#ffd75e]Prime : %d po si le groupe revient victorieux, objectif rempli ; le chapitre suivant s'ouvre alors. Raté, le chapitre peut être retenté.[/color]"
@@ -6096,6 +6070,7 @@ msgstr "Save here"
 msgid "Écraser"
 msgstr "Overwrite"
 
+#: scripts/ui/menu_screen.gd:71
 #: scripts/ui/save_panel.gd:123
 msgid "Charger"
 msgstr "Load"
@@ -6426,6 +6401,63 @@ msgstr ""
 "M: mute / unmute\n"
 "Esc: pause (and sound settings)"
 
-#: scripts/ui/guild_screen.gd:572
+#: scripts/ui/guild_screen.gd:432
 msgid "vide"
 msgstr "empty"
+
+#: scripts/ui/campaign_screen.gd:41
+#: scripts/ui/menu_screen.gd:61
+msgid "Campagnes"
+msgstr "Campaigns"
+
+#: scripts/ui/campaign_screen.gd:45
+msgid "Retour au menu  [Échap]"
+msgstr "Back to menu  [Esc]"
+
+#: scripts/ui/campaign_screen.gd:70
+msgid "D'autres campagnes viendront s'ajouter ici."
+msgstr "More campaigns will be added here."
+
+#: scripts/ui/campaign_screen.gd:165
+msgid "Terminée"
+msgstr "Completed"
+
+#: scripts/ui/campaign_screen.gd:167
+msgid "À commencer"
+msgstr "Not started"
+
+#: scripts/ui/campaign_screen.gd:168
+msgid "Chapitre %d sur %d"
+msgstr "Chapter %d of %d"
+
+#: scripts/ui/epilogue_screen.gd:87
+msgid "Retour aux campagnes  [Échap]"
+msgstr "Back to campaigns  [Esc]"
+
+#: scripts/ui/menu_screen.gd:62
+msgid "Les histoires de la guilde, chapitre après chapitre."
+msgstr "The guild's stories, chapter by chapter."
+
+#: scripts/ui/menu_screen.gd:64
+msgid "Une expédition au hasard, avec ou sans contrat du tableau de la guilde."
+msgstr "A random expedition, with or without a contract from the guild board."
+
+#: scripts/ui/menu_screen.gd:65
+msgid "Guilde"
+msgstr "Guild"
+
+#: scripts/ui/menu_screen.gd:66
+msgid "Héros, équipement, marchand, bâtiments et succès."
+msgstr "Heroes, equipment, merchant, buildings and achievements."
+
+#: scripts/ui/menu_screen.gd:73
+msgid "Reprendre une autre partie sauvegardée."
+msgstr "Resume another saved game."
+
+#: scripts/ui/menu_screen.gd:134
+msgid "%s, étage %d/%d · niveau %d"
+msgstr "%s, floor %d/%d · level %d"
+
+#: scripts/ui/party_screen.gd:161
+msgid "Campagne « %s » : le prochain chapitre de l'histoire. Voir l'écran Campagnes du menu."
+msgstr "Campaign “%s”: the next chapter of the story. See the Campaigns screen in the menu."

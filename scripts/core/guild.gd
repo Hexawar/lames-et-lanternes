@@ -38,8 +38,11 @@ var renown: int = 0
 var stats: Dictionary = {}
 ## Succès débloqués (identifiants d'Achievements.LIST), dans l'ordre.
 var achievements: Array = []
-## Avancement de la campagne (Campaign) : {"id", "done" (chapitres réussis)} ; vide au départ.
-var campaign: Dictionary = {}
+## Avancement dans chaque campagne (Campaign) : id de la campagne -> {"done" (chapitres réussis),
+## "choices", "attempts", "fails", "runs"} ; vide au départ.
+var campaigns: Dictionary = {}
+## Campagne choisie dans l'écran Campagnes ("" : la première).
+var campaign_id: String = ""
 
 
 func hero(uid: int) -> Creature:
@@ -356,7 +359,7 @@ func to_dict() -> Dictionary:
 		hs.append(h.to_dict())
 	return {"heroes": hs, "stash": stash.duplicate(true), "gold": gold, "potions": potions, "scrolls": scrolls.duplicate(), "next_uid": next_uid,
 		"buildings": buildings.duplicate(), "contracts": contracts.duplicate(true), "renown": renown,
-		"stats": stats.duplicate(), "achievements": achievements.duplicate(), "campaign": campaign.duplicate(true)}
+		"stats": stats.duplicate(), "achievements": achievements.duplicate(), "campaigns": campaigns.duplicate(true), "campaign_id": campaign_id}
 
 
 ## Parchemins en texte (« 2 × Parchemin de soins, 1 × ... »), "aucun" s'il n'y en a pas.
@@ -396,5 +399,13 @@ static func from_dict(d: Dictionary) -> Guild:
 	g.renown = int(d.get("renown", 0))
 	g.stats = (d.get("stats", {}) as Dictionary).duplicate()
 	g.achievements = (d.get("achievements", []) as Array).duplicate()
-	g.campaign = (d.get("campaign", {}) as Dictionary).duplicate(true)
+	g.campaigns = (d.get("campaigns", {}) as Dictionary).duplicate(true)
+	g.campaign_id = str(d.get("campaign_id", ""))
+	# Guilde d'avant les campagnes multiples : une seule campagne, rangée sous "campaign" avec son id.
+	var old: Dictionary = (d.get("campaign", {}) as Dictionary).duplicate(true)
+	if not d.has("campaigns") and not old.is_empty():
+		var id := str(old.get("id", "lanterne_noire"))
+		old.erase("id")
+		g.campaigns[id] = old
+		g.campaign_id = id
 	return g

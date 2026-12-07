@@ -1,7 +1,7 @@
 extends Control
 ## Écran de fin de la campagne (P2b) : épilogue selon les choix de la guilde, héros de la guilde,
 ## choix faits et bilan de la campagne. Montré au retour du dernier chapitre réussi, et depuis
-## l'onglet Campagne de la guilde (« Revoir l'épilogue »).
+## l'écran Campagnes (« Revoir l'épilogue »).
 
 signal back_requested
 
@@ -84,7 +84,7 @@ func _ready() -> void:
 	box.add_child(recap_text)
 
 	var back := Button.new()
-	back.text = "Retour à la guilde  [Échap]"
+	back.text = "Retour aux campagnes  [Échap]"
 	back.custom_minimum_size = Vector2(0, 46)
 	back.add_theme_font_size_override("font_size", 20)
 	back.pressed.connect(func(): back_requested.emit())
@@ -107,7 +107,7 @@ static func _recap(g: Guild, cp: Dictionary) -> String:
 
 "
 	t += Lang.f("[color=#b8b8c4]Chapitres réussis : %d · expéditions de campagne : %d · chapitres manqués : %d · renommée de la guilde : %d[/color]", [
-		Campaign.done(g), int(g.campaign.get("attempts", 0)), int(g.campaign.get("fails", 0)), g.renown])
+		Campaign.done(g), int(Campaign.progress(g).get("attempts", 0)), int(Campaign.progress(g).get("fails", 0)), g.renown])
 	return t
 
 
