@@ -13,7 +13,7 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
 
 ## Lancer le jeu
 
-**Pour jouer** : téléchargez le `.zip` de la [dernière version](https://github.com/Hexawar/lames-et-lanternes/releases/latest) (Windows), décompressez-le et lancez `LamesEtLanternes.exe`. Présentation du jeu : <https://hexawar.github.io/lames-et-lanternes/fr/> (en anglais : <https://hexawar.github.io/lames-et-lanternes/>).
+**Pour jouer** : téléchargez le `.zip` de la [dernière version](https://github.com/Hexawar/lames-et-lanternes/releases/latest) (Windows), décompressez-le et lancez `LamesEtLanternes.exe`. Le jeu est aussi sur itch.io : <https://hexawar.itch.io/lames-et-lanternes> (même zip, envoyé à la main à chaque version). Présentation du jeu : <https://hexawar.github.io/lames-et-lanternes/fr/> (en anglais : <https://hexawar.github.io/lames-et-lanternes/>).
 
 **Mise à jour automatique** (incluse depuis la `2026.12.03.2`, qui reçoit donc toute seule les versions suivantes) : au lancement, le jeu demande à GitHub la dernière version publiée. Si elle est plus récente, un message prévient le joueur, le zip est téléchargé, son empreinte SHA-256 est vérifiée, l'exécutable est remplacé et le jeu redémarre. Les héros, sauvegardes et réglages (dossier de données utilisateur) sont conservés. Sans connexion, le jeu démarre normalement. Le dossier du jeu doit être accessible en écriture (pas `Program Files`), sinon le message invite à télécharger la version à la main. `-- --sans-maj` désactive la vérification. La version installée est affichée sur l'écran d'accueil, sous le titre.
 
