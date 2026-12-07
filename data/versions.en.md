@@ -2,6 +2,15 @@
 
 English translation of `data/versions.md`, shown in the game's "What's new" window when the game is in English, and first in the GitHub release text. Same sections `## AAAA.MM.JJ.x`, same rules: written for the players, `**bold**` and `- ` lists are rendered, this preamble is not shown. **Every version published must have its section here too** (checked by `tools/preparer_version.py notes`); a version missing here is shown in French.
 
+## 2026.12.07.0
+
+**New: the game in English.** Lames & Lanternes can now be played in English or French.
+
+- **The whole game** is available in English: menus, guild, combat log, spells, items, monsters, campaign, tutorial and the What's new window.
+- The game starts in **your Windows language** (French if Windows is in French, English otherwise). To change it: **Settings → Language**.
+- The zip contains a `README.txt` in English next to the `LISEZMOI.txt`.
+- A game saved in the middle of a floor keeps the names of that floor's monsters in the language it started in; the next floor follows the chosen language.
+
 ## 2026.12.06.0
 
 **New: the "Black Lantern" campaign and five new classes.**
