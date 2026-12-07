@@ -129,7 +129,7 @@ func show_menu() -> void:
 	s.new_game_pressed.connect(show_party)
 	s.guild_pressed.connect(show_guild)
 	s.settings_pressed.connect(show_settings)
-	s.news_pressed.connect(func(): show_news(News.load_sections(), "", true))
+	s.news_pressed.connect(func(): show_news(News.load_notes(), "", true))
 	s.continue_pressed.connect(_on_continue)
 	s.load_slot_requested.connect(_on_load_slot)
 	s.quit_pressed.connect(func(): get_tree().quit())

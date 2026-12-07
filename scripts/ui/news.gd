@@ -1,5 +1,6 @@
 extends Control
-## Fenêtre « Nouveautés » : notes des versions (data/versions.md, intégré au jeu exporté).
+## Fenêtre « Nouveautés » : notes des versions (data/versions.md, et data/versions.en.md pour le
+## jeu en anglais ; intégrés au jeu exporté).
 ## Affichée une fois après chaque changement de version (mise à jour automatique ou zip
 ## installé à la main), avec toutes les versions parues depuis la dernière vue, et à la
 ## demande depuis l'écran d'accueil. La dernière version présentée au joueur est retenue
@@ -10,6 +11,7 @@ signal closed
 const Updater := preload("res://scripts/ui/updater.gd")
 
 const NOTES_PATH := "res://data/versions.md"
+const NOTES_PATH_EN := "res://data/versions.en.md"
 const SEEN_SECTION := "nouveautes"
 const SEEN_KEY := "derniere_version_vue"
 ## Dernière version publiée sans cette fenêtre : un joueur qui a des héros mais n'a jamais vu
@@ -44,6 +46,21 @@ static func load_sections(path: String = NOTES_PATH) -> Array:
 		s["texte"] = (s["texte"] as String).strip_edges()
 	out.sort_custom(func(a, b): return Updater.is_newer(a["version"], b["version"]))
 	return out
+
+
+## Notes dans la langue du jeu : en anglais, le texte de data/versions.en.md pour chaque version
+## qui y a sa section, le français sinon. en_path : remplacé par les tests.
+static func load_notes(path: String = NOTES_PATH, en_path: String = NOTES_PATH_EN) -> Array:
+	var sections := load_sections(path)
+	if Lang.is_french():
+		return sections
+	var en := {}
+	for s in load_sections(en_path):
+		if not (s["texte"] as String).is_empty():
+			en[s["version"]] = s["texte"]
+	for s in sections:
+		s["texte"] = en.get(s["version"], s["texte"])
+	return sections
 
 
 ## Sections des versions plus récentes que after (exclue) et pas plus récentes que upto (incluse).
@@ -105,7 +122,7 @@ static func sections_at_startup(has_heroes: bool, from: String = "", sections: A
 	var current := Updater.current_version()
 	var seen := last_seen()
 	if sections.is_empty():
-		sections = load_sections()
+		sections = load_notes()
 	var shown: Array = []
 	if seen == "":
 		if has_heroes:
