@@ -6,150 +6,22 @@
 <title>Lames &amp; Lanternes — jeu de rôle en donjon</title>
 <meta name="description" content="Lames & Lanternes : jeu de rôle en donjon au tour par tour, inspiré des règles du SRD 5.1. Gratuit et libre (GPL v3), pour Windows.">
 <link rel="icon" type="image/png" href="favicon.png">
-<style>
-  :root {
-    --fond: #0f1114;
-    --panneau: #181a20;
-    --bord: #2a2d36;
-    --texte: #e6e6ec;
-    --doux: #a3a3b0;
-    --or: #ffd75e;
-    --or-sombre: #c9a227;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif;
-    background: var(--fond);
-    color: var(--texte);
-    line-height: 1.6;
-  }
-  a { color: var(--or); }
-  .page { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
-
-  header.hero {
-    text-align: center;
-    padding: 48px 0 32px;
-    background: radial-gradient(ellipse at top, #2a2412 0%, var(--fond) 65%);
-  }
-  header.hero img.logo { width: 200px; height: auto; }
-  h1 {
-    font-size: clamp(2.2rem, 6vw, 3.4rem);
-    color: var(--or);
-    margin: 8px 0 4px;
-    letter-spacing: 0.5px;
-  }
-  .accroche { font-size: 1.2rem; color: var(--doux); margin: 0 0 28px; }
-
-  .bouton {
-    display: inline-block;
-    background: var(--or);
-    color: #1b1608;
-    font-weight: 700;
-    font-size: 1.15rem;
-    padding: 14px 30px;
-    border-radius: 8px;
-    text-decoration: none;
-    box-shadow: 0 4px 18px rgba(255, 215, 94, 0.25);
-  }
-  .bouton:hover { background: #ffe38a; }
-  .bouton.secondaire {
-    background: transparent;
-    color: var(--or);
-    border: 2px solid var(--or-sombre);
-    box-shadow: none;
-    margin-left: 10px;
-  }
-  .bouton.secondaire:hover { background: rgba(255, 215, 94, 0.08); }
-  .petit { font-size: 0.9rem; color: var(--doux); margin-top: 14px; }
-
-  section { padding: 36px 0; border-top: 1px solid var(--bord); }
-  h2 { color: var(--or); font-size: 1.6rem; margin: 0 0 18px; }
-
-  img.capture {
-    width: 100%;
-    border-radius: 8px;
-    border: 1px solid var(--bord);
-    display: block;
-  }
-  figure { margin: 0; }
-  figcaption { color: var(--doux); font-size: 0.9rem; margin-top: 6px; text-align: center; }
-
-  .grille {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-    gap: 16px;
-  }
-  .carte {
-    background: var(--panneau);
-    border: 1px solid var(--bord);
-    border-radius: 8px;
-    padding: 16px 18px;
-  }
-  .carte h3 { margin: 0 0 6px; color: var(--or); font-size: 1.05rem; }
-  .carte p { margin: 0; color: var(--doux); font-size: 0.95rem; }
-
-  .duo {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 16px;
-    align-items: start;
-    margin-top: 16px;
-  }
-  @media (max-width: 720px) {
-    .duo { grid-template-columns: 1fr; }
-    .bouton.secondaire { margin: 12px 0 0; }
-  }
-
-  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-  th, td { padding: 8px 10px; border-bottom: 1px solid var(--bord); text-align: left; }
-  th { color: var(--or); font-weight: 600; }
-  td:first-child { color: var(--doux); }
-
-  ol li, ul li { margin-bottom: 6px; }
-  .note {
-    background: var(--panneau);
-    border-left: 3px solid var(--or-sombre);
-    padding: 12px 16px;
-    border-radius: 4px;
-    color: var(--doux);
-  }
-  footer { padding: 28px 0 40px; color: var(--doux); font-size: 0.85rem; border-top: 1px solid var(--bord); }
-
-  /* Nouveautés : une version par bloc dépliable, la plus récente ouverte */
-  details.version {
-    background: var(--panneau);
-    border: 1px solid var(--bord);
-    border-radius: 8px;
-    padding: 0 18px;
-    margin-bottom: 12px;
-  }
-  details.version summary {
-    cursor: pointer;
-    padding: 14px 0;
-    font-weight: 600;
-    color: var(--or);
-    list-style-position: outside;
-  }
-  details.version summary .date { color: var(--doux); font-weight: 400; margin-left: 8px; }
-  details.version summary .actuelle {
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: #1b1608;
-    background: var(--or);
-    border-radius: 4px;
-    padding: 1px 7px;
-    margin-left: 8px;
-  }
-  details.version .corps { padding-bottom: 14px; }
-  details.version .corps p { margin: 0 0 10px; }
-  details.version .corps ul { margin: 0 0 10px; padding-left: 22px; }
-  details.version .corps a { font-size: 0.9rem; }
-</style>
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="fr" href="https://hexawar.github.io/lames-et-lanternes/">
+<link rel="alternate" hreflang="en" href="https://hexawar.github.io/lames-et-lanternes/en/">
+<script>
+// Page anglaise pour un navigateur qui n'est pas en français, comme le jeu (« Langue du système ») ;
+// le lien de langue en haut de page l'emporte (choix retenu dans le navigateur).
+try {
+  var choix = localStorage.getItem("langue");
+  if (choix === "en" || (choix !== "fr" && !/^fr\b/i.test(navigator.language || ""))) location.replace("en/");
+} catch (e) {}
+</script>
 </head>
 <body>
 
 <header class="hero">
+  <nav class="langues"><a href="en/" hreflang="en" lang="en" onclick="try { localStorage.setItem('langue', 'en'); } catch (e) {}">English</a> · <strong>Français</strong></nav>
   <div class="page">
     <img class="logo" src="logo.png" alt="Logo de Lames & Lanternes : L&L sous une lanterne et deux lames croisées">
     <h1>Lames &amp; Lanternes</h1>
@@ -180,8 +52,8 @@
     <h2>Ce qui vous attend</h2>
     <div class="grille">
       <div class="carte">
-        <h3>7 classes, 4 races</h3>
-        <p>Guerrier, roublard, magicien, clerc, barbare, paladin et rôdeur ; humain, elfe, nain et halfelin. Chaque classe a ses capacités et ses sorts, de Trait de feu à Nuée de météores.</p>
+        <h3>12 classes, 4 races</h3>
+        <p>Guerrier, roublard, magicien, clerc, barbare, paladin, rôdeur, druide, barde, ensorceleur, moine et occultiste ; humain, elfe, nain et halfelin. Chaque classe a ses capacités et ses sorts, de Trait de feu à Nuée de météores.</p>
       </div>
       <div class="carte">
         <h3>Jusqu'au niveau 20</h3>
@@ -267,7 +139,7 @@
     <h2>Installer et jouer</h2>
     <ol>
       <li>Téléchargez le fichier <code>.zip</code> de la <a href="https://github.com/Hexawar/lames-et-lanternes/releases/latest">dernière version</a>.</li>
-      <li>Décompressez-le où vous voulez, puis lancez <code>LamesEtLanternes.exe</code>.</li>
+      <li>Décompressez-le où vous voulez, puis lancez <code>LamesEtLanternes.exe</code>. Le jeu se joue en français ou en anglais (Réglages → Langue).</li>
     </ol>
     <p class="note">Le jeu n'est pas signé : au premier lancement, Windows SmartScreen peut afficher « Windows a protégé votre ordinateur ». Cliquez sur <strong>Informations complémentaires</strong> puis <strong>Exécuter quand même</strong>. Le code source complet est consultable sur GitHub.</p>
     <p>Commandes principales : flèches ou ZQSD pour se déplacer, clic pour cibler, <strong>F</strong> pour attaquer, <strong>1 à 9</strong> pour les sorts, <strong>Espace</strong> pour finir le tour, <strong>F1</strong> pour l'aide complète.</p>

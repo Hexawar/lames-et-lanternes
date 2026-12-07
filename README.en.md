@@ -13,7 +13,7 @@ Engine: **Godot 4.7** (GDScript). Minimalist graphics: colored squares and board
 
 ## Running the game
 
-**To play**: download the `.zip` of the [latest version](https://github.com/Hexawar/lames-et-lanternes/releases/latest) (Windows), unzip it and run `LamesEtLanternes.exe`. Game presentation (in French): <https://hexawar.github.io/lames-et-lanternes/>. The game starts in your system language (English unless Windows is in French); change it in **Settings → Language**.
+**To play**: download the `.zip` of the [latest version](https://github.com/Hexawar/lames-et-lanternes/releases/latest) (Windows), unzip it and run `LamesEtLanternes.exe`. Game presentation: <https://hexawar.github.io/lames-et-lanternes/en/>. The game starts in your system language (English unless Windows is in French); change it in **Settings → Language**.
 
 **Automatic updates** (included since `2026.12.03.2`, which therefore receives all later versions on its own): at launch, the game asks GitHub for the latest published version. If it is newer, a message warns the player, the zip is downloaded, its SHA-256 hash is checked, the executable is replaced and the game restarts. Heroes, saves and settings (user data folder) are kept. Without a connection, the game starts normally. The game folder must be writable (not `Program Files`); otherwise the message asks the player to download the version by hand. `-- --sans-maj` disables the check. The installed version is shown on the title screen, below the title.
 
@@ -331,7 +331,7 @@ python tools/traductions.py extraire     # adds the new texts to locale/en.po (e
 python tools/traductions.py manquants    # lists what remains to be translated
 python tools/traductions.py verifier     # fails if a translation is missing or a %s / %d differs
 ```
-The `%s` and `%d` of a translation keep the French order (Godot cannot reorder them). The check runs on every pull request. The release notes have their own English file, `data/versions.en.md` (same sections as `data/versions.md`). The GitHub release text is in English, then French; the download page stays in French.
+The `%s` and `%d` of a translation keep the French order (Godot cannot reorder them). The check runs on every pull request. The release notes have their own English file, `data/versions.en.md` (same sections as `data/versions.md`). The GitHub release text is in English, then French. The presentation page exists in both languages (`docs/index.html`, `docs/en/index.html`, shared style in `docs/style.css`, a link from one to the other at the top right); a browser that is not in French is sent to the English page, unless the visitor has chosen French. A change to one goes into the other.
 
 This README is the English translation of [README.md](README.md), the reference version: a change to one goes into the other in the same pull request.
 

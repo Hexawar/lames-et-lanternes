@@ -13,7 +13,7 @@ Moteur : **Godot 4.7** (GDScript), graphismes minimalistes : cases colorées et 
 
 ## Lancer le jeu
 
-**Pour jouer** : téléchargez le `.zip` de la [dernière version](https://github.com/Hexawar/lames-et-lanternes/releases/latest) (Windows), décompressez-le et lancez `LamesEtLanternes.exe`. Présentation du jeu : <https://hexawar.github.io/lames-et-lanternes/>.
+**Pour jouer** : téléchargez le `.zip` de la [dernière version](https://github.com/Hexawar/lames-et-lanternes/releases/latest) (Windows), décompressez-le et lancez `LamesEtLanternes.exe`. Présentation du jeu : <https://hexawar.github.io/lames-et-lanternes/> (en anglais : <https://hexawar.github.io/lames-et-lanternes/en/>).
 
 **Mise à jour automatique** (incluse depuis la `2026.12.03.2`, qui reçoit donc toute seule les versions suivantes) : au lancement, le jeu demande à GitHub la dernière version publiée. Si elle est plus récente, un message prévient le joueur, le zip est téléchargé, son empreinte SHA-256 est vérifiée, l'exécutable est remplacé et le jeu redémarre. Les héros, sauvegardes et réglages (dossier de données utilisateur) sont conservés. Sans connexion, le jeu démarre normalement. Le dossier du jeu doit être accessible en écriture (pas `Program Files`), sinon le message invite à télécharger la version à la main. `-- --sans-maj` désactive la vérification. La version installée est affichée sur l'écran d'accueil, sous le titre.
 
@@ -331,7 +331,7 @@ python tools/traductions.py extraire     # ajoute les nouveaux textes à locale/
 python tools/traductions.py manquants    # liste ce qui reste à traduire
 python tools/traductions.py verifier     # échoue s'il manque une traduction ou si un %s / %d diffère
 ```
-Les `%s` et `%d` d'une traduction gardent l'ordre du français (Godot ne sait pas les réordonner). La vérification tourne à chaque pull request. Les notes de version ont leur propre fichier anglais, `data/versions.en.md` (mêmes sections que `data/versions.md`). Le texte des releases GitHub est en anglais puis en français ; la page de téléchargement reste en français.
+Les `%s` et `%d` d'une traduction gardent l'ordre du français (Godot ne sait pas les réordonner). La vérification tourne à chaque pull request. Les notes de version ont leur propre fichier anglais, `data/versions.en.md` (mêmes sections que `data/versions.md`). Le texte des releases GitHub est en anglais puis en français. La page de présentation existe dans les deux langues (`docs/index.html`, `docs/en/index.html`, style commun dans `docs/style.css`, lien de l'une à l'autre en haut à droite) ; un navigateur qui n'est pas en français est envoyé sur la page anglaise, sauf si le visiteur a choisi le français. Une modification de l'une se reporte dans l'autre.
 
 [README.en.md](README.en.md) est la traduction anglaise de ce README, qui fait référence : une modification de l'un se reporte dans l'autre, dans la même pull request.
 
