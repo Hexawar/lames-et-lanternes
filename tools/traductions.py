@@ -5,7 +5,8 @@ Chaque texte français du code (chaîne entre guillemets dans scripts/**/*.gd) s
 fixes des Label, Button et infobulles ; les textes composés passent par tr() (voir le README).
 
     python tools/traductions.py extraire     # ajoute à locale/en.po les nouveaux textes (msgstr vide)
-    python tools/traductions.py verifier     # échoue s'il reste des textes sans traduction
+    python tools/traductions.py verifier     # échoue s'il reste des textes sans traduction, ou si une
+                                             # traduction est elle-même un texte français traduit autrement
     python tools/traductions.py manquants    # liste les textes sans traduction (fichier:ligne)
 
 Une chaîne qui n'est pas un texte affiché (identifiant, chemin, couleur...) est ignorée d'office
@@ -187,8 +188,14 @@ def main(argv):
             bad.append(k)
     for k in bad:
         print("FORMAT DIFFÉRENT : %r" % k)
-    print("%d textes, %d sans traduction, %d formats différents" % (len(found), len(missing), len(bad)))
-    return 1 if (missing or bad) and cmd == "verifier" else 0
+    # Une traduction qui est elle-même un texte français traduit autrement serait retraduite par
+    # erreur (Lang.f traduit ses arguments, Godot les textes des Label) : « Rôdeur » -> « Ranger »,
+    # puis « Ranger » (le verbe) -> « Stow ». Changer alors le texte français de l'un des deux.
+    clash = [k for k, v in entries.items() if k and v and v != k and entries.get(v) not in (None, "", v)]
+    for k in clash:
+        print("TRADUCTION RETRADUITE : %r -> %r -> %r" % (k, entries[k], entries[entries[k]]))
+    print("%d textes, %d sans traduction, %d formats différents, %d retraduites" % (len(found), len(missing), len(bad), len(clash)))
+    return 1 if (missing or bad or clash) and cmd == "verifier" else 0
 
 
 if __name__ == "__main__":

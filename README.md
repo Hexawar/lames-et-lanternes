@@ -333,7 +333,7 @@ After adding or changing a text:
 ```
 python tools/traductions.py extraire     # adds the new texts to locale/en.po (empty translation)
 python tools/traductions.py manquants    # lists what remains to be translated
-python tools/traductions.py verifier     # fails if a translation is missing or a %s / %d differs
+python tools/traductions.py verifier     # fails if a translation is missing, a %s / %d differs, or a translation is itself a French text translated differently
 ```
 The `%s` and `%d` of a translation keep the French order (Godot cannot reorder them). The check runs on every pull request. The release notes have their own English file, `data/versions.en.md` (same sections as `data/versions.md`). The GitHub release text is in English, then French. The presentation page exists in both languages: `docs/index.html` in English at the site's main address, `docs/fr/index.html` in French (shared style in `docs/style.css`, a link from one to the other at the top right); a browser in French is sent to the French page, unless the visitor has chosen English. A change to one goes into the other. The game's executable and the repository description on GitHub are in English.
 
