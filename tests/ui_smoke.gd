@@ -120,7 +120,7 @@ func _run() -> void:
 	check(news_btn != null, "bouton Nouveautés sur l'écran d'accueil")
 	var menu = main._screen
 	check(menu.buttons.has("campaigns") and menu.buttons.has("expedition") and menu.buttons.has("guild") and menu.buttons.has("load") and menu.buttons.has("settings") and menu.buttons.has("quit"), "menu : campagnes, expédition libre, guilde, charger, réglages, quitter")
-	check(menu.buttons.has("continue") == (session.latest_slot(true) != ""), "menu : « Continuer » seulement s'il y a une expédition en cours")
+	check(menu.buttons.has("continue") and menu.buttons["continue"].disabled == (session.latest_slot(true) == ""), "menu : « Continuer » grisé sans expédition en cours")
 	var menu_texts: Array = menu.find_children("*", "Label", true, false).map(func(l): return l.text)
 	check(not menu_texts.any(func(t): return t.contains("po ·") or t.contains("héros ·")), "menu : plus de résumé de la guilde (héros, po, potions)")
 	check(not menu.find_children("*", "Button", true, false).any(func(b): return b.text.contains("Multijoueur")), "menu : plus de bouton Multijoueur")
@@ -807,14 +807,14 @@ func _run() -> void:
 		"la sauvegarde de l'emplacement 2 appartient désormais à une expédition terminée")
 	main.show_menu()
 	await _frames(2)
-	check(not main._screen.buttons.has("continue") and not main._screen.buttons["load"].disabled,
-		"expédition terminée : plus de « Continuer l'expédition », « Charger » reste disponible")
+	check(main._screen.buttons["continue"].disabled and not main._screen.buttons["load"].disabled,
+		"expédition terminée : « Continuer l'expédition » grisé, « Charger » reste disponible")
 	session.state = GameState.new()
 	session.state.setup_new_game([Creature.from_dict(session.guild.heroes[0].to_dict())], 5)
 	session.save_game("3")
 	main.show_menu()
 	await _frames(2)
-	check(not session.is_finished("3") and session.latest_slot(true) == "3" and main._screen.buttons.has("continue"),
+	check(not session.is_finished("3") and session.latest_slot(true) == "3" and not main._screen.buttons["continue"].disabled,
 		"une nouvelle expédition des mêmes héros se continue")
 	session.delete_save("3")
 	session.state.get_creature(session.state.hero_ids[0]).uid = 0

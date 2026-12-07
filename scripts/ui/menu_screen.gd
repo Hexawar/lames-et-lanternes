@@ -53,29 +53,32 @@ func _ready() -> void:
 	box.add_child(sub)
 	box.add_child(_spacer(10))
 
-	# Seulement si une expédition est en cours : pas pour une sauvegarde d'une expédition terminée.
+	# Grisé sans expédition en cours (aucune sauvegarde, ou seulement celles d'expéditions terminées).
 	var cont_slot := Session.latest_slot(true)
 	var can_continue := cont_slot != ""
-	if can_continue:
-		# Deux lignes de tailles différentes : l'action, puis le lieu de la partie en cours.
-		var cont := _button(box, "continue", "", func(): continue_pressed.emit(), true)
-		cont.custom_minimum_size = Vector2(0, 70)
-		var lines := VBoxContainer.new()
-		lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		lines.alignment = BoxContainer.ALIGNMENT_CENTER
-		lines.add_theme_constant_override("separation", 0)
-		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cont.add_child(lines)
-		for part in [[Lang.t("Continuer l'expédition"), 21, GOLD], [_save_place(cont_slot), 15, Color("#d9c48a")]]:
-			var l := Label.new()
-			l.text = part[0]
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			l.add_theme_font_size_override("font_size", part[1])
-			if part[1] > 18:
-				l.add_theme_font_override("font", cont.get_theme_font("font"))   # gras, comme les boutons
-			l.add_theme_color_override("font_color", part[2])
-			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			lines.add_child(l)
+	# Deux lignes de tailles différentes : l'action, puis le lieu de la partie en cours.
+	var cont := _button(box, "continue", "", func(): continue_pressed.emit(), can_continue)
+	cont.custom_minimum_size = Vector2(0, 70)
+	cont.disabled = not can_continue
+	if not can_continue:
+		cont.tooltip_text = Lang.t("Aucune expédition en cours : partez en campagne ou en expédition libre.")
+	var lines := VBoxContainer.new()
+	lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.add_theme_constant_override("separation", 0)
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cont.add_child(lines)
+	var place := _save_place(cont_slot) if can_continue else Lang.t("Aucune expédition en cours")
+	for part in [[Lang.t("Continuer l'expédition"), 21, GOLD], [place, 15, Color("#d9c48a")]]:
+		var l := Label.new()
+		l.text = part[0]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", part[1])
+		if part[1] > 18:
+			l.add_theme_font_override("font", cont.get_theme_font("font"))   # gras, comme les boutons
+		l.add_theme_color_override("font_color", part[2] if can_continue else cont.get_theme_color("font_disabled_color"))
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lines.add_child(l)
 	var camp := _button(box, "campaigns", Lang.t("Campagnes"), func(): campaigns_pressed.emit(), not can_continue)
 	camp.tooltip_text = Lang.t("Les histoires de la guilde, chapitre après chapitre.")
 	var free_btn := _button(box, "expedition", Lang.t("Expédition libre"), func(): new_game_pressed.emit())
