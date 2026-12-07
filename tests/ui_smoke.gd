@@ -118,6 +118,12 @@ func _run() -> void:
 		if b.text == "Nouveautés":
 			news_btn = b
 	check(news_btn != null, "bouton Nouveautés sur l'écran d'accueil")
+	var menu = main._screen
+	check(menu.buttons.has("campaigns") and menu.buttons.has("expedition") and menu.buttons.has("guild") and menu.buttons.has("load") and menu.buttons.has("settings") and menu.buttons.has("quit"), "menu : campagnes, expédition libre, guilde, charger, réglages, quitter")
+	check(menu.buttons.has("continue") == session.has_save(), "menu : « Continuer » seulement s'il y a une sauvegarde")
+	var menu_texts: Array = menu.find_children("*", "Label", true, false).map(func(l): return l.text)
+	check(not menu_texts.any(func(t): return t.contains("po ·") or t.contains("héros ·")), "menu : plus de résumé de la guilde (héros, po, potions)")
+	check(not menu.find_children("*", "Button", true, false).any(func(b): return b.text.contains("Multijoueur")), "menu : plus de bouton Multijoueur")
 	news_btn.pressed.emit()
 	await _frames(2)
 	var news_win = main.get_children().filter(func(c): return c.get_script() == load("res://scripts/ui/news.gd"))
@@ -803,7 +809,7 @@ func _run() -> void:
 	await _frames(2)
 	var pc = main._screen
 	var board_before: Array = session.guild.board().duplicate(true)
-	check(pc._contract_btns.size() == Contracts.BOARD_SIZE + 2 and pc.contract_index == -1 and pc.campaign_btn != null, "tableau des contrats et campagne proposés, expédition libre par défaut")
+	check(pc._contract_btns.size() == Contracts.BOARD_SIZE + 1 and pc.contract_index == -1 and pc.campaign_btn == null, "expédition libre : tableau des contrats, sans la campagne, expédition libre par défaut")
 	pc._contract_btns[1].pressed.emit()
 	check(pc.contract_index == 0 and "Prime :" in pc._contract_info.text, "contrat choisi : objectif et prime affichés")
 	pc._start()
@@ -847,17 +853,30 @@ func _run() -> void:
 	check(main._screen.overlay_summary.text.contains("pas de renommée en difficulté facile"), "bilan : pas de renommée en facile")
 	session.last_difficulty = "normal"
 
-	# --- campagne : onglet de la guilde, chapitre préparé, réussi, puis chapitre raté
+	# --- campagne : écran Campagnes depuis le menu, chapitre préparé, réussi, puis chapitre raté
 	main.show_guild()
 	await _frames(2)
+	check(main._screen.tabs.get_node_or_null("Campagne") == null, "guilde : plus d'onglet Campagne")
+	main.show_menu()
+	await _frames(2)
+	main._screen.buttons["campaigns"].pressed.emit()
+	await _frames(2)
 	var gc = main._screen
-	check(gc.tabs.get_node_or_null("Campagne") != null and gc.campaign_text.text.contains(Campaign.data()["name"]) and gc.campaign_text.text.contains("Chapitre 1 : La crypte profanée"), "guilde : onglet Campagne, premier chapitre présenté")
-	check(gc.campaign_btn.visible and not gc.campaign_btn.disabled and gc.campaign_btn.text == "Préparer le chapitre 1", "guilde : bouton du premier chapitre")
-	check(gc.campaign_text.text.contains("Chapitre 2 : à découvrir"), "guilde : chapitres suivants cachés")
-	gc.campaign_btn.pressed.emit()
+	check(gc.get_script().resource_path.ends_with("campaign_screen.gd") and gc.campaign_btns.size() == Campaign.ids().size(), "menu : bouton Campagnes, écran des campagnes")
+	check(gc.campaign_btns[Campaign.DEFAULT].button_pressed and gc.campaign_btns[Campaign.DEFAULT].text.contains("À commencer"), "campagnes : la première choisie, pas commencée")
+	check(gc.campaign_text.text.contains(Campaign.data()["name"]) and gc.campaign_text.text.contains("Chapitre 1 : La crypte profanée"), "campagnes : premier chapitre présenté")
+	check(gc.chapter_btn.visible and not gc.chapter_btn.disabled and gc.chapter_btn.text == "Préparer le chapitre 1", "campagnes : bouton du premier chapitre")
+	check(gc.campaign_text.text.contains("Chapitre 2 : à découvrir") and not gc.end_row.visible, "campagnes : chapitres suivants cachés, pas d'épilogue")
+	gc.chapter_btn.pressed.emit()
 	await _frames(2)
 	pc = main._screen
 	check(pc.contract_index == session.CAMPAIGN and pc.campaign_btn.button_pressed and pc._contract_info.text.contains("Niveau conseillé"), "écran du groupe : chapitre 1 présélectionné")
+	pc.back_requested.emit()
+	await _frames(2)
+	check(main._screen.get_script().resource_path.ends_with("campaign_screen.gd"), "écran du groupe : le retour ramène aux campagnes")
+	main.show_party(true)
+	await _frames(2)
+	pc = main._screen
 	pc._start()
 	await _frames(10)
 	st = session.state
@@ -886,35 +905,36 @@ func _run() -> void:
 	session.state_changed.emit()
 	await _frames(3)
 	check(Campaign.done(session.guild) == 1 and main._screen.overlay_summary.text.contains("non réussi"), "chapitre 2 raté (prisonnier non libéré) : à retenter")
-	main.show_guild()
+	main.show_campaigns()
 	await _frames(2)
-	check(main._screen.campaign_text.text.contains("✓") and main._screen.campaign_btn.text == "Préparer le chapitre 2", "guilde : chapitre 1 réussi, chapitre 2 à préparer")
+	check(main._screen.campaign_text.text.contains("✓") and main._screen.chapter_btn.text == "Préparer le chapitre 2", "campagnes : chapitre 1 réussi, chapitre 2 à préparer")
+	check(main._screen.campaign_btns[Campaign.DEFAULT].text.contains("Chapitre 2 sur 5"), "campagnes : avancement dans la liste")
 
 	# --- campagne, étape 2 : choix entre deux chapitres, dernier chapitre, épilogue
-	session.guild.campaign["done"] = 2
-	main.show_guild()
+	Campaign.progress(session.guild)["done"] = 2
+	main.show_campaigns()
 	await _frames(2)
 	gc = main._screen
-	check(gc.choice_box.visible and gc.choice_btns.has("guide") and gc.choice_btns.has("villages") and not gc.campaign_btn.visible, "guilde : choix de Maëlle avant le chapitre 3, chapitre bloqué")
+	check(gc.choice_box.visible and gc.choice_btns.has("guide") and gc.choice_btns.has("villages") and not gc.chapter_btn.visible, "campagnes : choix de Maëlle avant le chapitre 3, chapitre bloqué")
 	main.show_party(true)
 	await _frames(2)
 	check(main._screen.contract_index == -1 and main._screen.campaign_btn == null, "écran du groupe : pas de chapitre tant qu'un choix attend")
-	main.show_guild()
+	main.show_campaigns()
 	await _frames(2)
 	gc = main._screen
 	gc.choice_btns["guide"].pressed.emit()
 	await _frames(2)
-	check(Campaign.choices_of(session.guild).get("maelle", "") == "guide" and gc.campaign_btn.visible and gc.campaign_btn.text == "Préparer le chapitre 3", "choix fait : chapitre 3 à préparer")
-	check(gc.campaign_text.text.contains("Choix : Qu'elle guide la guilde") and gc.campaign_text.text.contains("Vos choix"), "guilde : choix rappelé et effet sur le chapitre")
-	session.guild.campaign["done"] = 4
-	session.guild.campaign["choices"]["lanterne"] = "garder"
+	check(Campaign.choices_of(session.guild).get("maelle", "") == "guide" and gc.chapter_btn.visible and gc.chapter_btn.text == "Préparer le chapitre 3", "choix fait : chapitre 3 à préparer")
+	check(gc.campaign_text.text.contains("Choix : Qu'elle guide la guilde") and gc.campaign_text.text.contains("Vos choix"), "campagnes : choix rappelé et effet sur le chapitre")
+	Campaign.progress(session.guild)["done"] = 4
+	Campaign.progress(session.guild)["choices"]["lanterne"] = "garder"
 	gc.refresh()
 	await _frames(2)
-	check(gc.choice_btns.has("poursuivre"), "guilde : choix de la faille avant le dernier chapitre")
+	check(gc.choice_btns.has("poursuivre"), "campagnes : choix de la faille avant le dernier chapitre")
 	gc.choice_btns["poursuivre"].pressed.emit()
 	await _frames(2)
-	check(gc.campaign_btn.text == "Préparer le chapitre 5" and gc.campaign_text.text.contains("Le cœur des ténèbres") and gc.campaign_text.text.contains("5 étages"), "guilde : dernier chapitre réglé par les choix")
-	gc.campaign_btn.pressed.emit()
+	check(gc.chapter_btn.text == "Préparer le chapitre 5" and gc.campaign_text.text.contains("Le cœur des ténèbres") and gc.campaign_text.text.contains("5 étages"), "campagnes : dernier chapitre réglé par les choix")
+	gc.chapter_btn.pressed.emit()
 	await _frames(2)
 	pc = main._screen
 	check(pc.campaign_btn.button_pressed and pc._contract_info.text.contains("Vos choix") and pc._contract_info.text.contains("Rattraper Morvan"), "écran du groupe : dernier chapitre et effets des choix")
@@ -936,10 +956,11 @@ func _run() -> void:
 	ep.back_requested.emit()
 	await _frames(2)
 	gc = main._screen
-	check(gc.epilogue_btn.get_parent().visible and not gc.campaign_btn.visible and gc.campaign_text.text.contains("La campagne est terminée"), "guilde : campagne terminée, épilogue à revoir")
+	check(gc.get_script().resource_path.ends_with("campaign_screen.gd") and gc.end_row.visible and not gc.chapter_btn.visible and gc.campaign_text.text.contains("La campagne est terminée"), "écran de fin : retour aux campagnes, campagne terminée, épilogue à revoir")
+	check(gc.campaign_btns[Campaign.DEFAULT].text.contains("Terminée"), "campagnes : campagne terminée dans la liste")
 	gc._restart_campaign()
 	await _frames(2)
-	check(Campaign.done(session.guild) == 0 and gc.campaign_btn.text == "Préparer le chapitre 1" and session.guild.stat("campaigns") == 1, "campagne recommencée, succès conservés")
+	check(Campaign.done(session.guild) == 0 and gc.chapter_btn.text == "Préparer le chapitre 1" and session.guild.stat("campaigns") == 1, "campagne recommencée, succès conservés")
 	renown_c += session.guild.renown - renown_5
 
 	# --- défaite : le groupe meurt, l'équipement est perdu

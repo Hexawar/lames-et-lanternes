@@ -31,9 +31,9 @@ Engine: **Godot 4.7** (GDScript). Minimalist graphics: colored squares and board
 
 ## How it plays
 
-**First game**: a tutorial accompanies the first expedition. With no heroes, the "New expedition" screen offers to recruit a **recommended party** in one click (dwarf fighter, human cleric, elf wizard, halfling rogue). In game, ten short tips appear at the bottom left of the map, each only once and when it is useful: movement, contract, combat, spells, healing, fallen heroes, level up, chest, trap, stairs. "Got it" moves to the next one, "Disable the tutorial" stops it, and **Settings → Replay the tutorial** starts it again from the beginning. A player who has already made an expedition or has experienced heroes does not see it by default.
+**First game**: a tutorial accompanies the first expedition. With no heroes, the expedition screen offers to recruit a **recommended party** in one click (dwarf fighter, human cleric, elf wizard, halfling rogue). In game, ten short tips appear at the bottom left of the map, each only once and when it is useful: movement, contract, combat, spells, healing, fallen heroes, level up, chest, trap, stairs. "Got it" moves to the next one, "Disable the tutorial" stops it, and **Settings → Replay the tutorial** starts it again from the beginning. A player who has already made an expedition or has experienced heroes does not see it by default.
 
-1. **The guild** ("Heroes and equipment" menu): your heroes are permanent. Recruit up to 12: race (human, elf, dwarf, halfling), class (fighter, rogue, wizard, cleric, barbarian, paladin, ranger, druid, bard, sorcerer, monk, warlock: the twelve SRD classes), ability scores by **4d6 keeping the best 3** or the standard array. Each recruit arrives with their class's starting equipment. Each hero's sheet shows their miniature, statistics and equipment (weapon, ranged weapon, armor, shield, amulet, ring, cloak, wand), which is changed from the shared **Vault**. The **Merchant** sells weapons, armor, potions and scrolls at SRD prices and buys at half price (scrolls included: the Vault lists them after the equipment, with the classes that can read them). Class proficiencies are respected (a wizard wears neither armor nor shield, a two-handed weapon rules out the shield).
+1. **The guild** ("Guild" button of the main menu): your heroes are permanent. Recruit up to 12: race (human, elf, dwarf, halfling), class (fighter, rogue, wizard, cleric, barbarian, paladin, ranger, druid, bard, sorcerer, monk, warlock: the twelve SRD classes), ability scores by **4d6 keeping the best 3** or the standard array. Each recruit arrives with their class's starting equipment. Each hero's sheet shows their miniature, statistics and equipment (weapon, ranged weapon, armor, shield, amulet, ring, cloak, wand), which is changed from the shared **Vault**. The **Merchant** sells weapons, armor, potions and scrolls at SRD prices and buys at half price (scrolls included: the Vault lists them after the equipment, with the classes that can read them). Class proficiencies are respected (a wizard wears neither armor nor shield, a two-handed weapon rules out the shield).
    **Contracts**: the guild offers 3 contracts of different types, renewed after each expedition. You pick one when setting out (or none: free expedition). The bounty is paid if the party returns victorious with the goal met; it is worth the contract's rate × the depth of the last floor, +10% per point of renown (up to +100%). Each successful contract gives 1 point of renown, except on Easy (the bounty is still paid); from 3 points, a contract on the board (★) also promises a unique item, if any remain to be found. Progress is shown in game below the header.
 
    | Contract | Goal | Rate |
@@ -44,9 +44,9 @@ Engine: **Godot 4.7** (GDScript). Minimalist graphics: colored squares and board
    | Relic | A relic is hidden in the secret room of a floor 2 to 4: open its chest before leaving the floor | 60 gp |
    | Forced March | Defeat the lord without ever resting | 80 gp |
 
-   **Campaign** (the guild's "Campaign" tab): "The Black Lantern", a series of written expeditions, the **chapters**, tied together by a story. Each chapter sets its theme, number of floors, goal and a named lord, and opens and closes with a short text. "Prepare chapter" opens the party screen with the chosen chapter (it also appears among the contracts). A chapter's last floor is at least at its minimum depth, the previous floors one step lower each; a party clearly stronger than recommended faces the depth's ordinary lord, if it is more fearsome, under the chapter's title. Once successful (victorious return, goal met), a chapter earns a bounty (its rate × the depth of the last floor, renown included) and one point of renown (except on Easy), and unlocks the next one; if failed, it can be tried again. Between two chapters, free expeditions and contracts let the heroes grow.
+   **Campaign** ("Campaigns" button of the main menu): the Campaigns screen lists the campaigns, each with its progress (not started, current chapter, completed), and shows the one you pick; there is only one for now, "The Black Lantern", a series of written expeditions, the **chapters**, tied together by a story. Each chapter sets its theme, number of floors, goal and a named lord, and opens and closes with a short text. "Prepare chapter" opens the party screen with that chapter (going back returns to the campaigns); a free expedition does not offer it. A chapter's last floor is at least at its minimum depth, the previous floors one step lower each; a party clearly stronger than recommended faces the depth's ordinary lord, if it is more fearsome, under the chapter's title. Once successful (victorious return, goal met), a chapter earns a bounty (its rate × the depth of the last floor, renown included) and one point of renown (except on Easy), and unlocks the next one; if failed, it can be tried again. Between two chapters, free expeditions and contracts let the heroes grow.
 
-   **Campaign choices**: after chapters 2, 3 and 4, the guild makes a choice (in the "Campaign" tab) before it can set out for the next chapter. Each option has an immediate effect or shapes the following chapters, and the epilogue takes it into account:
+   **Campaign choices**: after chapters 2, 3 and 4, the guild makes a choice (in the Campaigns screen) before it can set out for the next chapter. Each option has an immediate effect or shapes the following chapters, and the epilogue takes it into account:
 
    | After | Choice | Option | Effect |
    |---|---|---|---|
@@ -57,7 +57,7 @@ Engine: **Godot 4.7** (GDScript). Minimalist graphics: colored squares and board
    | Chapter 4 | The rift | Pursue him at once | Chapter 5 in 5 floors, Nightbringer at 75% of its HP, but without ever resting |
    | | | Prepare the assault | Chapter 5 in 7 floors, rest allowed, 3 extra potions of healing at the start |
 
-   **End of the campaign**: once chapter 5 is won, an ending screen tells the epilogue according to the choices, with the guild's heroes and the campaign's summary (expeditions, failed chapters). The "Campaign" tab then lets you see the epilogue again or **restart the campaign** to make other choices; achievements, statistics and items are kept.
+   **End of the campaign**: once chapter 5 is won, an ending screen tells the epilogue according to the choices, with the guild's heroes and the campaign's summary (expeditions, failed chapters). The Campaigns screen then lets you see the epilogue again or **restart the campaign** to make other choices; achievements, statistics and items are kept.
 
    | Chapter | Theme | Floors | Goal | Minimum depth | Recommended level | Rate |
    |---|---|---|---|---|---|---|
@@ -78,7 +78,7 @@ Engine: **Godot 4.7** (GDScript). Minimalist graphics: colored squares and board
    | Library | 500 gp | A hero studies and gains a level: 1 gp per 2 missing XP, up to the level of the guild's best living hero minus 1. A recruit can thus catch up with the veterans. |
    **Achievements and statistics** ("Achievements" tab): the guild adds up the statistics of all its expeditions (victories, defeats, monsters and lords defeated, dragons, greatest depth, heroes dropped to 0 HP and heroes killed, gold brought back, contracts and campaign chapters won, campaigns completed) and unlocks 19 achievements, announced in the expedition summary or in the guild: first victory, 10 victories, 100 then 1,000 monsters, a dragon, depth 10 then 20, a victory without any hero falling, a victory without resting, 10,000 gp brought back, 5 contracts, a hero at level 10 then 20, 3 then 9 unique items, all 3 buildings, a campaign chapter won, the campaign completed, then completed without failing a single chapter. Achievements still to come show their progress.
 
-2. **New expedition**: pick 1 to 4 living heroes from the guild's **gallery** of miniatures: a click adds or removes a hero, their number sets the marching order (no. 1 leads the party) and the card on the right details the hero under the mouse (HP, AC, ability scores, attacks, spells, equipment). Then pick the difficulty and, if you like, a **contract** (see above). The guild's potions and scrolls go with them. The dungeon adapts to the party's level: its **depth** (1 to 20) is the greater of the floor and the party's reference level, and sets the monsters met, the dungeon lord, the gold and the quality of the loot (+1, +2 from depth 4, +3 from 11). The **difficulty** is chosen at the start:
+2. **Free expedition**: pick 1 to 4 living heroes from the guild's **gallery** of miniatures: a click adds or removes a hero, their number sets the marching order (no. 1 leads the party) and the card on the right details the hero under the mouse (HP, AC, ability scores, attacks, spells, equipment). Then pick the difficulty and, if you like, a **contract** (see above). The guild's potions and scrolls go with them. The dungeon adapts to the party's level: its **depth** (1 to 20) is the greater of the floor and the party's reference level, and sets the monsters met, the dungeon lord, the gold and the quality of the loot (+1, +2 from depth 4, +3 from 11). The **difficulty** is chosen at the start:
 
    | | Easy | Normal | Hard |
    |---|---|---|---|
@@ -210,7 +210,7 @@ Cantrips gain a die at levels 5, 11 and 17. **Revivify** brings back a hero who 
 ## Saves
 
 - 5 slots to choose from (pause menu or F5, outside combat), plus an **autosave** on each new floor and when returning to the menu.
-- Main menu: "Continue expedition" resumes the most recent save, "Load a game" shows all the saves (party, floor, level, gold, date), which can be deleted.
+- Main menu: "Continue expedition" resumes the most recent save (its location is shown under the button, which only appears when there is a save), "Load" shows all the saves (party, floor, level, gold, date), which can be deleted.
 - On defeat, only the autosave is erased: your manual slots remain available to try again.
 - Files: `%APPDATA%\Godot\app_userdata\Lames & Lanternes\sauvegardes\`, the guild in `guilde.txt` in the same place. The tests use a separate folder.
 
@@ -275,6 +275,8 @@ scripts/
   ui/sons.gd            "Sons" autoload: sound effects, cross-faded music, volumes
   ui/                   menu, character creation, game screen, map rendering
   ui/tutorial.gd        first-expedition tutorial: in-game tips, recommended party
+  ui/menu_screen.gd     main menu: continue, campaigns, free expedition, guild, load, settings, what's new
+  ui/campaign_screen.gd Campaigns screen: list of campaigns, chapters, choices between chapters, epilogue
   ui/epilogue_screen.gd campaign ending screen: epilogue according to the choices, heroes, summary
   ui/updater.gd         automatic update from GitHub releases (exported Windows game)
 locale/en.po            English translation of the game's texts

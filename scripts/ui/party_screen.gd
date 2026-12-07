@@ -40,8 +40,9 @@ var difficulty: String = "normal"
 var _diff_btns: Dictionary = {}   # clé -> Button
 var _depth_label: Label
 ## Contrat choisi : -1 pour une expédition libre, Session.CAMPAIGN pour le prochain chapitre de
-## la campagne, sinon indice dans le tableau de la guilde. À fixer avant l'affichage pour
-## présélectionner la campagne.
+## la campagne, sinon indice dans le tableau de la guilde. Session.CAMPAIGN, fixé avant
+## l'affichage (écran Campagnes), présélectionne le chapitre : c'est seulement alors qu'il est
+## proposé à côté des contrats.
 var contract_index := -1
 var _contract_btns: Array = []   # bouton n° 0 : expédition libre, puis un par contrat, puis la campagne
 var campaign_btn: Button = null
@@ -63,7 +64,11 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
-	v.add_child(UiAssets.title(Lang.t("Nouvelle expédition"), 30))
+	var from_campaign := contract_index == Session.CAMPAIGN
+	if from_campaign:
+		v.add_child(UiAssets.title(Lang.f("Campagne « %s »", [Lang.t(Campaign.data(Campaign.id_of(Session.guild))["name"])]), 30))
+	else:
+		v.add_child(UiAssets.title(Lang.t("Expédition libre"), 30))
 	info = Label.new()
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_theme_color_override("font_color", Color(0.72, 0.72, 0.78))
@@ -120,8 +125,8 @@ func _ready() -> void:
 	# contrat
 	var ctitle := HBoxContainer.new()
 	v.add_child(ctitle)
-	# Chapitre proposé seulement s'il n'attend pas un choix de la guilde (onglet Campagne).
-	var chapter_index := Campaign.available_index(Session.guild)
+	# Chapitre proposé seulement depuis l'écran Campagnes, et s'il n'attend pas un choix de la guilde.
+	var chapter_index := Campaign.available_index(Session.guild) if from_campaign else -1
 	if contract_index == Session.CAMPAIGN and chapter_index < 0:
 		contract_index = -1
 	var cl := Label.new()
@@ -153,7 +158,7 @@ func _ready() -> void:
 		cb.custom_minimum_size = Vector2(0, 36)
 		if i == Session.CAMPAIGN:
 			cb.text = Lang.t("Campagne · ") + Contracts.title(Campaign.next_contract(Session.guild))
-			cb.tooltip_text = Lang.f("Campagne « %s » : le prochain chapitre de l'histoire. Voir l'onglet Campagne de la guilde.", [Lang.t(Campaign.data()["name"])])
+			cb.tooltip_text = Lang.f("Campagne « %s » : le prochain chapitre de l'histoire. Voir l'écran Campagnes du menu.", [Lang.t(Campaign.data(Campaign.id_of(Session.guild))["name"])])
 			campaign_btn = cb
 		else:
 			cb.text = "Expédition libre" if i < 0 else Contracts.title(board[i]) + ("  ★" if board[i].get("unique", false) else "")

@@ -12,9 +12,11 @@ extends RefCounted
 ## immédiat (or, objet unique) ou réglage des chapitres suivants (contract : clés ajoutées à leur
 ## contrat, voir GameState). Le dernier chapitre réussi, l'épilogue raconte la fin selon ces choix.
 ##
-## L'avancement est rangé dans la guilde : Guild.campaign = {"id", "done" (chapitres réussis),
-## "choices" (id du choix -> option), "attempts" et "fails" (expéditions de campagne, chapitres
-## manqués, depuis le début de la campagne), "runs" (campagnes terminées puis recommencées)}.
+## L'avancement est rangé dans la guilde, une entrée par campagne : Guild.campaigns[id] =
+## {"done" (chapitres réussis), "choices" (id du choix -> option), "attempts" et "fails"
+## (expéditions de campagne, chapitres manqués, depuis le début de la campagne), "runs"
+## (campagnes terminées puis recommencées)}. Guild.campaign_id est la campagne choisie dans
+## l'écran Campagnes : celle que les fonctions ci-dessous suivent quand on ne leur en donne pas.
 ##
 ## Un chapitre :
 ##   title, theme (GameData.THEMES), floors (nombre d'étages), kind (type d'objectif : "seigneur"
@@ -136,49 +138,74 @@ static func chapters(id: String = DEFAULT) -> Array:
 	return data(id)["chapters"]
 
 
+## Ids des campagnes, dans l'ordre de l'écran Campagnes.
+static func ids() -> Array:
+	return CAMPAIGNS.keys()
+
+
+## Campagne choisie par la guilde (Guild.campaign_id), la première si aucune ne l'est.
+static func id_of(guild: Guild) -> String:
+	return guild.campaign_id if CAMPAIGNS.has(guild.campaign_id) else DEFAULT
+
+
+## Id de campagne à suivre : celui donné, sinon la campagne choisie par la guilde.
+static func _cid(guild: Guild, id: String) -> String:
+	return id if id != "" else id_of(guild)
+
+
+## Avancement de la guilde dans une campagne (Guild.campaigns[id], créé vide au besoin) : le
+## dictionnaire rangé dans la guilde, qu'on peut modifier directement.
+static func progress(guild: Guild, id: String = "") -> Dictionary:
+	var cid := _cid(guild, id)
+	if not guild.campaigns.has(cid):
+		guild.campaigns[cid] = {}
+	return guild.campaigns[cid]
+
+
+## La guilde a-t-elle commencé cette campagne (au moins une expédition ou un chapitre réussi) ?
+static func started(guild: Guild, id: String = "") -> bool:
+	var p: Dictionary = guild.campaigns.get(_cid(guild, id), {})
+	return int(p.get("attempts", 0)) > 0 or int(p.get("done", 0)) > 0 or int(p.get("runs", 0)) > 0
+
+
 ## Chapitres réussis par la guilde.
-static func done(guild: Guild) -> int:
-	return int(guild.campaign.get("done", 0))
+static func done(guild: Guild, id: String = "") -> int:
+	return int((guild.campaigns.get(_cid(guild, id), {}) as Dictionary).get("done", 0))
 
 
 ## Indice du prochain chapitre à jouer, -1 si la campagne est terminée.
-static func next_index(guild: Guild) -> int:
-	var n := done(guild)
-	return n if n < chapters(str(guild.campaign.get("id", DEFAULT))).size() else -1
-
-
-## Campagne de la guilde (son id).
-static func id_of(guild: Guild) -> String:
-	return str(guild.campaign.get("id", DEFAULT))
+static func next_index(guild: Guild, id: String = "") -> int:
+	var n := done(guild, id)
+	return n if n < chapters(_cid(guild, id)).size() else -1
 
 
 ## Campagne terminée (tous les chapitres réussis) ?
-static func finished(guild: Guild) -> bool:
-	return done(guild) >= chapters(id_of(guild)).size()
+static func finished(guild: Guild, id: String = "") -> bool:
+	return done(guild, id) >= chapters(_cid(guild, id)).size()
 
 
 ## Choix faits par la guilde : id du choix -> option.
-static func choices_of(guild: Guild) -> Dictionary:
-	return guild.campaign.get("choices", {})
+static func choices_of(guild: Guild, id: String = "") -> Dictionary:
+	return (guild.campaigns.get(_cid(guild, id), {}) as Dictionary).get("choices", {})
 
 
 ## Choix à faire avant de partir pour le prochain chapitre ({} : aucun).
-static func pending_choice(guild: Guild) -> Dictionary:
-	var made := choices_of(guild)
-	for cho in data(id_of(guild)).get("choices", []):
-		if done(guild) > int(cho["after"]) and not made.has(cho["id"]):
+static func pending_choice(guild: Guild, id: String = "") -> Dictionary:
+	var made := choices_of(guild, id)
+	for cho in data(_cid(guild, id)).get("choices", []):
+		if done(guild, id) > int(cho["after"]) and not made.has(cho["id"]):
 			return cho
 	return {}
 
 
 ## Prochain chapitre qu'on peut lancer : -1 si la campagne est terminée ou si un choix attend.
-static func available_index(guild: Guild) -> int:
-	return next_index(guild) if pending_choice(guild).is_empty() else -1
+static func available_index(guild: Guild, id: String = "") -> int:
+	return next_index(guild, id) if pending_choice(guild, id).is_empty() else -1
 
 
 ## Contrat du prochain chapitre, choix de la guilde compris.
-static func next_contract(guild: Guild) -> Dictionary:
-	return chapter_contract(next_index(guild), id_of(guild), choices_of(guild))
+static func next_contract(guild: Guild, id: String = "") -> Dictionary:
+	return chapter_contract(next_index(guild, id), _cid(guild, id), choices_of(guild, id))
 
 
 static func option(cho: Dictionary, option_id: String) -> Dictionary:
@@ -190,16 +217,16 @@ static func option(cho: Dictionary, option_id: String) -> Dictionary:
 
 ## Fait un choix : il est retenu et son effet immédiat appliqué (or, objet unique). Retourne le
 ## texte à afficher (vide si le choix n'est pas possible).
-static func choose(guild: Guild, choice_id: String, option_id: String) -> String:
-	var cho := pending_choice(guild)
+static func choose(guild: Guild, choice_id: String, option_id: String, id: String = "") -> String:
+	var cho := pending_choice(guild, id)
 	if cho.is_empty() or cho["id"] != choice_id:
 		return ""
 	var o := option(cho, option_id)
 	if o.is_empty():
 		return ""
-	var made: Dictionary = choices_of(guild).duplicate()
+	var made: Dictionary = choices_of(guild, id).duplicate()
 	made[choice_id] = option_id
-	guild.campaign["choices"] = made
+	progress(guild, id)["choices"] = made
 	var out := Lang.f("Choix retenu : %s.", [Lang.t(o["name"])])
 	if o.has("gold"):
 		guild.gold += int(o["gold"])
@@ -217,10 +244,10 @@ static func choose(guild: Guild, choice_id: String, option_id: String) -> String
 
 
 ## Épilogue de la campagne selon les choix de la guilde.
-static func epilogue(guild: Guild) -> String:
-	var cp := data(id_of(guild))
+static func epilogue(guild: Guild, id: String = "") -> String:
+	var cp := data(_cid(guild, id))
 	var parts: Array = [Lang.t(str(cp.get("epilogue_start", "")))]
-	var made := choices_of(guild)
+	var made := choices_of(guild, id)
 	for cho in cp.get("choices", []):
 		var o := option(cho, str(made.get(cho["id"], "")))
 		if not o.is_empty():
@@ -230,8 +257,9 @@ static func epilogue(guild: Guild) -> String:
 
 
 ## Recommence la campagne au chapitre 1 (après l'avoir terminée) ; les succès restent acquis.
-static func restart(guild: Guild) -> void:
-	guild.campaign = {"id": id_of(guild), "done": 0, "runs": int(guild.campaign.get("runs", 0)) + 1}
+static func restart(guild: Guild, id: String = "") -> void:
+	var cid := _cid(guild, id)
+	guild.campaigns[cid] = {"done": 0, "runs": int(progress(guild, cid).get("runs", 0)) + 1}
 
 
 static func chapter(index: int, id: String = DEFAULT) -> Dictionary:

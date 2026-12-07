@@ -1,13 +1,9 @@
 extends Control
 ## Gestion de la guilde : héros (fiche, équipement), coffre commun, marchand, bâtiments,
-## campagne, statistiques et succès.
+## statistiques et succès. La campagne a son propre écran (campaign_screen.gd).
 
 signal back_requested
 signal recruit_requested
-## « Préparer le chapitre » : ouvrir l'écran du groupe avec le chapitre de campagne choisi.
-signal campaign_requested
-## « Revoir l'épilogue » : écran de fin de la campagne.
-signal epilogue_requested
 
 var hero_list: ItemList
 var sheet_mini: TextureRect
@@ -30,15 +26,6 @@ var bld_info: Dictionary = {}
 var bld_build: Dictionary = {}
 var bld_action: Dictionary = {}
 var tabs: TabContainer
-## Onglet Campagne : histoire et chapitres, bouton du prochain chapitre, choix à faire entre deux
-## chapitres (une ligne de boutons, un par option), épilogue et nouvelle partie de la campagne.
-var campaign_text: RichTextLabel
-var campaign_btn: Button
-var choice_box: VBoxContainer
-var choice_btns: Dictionary = {}
-var epilogue_btn: Button
-var restart_btn: Button
-var restart_confirm: ConfirmationDialog
 ## Onglet Succès : statistiques de la guilde et liste des succès.
 var achievements_text: RichTextLabel
 ## Succès débloqués par la dernière action, annoncés avec son message.
@@ -195,43 +182,6 @@ func _ready() -> void:
 			a.pressed.connect(_on_raise if id == "temple" else _on_study)
 			row.add_child(a)
 			bld_action[id] = a
-	var camp_scroll := ScrollContainer.new()
-	camp_scroll.name = "Campagne"
-	camp_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tabs.add_child(camp_scroll)
-	var camp_tab := VBoxContainer.new()
-	camp_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	camp_tab.add_theme_constant_override("separation", 10)
-	camp_scroll.add_child(camp_tab)
-	campaign_btn = Button.new()
-	campaign_btn.custom_minimum_size = Vector2(0, 40)
-	campaign_btn.pressed.connect(func(): campaign_requested.emit())
-	camp_tab.add_child(campaign_btn)
-	choice_box = VBoxContainer.new()
-	choice_box.add_theme_constant_override("separation", 8)
-	camp_tab.add_child(choice_box)
-	var end_row := HBoxContainer.new()
-	end_row.add_theme_constant_override("separation", 8)
-	camp_tab.add_child(end_row)
-	epilogue_btn = Button.new()
-	epilogue_btn.text = "Revoir l'épilogue"
-	epilogue_btn.custom_minimum_size = Vector2(0, 40)
-	epilogue_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	epilogue_btn.pressed.connect(func(): epilogue_requested.emit())
-	end_row.add_child(epilogue_btn)
-	restart_btn = Button.new()
-	restart_btn.text = "Recommencer la campagne"
-	restart_btn.custom_minimum_size = Vector2(0, 40)
-	restart_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	restart_btn.tooltip_text = "Rejouer la campagne depuis le chapitre 1, en faisant d'autres choix. Les succès et les statistiques restent acquis."
-	restart_btn.pressed.connect(func(): restart_confirm.popup_centered())
-	end_row.add_child(restart_btn)
-	campaign_text = RichTextLabel.new()
-	campaign_text.bbcode_enabled = true
-	campaign_text.fit_content = true
-	campaign_text.scroll_active = false
-	campaign_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	camp_tab.add_child(campaign_text)
 	var ach_scroll := ScrollContainer.new()
 	ach_scroll.name = "Succès"
 	ach_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -251,12 +201,6 @@ func _ready() -> void:
 	confirm.cancel_button_text = Lang.t("Annuler")
 	confirm.confirmed.connect(_do_dismiss)
 	add_child(confirm)
-	restart_confirm = ConfirmationDialog.new()
-	restart_confirm.ok_button_text = Lang.t("Recommencer")
-	restart_confirm.cancel_button_text = Lang.t("Annuler")
-	restart_confirm.dialog_text = Lang.t("Recommencer la campagne au chapitre 1 ? Les chapitres et les choix seront à refaire ; les succès, les statistiques et les objets restent acquis.")
-	restart_confirm.confirmed.connect(_restart_campaign)
-	add_child(restart_confirm)
 
 	_build_shop()
 	var living := Session.guild.living()
@@ -346,91 +290,7 @@ func refresh() -> void:
 	_refresh_stash()
 	_refresh_buttons()
 	_refresh_buildings()
-	_refresh_campaign()
 	_refresh_achievements()
-
-
-## Onglet Campagne : chapitres réussis (avec leur dénouement et le choix fait ensuite), choix à
-## faire, prochain chapitre (réglé par les choix), chapitres à venir ; une fois la campagne
-## terminée, épilogue et nouvelle partie.
-func _refresh_campaign() -> void:
-	var g: Guild = Session.guild
-	var cp := Campaign.data(Campaign.id_of(g))
-	var chs: Array = cp["chapters"]
-	var done := Campaign.done(g)
-	var nxt := Campaign.next_index(g)
-	var pending := Campaign.pending_choice(g)
-	var made := Campaign.choices_of(g)
-	var t := "[b][color=#ffd75e]%s[/color][/b]\n[color=#b8b8c4]%s[/color]\n" % [Lang.t(cp["name"]), Lang.t(cp["pitch"])]
-	for i in chs.size():
-		var ch: Dictionary = chs[i]
-		var head := Lang.f("Chapitre %d : %s", [i + 1, Lang.t(ch["title"])])
-		if i < done:
-			t += Lang.f("\n[color=#ffd75e]✓ [b]%s[/b][/color]\n[color=#9a9aa8][i]%s[/i][/color]\n", [head, Lang.t(ch["outro"])])
-			for cho in cp.get("choices", []):
-				var o := Campaign.option(cho, str(made.get(cho["id"], "")))
-				if int(cho["after"]) == i and not o.is_empty():
-					t += Lang.f("[color=#8fd3ff]Choix : %s.[/color]\n", [Lang.t(o["name"])])
-		elif i == nxt and pending.is_empty():
-			var c := Campaign.next_contract(g)
-			t += Lang.f("\n[b]▶ %s[/b]\n[color=#9a9aa8]%s, %d étages · niveau conseillé %d[/color]\n%s\n[color=#ffd75e]Objectif : %s[/color]\n", [
-				head, Lang.t(GameData.THEMES[ch["theme"]]["name"]), int(c["floors"]), int(ch["level"]), Lang.t(ch["intro"]), Contracts.goal(c)])
-			var fx := Campaign.effects(c)
-			if not fx.is_empty():
-				t += Lang.f("[color=#8fd3ff]Vos choix : %s.[/color]\n", ["; ".join(fx)])
-		else:
-			t += Lang.f("\n[color=#6a6a78]Chapitre %d : à découvrir[/color]\n", [(i + 1)])
-	if Campaign.finished(g):
-		t += Lang.f("\n[b][color=#ffd75e]La campagne est terminée.[/color][/b] [color=#9a9aa8]Expéditions de campagne : %d · chapitres manqués : %d.[/color]", [
-			int(g.campaign.get("attempts", 0)), int(g.campaign.get("fails", 0))])
-	campaign_text.text = t.strip_edges()
-	campaign_btn.visible = nxt >= 0 and pending.is_empty()
-	campaign_btn.text = Lang.f("Préparer le chapitre %d", [(nxt + 1)])
-	campaign_btn.disabled = g.living().is_empty()
-	campaign_btn.tooltip_text = "Recrutez au moins un héros pour partir." if g.living().is_empty() else Lang.t("Choisir le groupe et la difficulté, puis partir pour ce chapitre.")
-	epilogue_btn.get_parent().visible = Campaign.finished(g)
-	_build_choice(pending)
-
-
-## Choix à faire avant le prochain chapitre : la question, puis un bouton par option.
-func _build_choice(cho: Dictionary) -> void:
-	for ch in choice_box.get_children():
-		ch.queue_free()
-	choice_btns.clear()
-	choice_box.visible = not cho.is_empty()
-	if cho.is_empty():
-		return
-	var q := RichTextLabel.new()
-	q.bbcode_enabled = true
-	q.fit_content = true
-	q.scroll_active = false
-	q.text = Lang.f("[b][color=#ffd75e]Un choix vous attend avant le chapitre %d.[/color][/b]\n%s", [int(cho["after"]) + 2, Lang.t(cho["question"])])
-	choice_box.add_child(q)
-	for o in cho["options"]:
-		var b := Button.new()
-		b.text = "%s — %s" % [Lang.t(o["name"]), Lang.t(o["desc"])]
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(0, 52)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.pressed.connect(_choose.bind(cho["id"], o["id"]))
-		choice_box.add_child(b)
-		choice_btns[o["id"]] = b
-
-
-func _choose(choice_id: String, option_id: String) -> void:
-	var txt := Campaign.choose(Session.guild, choice_id, option_id)
-	if txt == "":
-		return
-	_save()
-	_say(txt)
-	refresh()
-
-
-func _restart_campaign() -> void:
-	Campaign.restart(Session.guild)
-	_save()
-	_say(Lang.f("La campagne « %s » recommence au chapitre 1.", [Lang.t(Campaign.data(Campaign.id_of(Session.guild))["name"])]))
-	refresh()
 
 
 ## Onglet Succès : statistiques cumulées, puis succès débloqués (dorés) et à venir (avec l'avancement).
