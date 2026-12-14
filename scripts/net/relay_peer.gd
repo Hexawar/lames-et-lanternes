@@ -18,6 +18,13 @@ static func clean_chat(text: String) -> String:
 	return text.strip_edges().left(CHAT_MAX)
 
 
+## Date et heure locales d'un instant donné par le relais (ms depuis 1970), pour l'affichage.
+static func local_time(ms: float) -> String:
+	var unix := int(ms / 1000.0) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	var d := Time.get_datetime_dict_from_unix_time(unix)
+	return "%02d/%02d/%d %02dh%02d" % [d["day"], d["month"], d["year"], d["hour"], d["minute"]]
+
+
 ## Texte d'un joueur prêt pour un RichTextLabel (sans mise en forme).
 static func escape(text: String) -> String:
 	return text.replace("[", "[lb]")
@@ -42,6 +49,8 @@ var host_name := ""
 ## la connexion tombe ; version : version de l'hôte quand la raison est "version".
 var reason := ""
 var reason_version := ""
+## Fin d'un bannissement (ms depuis 1970) quand la raison est "banni".
+var reason_until := 0.0
 
 var _hello := {}
 var _status := CONNECTION_CONNECTING
@@ -158,6 +167,7 @@ func _control(text: String) -> void:
 		"erreur":
 			reason = str(m.get("raison", "erreur"))
 			reason_version = str(m.get("version", ""))
+			reason_until = float(m.get("jusqua", 0))
 			_close()
 
 

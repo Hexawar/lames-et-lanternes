@@ -919,12 +919,14 @@ func _on_relay_hosted(code: String) -> void:
 func _relay_reason() -> void:
 	if _relay == null or refused_reason != "":
 		return
-	refused_reason = relay_message(_relay.reason, _relay.reason_version)
+	refused_reason = relay_message(_relay.reason, _relay.reason_version, _relay.reason_until)
 
 
 ## Texte d'une raison donnée par le relais (voir RelayPeer.reason).
-static func relay_message(reason: String, host_version := "") -> String:
+static func relay_message(reason: String, host_version := "", until := 0.0) -> String:
 	match reason:
+		"banni":
+			return Lang.f("Accès au serveur en ligne suspendu jusqu'au %s.", [RelayPeer.local_time(until)])
 		"introuvable":
 			return Lang.t("Cette partie n'existe plus : l'hôte l'a fermée.")
 		"complete":

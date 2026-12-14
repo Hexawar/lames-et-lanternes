@@ -11,6 +11,13 @@
 //   g:<code>          hôte et joueurs de la partie <code> ;
 //   p:<code>:<id>     joueur <id> de la partie <code>.
 //
+// Modération : POST /admin avec l'en-tête « Authorization: Bearer <clé> » (secret ADMIN_KEY du
+// Worker, jamais dans le jeu ni dans le dépôt ; sans lui, /admin n'existe pas) et un corps JSON
+// {"action": ...} : "liste" (messages gardés avec leur numéro et leur source, bannissements,
+// parties), "supprimer" {id}, "vider", "bannir" {nom | source, minutes, effacer}, "lever"
+// {nom | source}. La source d'un message est un pseudonyme de l'adresse de son auteur (empreinte
+// salée) : on peut bannir une adresse sans jamais la voir. Outil : tools/relais_admin.py.
+//
 // Connexion : /ws?role=salle | role=hote | role=rejoindre&code=<code>&id=<id>, puis premier message
 // texte {"t":"bonjour","nom":...,"version":...}. Messages texte (JSON) : voir webSocketMessage.
 // Paquets binaires d'une partie : identifiant (int32, petit-boutiste) puis données. L'hôte (id 1)
@@ -30,10 +37,35 @@ const CHAT_RECHARGE_MS = 2000;    // ...puis un de plus toutes les 2 secondes
 const PAQUET_MAX = 1 << 20;
 const TEXTE_MAX = 4096;
 const LETTRES = "ABCDEFGHJKLMNPQRSTUVWXYZ";   // codes de partie sans I ni O (confondus avec 1 et 0)
+const BAN_DEFAUT_MIN = 24 * 60;
+const BAN_MAX_MIN = 365 * 24 * 60;
+
+// Comparaison de la clé d'administration en temps constant.
+function egal(a, b) {
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  if (x.byteLength !== y.byteLength) return false;
+  return crypto.subtle.timingSafeEqual(x, y);
+}
+
+function json(obj, status = 200) {
+  return new Response(JSON.stringify(obj, null, 1), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+}
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const monde = () => env.RELAIS.get(env.RELAIS.idFromName("monde"));
+    if (url.pathname === "/admin") {
+      if (!env.ADMIN_KEY) return new Response("Introuvable.\n", { status: 404 });
+      if (request.method !== "POST") return new Response("POST attendu.\n", { status: 405 });
+      const cle = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      if (!egal(cle, env.ADMIN_KEY)) return new Response("Clé refusée.\n", { status: 403 });
+      return monde().fetch(request);
+    }
     if (url.pathname !== "/ws") {
       return new Response("Lames & Lanternes : relais en ligne.\n", {
         headers: { "content-type": "text/plain; charset=utf-8" },
@@ -46,7 +78,7 @@ export default {
     if (!["salle", "hote", "rejoindre"].includes(role)) {
       return new Response("Rôle inconnu.\n", { status: 400 });
     }
-    return env.RELAIS.get(env.RELAIS.idFromName("monde")).fetch(request);
+    return monde().fetch(request);
   },
 };
 
@@ -80,10 +112,50 @@ export class Relais extends DurableObject {
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
 
+  // Sel des sources, tiré une fois pour toutes.
+  async sel() {
+    let sel = await this.ctx.storage.get("sel");
+    if (!sel) {
+      sel = crypto.randomUUID();
+      await this.ctx.storage.put("sel", sel);
+    }
+    return sel;
+  }
+
+  // Pseudonyme d'une adresse : 10 caractères d'une empreinte salée (l'adresse n'est pas gardée).
+  async source(ip) {
+    const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode((await this.sel()) + "|" + ip));
+    return [...new Uint8Array(d)].slice(0, 5).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  // Bannissements en cours : {noms: {nom en minuscules: fin}, sources: {source: fin}} (fin en ms).
+  async bans() {
+    const b = (await this.ctx.storage.get("bans")) ?? { noms: {}, sources: {} };
+    const now = Date.now();
+    let change = false;
+    for (const k of ["noms", "sources"]) {
+      for (const [x, fin] of Object.entries(b[k])) {
+        if (fin <= now) {
+          delete b[k][x];
+          change = true;
+        }
+      }
+    }
+    if (change) await this.ctx.storage.put("bans", b);
+    return b;
+  }
+
+  diffuserSalle(msg) {
+    const texte = JSON.stringify(msg);
+    for (const s of this.ctx.getWebSockets("salle")) if (actif(s)) s.send(texte);
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === "/admin") return this.admin(request);
     const role = url.searchParams.get("role");
     const ip = request.headers.get("CF-Connecting-IP") || "local";
+    const src = await this.source(ip);
     const [client, ws] = Object.values(new WebSocketPair());
     // Refus : la raison est envoyée et la connexion devient inerte ; c'est le jeu qui la ferme
     // après l'avoir lue (une fermeture côté relais peut lui faire perdre le dernier message).
@@ -96,8 +168,15 @@ export class Relais extends DurableObject {
     if (this.ctx.getWebSockets("ip:" + ip).filter((s) => ouvert(s) && !s.deserializeAttachment()?.parti).length >= CONNEXIONS_PAR_IP) {
       return refuser("trop");
     }
+    const banni = (await this.bans()).sources[src];
+    if (banni) {
+      this.ctx.acceptWebSocket(ws, ["ip:" + ip]);
+      ws.serializeAttachment({ role: "refuse", parti: true });
+      ws.send(JSON.stringify({ t: "erreur", raison: "banni", jusqua: banni }));
+      return new Response(null, { status: 101, webSocket: client });
+    }
     const tags = ["ip:" + ip];
-    const piece = { role, admis: false };
+    const piece = { role, admis: false, src };
     if (role === "salle") {
       tags.push("salle");
     } else if (role === "hote") {
@@ -190,7 +269,7 @@ export class Relais extends DurableObject {
       a.jetons = CHAT_RAFALE;
       a.maj = Date.now();
       ws.serializeAttachment(a);
-      const chat = (await this.ctx.storage.get("chat")) ?? [];
+      const chat = ((await this.ctx.storage.get("chat")) ?? []).map(({ src, ...l }) => l);
       ws.send(JSON.stringify({ t: "bienvenue", parties: this.parties(), chat }));
       return;
     }
@@ -233,12 +312,90 @@ export class Relais extends DurableObject {
     a.jetons -= 1;
     if (typeof m.nom === "string") a.nom = nettoyer(m.nom, NOM_MAX) || a.nom;
     ws.serializeAttachment(a);
-    const ligne = { nom: a.nom, texte, heure: now };
+    const b = await this.bans();
+    const fin = b.noms[a.nom.toLowerCase()] ?? b.sources[a.src];
+    if (fin) {
+      ws.send(JSON.stringify({ t: "banni", jusqua: fin }));
+      return;
+    }
+    const id = ((await this.ctx.storage.get("chatSeq")) ?? 0) + 1;
+    await this.ctx.storage.put("chatSeq", id);
+    const ligne = { id, nom: a.nom, texte, heure: now };
     const chat = (await this.ctx.storage.get("chat")) ?? [];
-    chat.push(ligne);
+    chat.push({ ...ligne, src: a.src });
     await this.ctx.storage.put("chat", chat.slice(-HISTORIQUE));
-    const msg = JSON.stringify({ t: "chat", ...ligne });
-    for (const s of this.ctx.getWebSockets("salle")) if (actif(s)) s.send(msg);
+    this.diffuserSalle({ t: "chat", ...ligne });
+  }
+
+  // Modération (clé vérifiée par le Worker avant d'arriver ici).
+  async admin(request) {
+    let m;
+    try {
+      m = await request.json();
+    } catch {
+      return json({ erreur: "corps JSON attendu" }, 400);
+    }
+    const chat = (await this.ctx.storage.get("chat")) ?? [];
+    switch (m?.action) {
+      case "liste":
+        return json({
+          chat,
+          bans: await this.bans(),
+          parties: this.parties(),
+          connexions: this.ctx.getWebSockets().filter((s) => actif(s)).length,
+        });
+      case "supprimer": {
+        const id = Number(m.id);
+        const reste = chat.filter((l) => l.id !== id);
+        if (reste.length === chat.length) return json({ erreur: "message introuvable" }, 404);
+        await this.ctx.storage.put("chat", reste);
+        this.diffuserSalle({ t: "supprime", id });
+        return json({ ok: true, supprimes: [id] });
+      }
+      case "vider":
+        await this.ctx.storage.put("chat", []);
+        this.diffuserSalle({ t: "vide" });
+        return json({ ok: true, supprimes: chat.map((l) => l.id) });
+      case "bannir": {
+        const minutes = Math.min(BAN_MAX_MIN, Math.max(1, Number(m.minutes) || BAN_DEFAUT_MIN));
+        const fin = Date.now() + minutes * 60000;
+        const b = await this.bans();
+        const nom = m.nom ? nettoyer(m.nom, NOM_MAX).toLowerCase() : "";
+        const source = m.source ? String(m.source).toLowerCase() : "";
+        if (!nom && !source) return json({ erreur: "nom ou source attendu" }, 400);
+        if (nom) b.noms[nom] = fin;
+        if (source) b.sources[source] = fin;
+        await this.ctx.storage.put("bans", b);
+        // Une adresse bannie est déconnectée tout de suite (ses parties hébergées sont fermées).
+        if (source) {
+          for (const s of this.ctx.getWebSockets()) {
+            const a = actif(s);
+            if (a?.src !== source) continue;
+            try { s.send(JSON.stringify({ t: "erreur", raison: "banni", jusqua: fin })); } catch {}
+            this.depart(s);
+            const c = s.deserializeAttachment();
+            c.parti = true;
+            try { s.serializeAttachment(c); } catch {}
+          }
+        }
+        let supprimes = [];
+        if (m.effacer) {
+          const de = (l) => (nom && l.nom.toLowerCase() === nom) || (source && l.src === source);
+          supprimes = chat.filter(de).map((l) => l.id);
+          await this.ctx.storage.put("chat", chat.filter((l) => !de(l)));
+          for (const id of supprimes) this.diffuserSalle({ t: "supprime", id });
+        }
+        return json({ ok: true, jusqua: fin, supprimes });
+      }
+      case "lever": {
+        const b = await this.bans();
+        if (m.nom) delete b.noms[nettoyer(m.nom, NOM_MAX).toLowerCase()];
+        if (m.source) delete b.sources[String(m.source).toLowerCase()];
+        await this.ctx.storage.put("bans", b);
+        return json({ ok: true, bans: b });
+      }
+    }
+    return json({ erreur: "action inconnue" }, 400);
   }
 
   paquet(ws, a, donnees) {

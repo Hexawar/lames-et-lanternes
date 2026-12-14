@@ -20,8 +20,11 @@ const RETRY_MS := 15000
 
 var url := DEFAULT_URL
 var settings_path := "user://en_ligne.cfg"
-## "off" : pas connecté ; "connecting" ; "on" ; "error" : relais injoignable (nouvel essai régulier).
+## "off" : pas connecté ; "connecting" ; "on" ; "error" : relais injoignable (nouvel essai régulier) ;
+## "banni" : accès suspendu par la modération jusqu'à banned_until (pas de nouvel essai).
 var status := "off"
+## Fin de la suspension (ms depuis 1970) quand status vaut "banni".
+var banned_until := 0.0
 ## Parties en attente : {code, nom, version, titre, enCours, joueurs, max}.
 var games: Array = []
 ## Derniers messages du chat du menu.
@@ -85,6 +88,8 @@ func save_settings() -> void:
 ## Ouvre la connexion au relais (et la rouvre si elle tombe) ; sans effet si elle l'est déjà.
 func connect_hall() -> void:
 	load_settings()
+	if status == "banni" and Time.get_unix_time_from_system() * 1000.0 < banned_until:
+		return
 	_keep = true
 	if not available() or _ws != null:
 		return
@@ -217,10 +222,29 @@ func _message(text: String) -> void:
 			chat_added.emit(line)
 		"lent":
 			chat_added.emit({"nom": "", "texte": Lang.t("Doucement : attendez quelques secondes avant le message suivant."), "heure": 0})
+		# Modération : message retiré, historique vidé, auteur interdit de chat ou adresse bannie.
+		"supprime":
+			var id := int(m.get("id", -1))
+			chat = chat.filter(func(l): return int(l.get("id", 0)) != id)
+			changed.emit()
+		"vide":
+			chat = []
+			changed.emit()
+		"banni":
+			chat_added.emit({"nom": "", "texte": Lang.f("Vous ne pouvez plus écrire dans le chat jusqu'au %s.", [RelayPeer.local_time(float(m.get("jusqua", 0)))]), "heure": 0})
+		"erreur":
+			if str(m.get("raison", "")) == "banni":
+				banned_until = float(m.get("jusqua", 0))
+				status = "banni"
+				_keep = false
+				games = []
+				_ws.close()
+				_ws = null
+				changed.emit()
 
 
 func _line(m: Dictionary) -> Dictionary:
-	return {"nom": str(m.get("nom", "")), "texte": str(m.get("texte", "")), "heure": float(m.get("heure", 0))}
+	return {"id": int(m.get("id", 0)), "nom": str(m.get("nom", "")), "texte": str(m.get("texte", "")), "heure": float(m.get("heure", 0))}
 
 
 func _games(list) -> Array:

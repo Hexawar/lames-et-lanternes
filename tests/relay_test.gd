@@ -15,6 +15,9 @@ const SETTINGS := "user://en_ligne_test_relais.cfg"
 
 var failures := 0
 var url := "ws://127.0.0.1:8787/ws"
+## Clé d'administration du relais local (wrangler dev --var ADMIN_KEY:...) ; la modération n'est
+## pas testée si le relais n'a pas de clé (relais déployé, par exemple).
+var admin_key := "cle-de-test-locale"
 
 
 func _initialize() -> void:
@@ -22,6 +25,8 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--relais="):
 			url = a.trim_prefix("--relais=")
+		elif a.begins_with("--cle-admin="):
+			admin_key = a.trim_prefix("--cle-admin=")
 	_run()
 
 
@@ -217,7 +222,81 @@ func _run() -> void:
 	check(ok and cli2.refused_reason == "L'hôte a fermé la partie." and cli2.net_role == "", "l'hôte ferme : le joueur est prévenu (%s)" % cli2.refused_reason)
 	ok = await _until(func(): return _game(h2, code).is_empty())
 	check(ok, "partie retirée de la liste du menu")
+	await _moderation(h1, h2, tag)
 	_finish()
+
+
+## Requête de modération (POST /admin) : [code HTTP, réponse JSON ou null].
+func _admin(body: Dictionary, key := "") -> Array:
+	var http := HTTPRequest.new()
+	root.add_child(http)
+	var base := url.replace("wss://", "https://").replace("ws://", "http://").trim_suffix("/ws")
+	http.request(base + "/admin", ["Authorization: Bearer " + (key if key != "" else admin_key), "Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(body))
+	var res: Array = await http.request_completed
+	http.queue_free()
+	return [int(res[1]), JSON.parse_string((res[3] as PackedByteArray).get_string_from_utf8())]
+
+
+func _moderation(h1: Node, h2: Node, tag: String) -> void:
+	var r := await _admin({"action": "liste"})
+	if r[0] == 404:
+		print("  (modération non testée : relais sans clé d'administration)")
+		return
+	check((await _admin({"action": "liste"}, "mauvaise-cle"))[0] == 403, "modération : mauvaise clé refusée")
+	check(r[0] == 200 and r[1] is Dictionary, "modération : liste des messages (%d)" % r[0])
+	if not (r[1] is Dictionary):
+		return
+	var mine: Array = (r[1]["chat"] as Array).filter(func(l): return str(l["texte"]).begins_with(tag))
+	check(mine.size() == 1 and int(mine[0]["id"]) > 0 and str(mine[0]["src"]).length() == 10, "modération : message avec numéro et source")
+	check(h2.chat.all(func(l): return not l.has("src")), "la source des messages n'est pas envoyée aux joueurs")
+	if mine.is_empty():
+		return
+	var id := int(mine[0]["id"])
+	var src := str(mine[0]["src"])
+	check(h2.chat.any(func(l): return int(l["id"]) == id), "le joueur a le message avant suppression")
+	r = await _admin({"action": "supprimer", "id": id})
+	var ok: bool = await _until(func(): return not h2.chat.any(func(l): return int(l["id"]) == id))
+	check(r[0] == 200 and ok, "modération : message supprimé, retiré de l'écran des joueurs")
+	check((await _admin({"action": "supprimer", "id": id}))[0] == 404, "modération : message déjà supprimé introuvable")
+	# Nom banni : il ne peut plus écrire.
+	r = await _admin({"action": "bannir", "nom": "testeur", "minutes": 5})
+	check(r[0] == 200 and float(r[1]["jusqua"]) > Time.get_unix_time_from_system() * 1000.0, "modération : nom banni pour 5 minutes")
+	var notes: Array = []
+	h1.chat_added.connect(func(l): if l["nom"] == "": notes.append(l["texte"]))
+	var before: int = h2.chat.size()
+	await _until(func(): return false, 2.5)   # anti-rafale rechargé
+	h1.send_chat("message interdit")
+	ok = await _until(func(): return notes.any(func(t): return str(t).begins_with("Vous ne pouvez plus écrire")))
+	await _until(func(): return false, 0.5)
+	check(ok and h2.chat.size() == before, "modération : le nom banni ne peut plus écrire")
+	r = await _admin({"action": "lever", "nom": "Testeur"})
+	h1.send_chat("de retour")
+	ok = await _until(func(): return h2.chat.any(func(l): return l["texte"] == "de retour"))
+	check(r[0] == 200 and ok, "modération : bannissement levé, il peut écrire à nouveau")
+	# Historique vidé.
+	r = await _admin({"action": "vider"})
+	ok = await _until(func(): return h2.chat.is_empty())
+	check(r[0] == 200 and ok and ((await _admin({"action": "liste"}))[1]["chat"] as Array).is_empty(), "modération : historique vidé, aussi chez les joueurs")
+	# Source bannie : déconnectée, plus de connexion possible (toutes les connexions de ce test
+	# viennent de la même adresse : on lève le bannissement juste après).
+	r = await _admin({"action": "bannir", "source": src, "minutes": 5})
+	ok = await _until(func(): return h1.status == "banni" and h2.status == "banni")
+	check(r[0] == 200 and ok, "modération : adresse bannie, déconnectée (%s)" % h1.status)
+	var h4 := _hall()
+	h4.connect_hall()
+	ok = await _until(func(): return h4.status == "banni")
+	check(ok and h4.banned_until > 0.0, "modération : l'adresse bannie ne peut plus se connecter")
+	var p5 := _make("Banni", GUILD_FILES[1], "Ugo")
+	var failed := [false]
+	p5.net_failed.connect(func(): failed[0] = true)
+	p5.host_online()
+	ok = await _until(func(): return failed[0])
+	check(ok and p5.refused_reason.begins_with("Accès au serveur en ligne suspendu"), "modération : l'adresse bannie ne peut plus héberger (%s)" % p5.refused_reason)
+	r = await _admin({"action": "lever", "source": src})
+	var h5 := _hall()
+	h5.connect_hall()
+	ok = await _until(func(): return h5.status == "on")
+	check(r[0] == 200 and ok, "modération : adresse de nouveau acceptée")
 
 
 func _finish() -> void:

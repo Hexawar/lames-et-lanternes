@@ -123,6 +123,8 @@ func refill() -> void:
 				info.text = Lang.t("Connexion au chat...")
 			"error":
 				info.text = Lang.t("Serveur en ligne injoignable : nouvel essai dans quelques secondes.")
+			"banni":
+				info.text = Lang.f("Accès au serveur en ligne suspendu jusqu'au %s.", [RelayPeer.local_time(EnLigne.banned_until)])
 			"on":
 				info.text = Lang.f("Cliquez sur un nom pour masquer ses messages (%d joueur(s) masqué(s)).", [n]) if n > 0 else Lang.t("Cliquez sur un nom pour masquer ses messages.")
 		unmute_btn.visible = n > 0

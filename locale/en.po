@@ -4190,7 +4190,7 @@ msgstr "The guild is full (%d heroes)"
 
 #: scripts/ui/creation_screen.gd:238
 #: scripts/ui/epilogue_screen.gd:60
-#: scripts/ui/lobby_screen.gd:367
+#: scripts/ui/lobby_screen.gd:370
 msgid "%s — %s niv. %d"
 msgstr "%s — %s lvl %d"
 
@@ -6400,6 +6400,7 @@ msgstr ""
 "M: mute / unmute\n"
 "Esc: pause (and sound settings)"
 
+#: scripts/net/online.gd:230
 #: scripts/ui/guild_screen.gd:432
 msgid "vide"
 msgstr "empty"
@@ -6567,7 +6568,7 @@ msgid "Hôte"
 msgstr "Host"
 
 #: scripts/net/game_session.gd:650
-#: scripts/net/game_session.gd:933
+#: scripts/net/game_session.gd:935
 msgid "Version différente : l'hôte joue la version %s, vous la version %s. Mettez le jeu à jour des deux côtés."
 msgstr "Different version: the host plays version %s, you play version %s. Update the game on both sides."
 
@@ -6577,7 +6578,7 @@ msgstr "Back to the lobby (for all players)"
 
 #: scripts/ui/game_screen.gd:989
 #: scripts/ui/game_screen.gd:1314
-#: scripts/ui/lobby_screen.gd:355
+#: scripts/ui/lobby_screen.gd:358
 msgid "Quitter la partie"
 msgstr "Leave the game"
 
@@ -6601,7 +6602,7 @@ msgstr "This is the host's game: only the host saves it or loads another one."
 msgid "Connexion impossible : vérifiez l'adresse, le port, et que l'hôte a bien lancé sa partie."
 msgstr "Cannot connect: check the address, the port, and that the host has started the game."
 
-#: scripts/net/game_session.gd:937
+#: scripts/net/game_session.gd:939
 #: scripts/ui/lobby_screen.gd:89
 msgid "L'hôte a fermé la partie."
 msgstr "The host closed the game."
@@ -6615,7 +6616,7 @@ msgstr "Multiplayer"
 msgid "Votre nom :"
 msgstr "Your name:"
 
-#: scripts/net/online.gd:57
+#: scripts/net/online.gd:60
 #: scripts/ui/lobby_screen.gd:122
 msgid "Aventurier"
 msgstr "Adventurer"
@@ -6641,119 +6642,119 @@ msgid "Adresse de l'ordinateur de l'hôte (affichée dans son salon) :"
 msgstr "Address of the host's computer (shown in their lobby):"
 
 #: scripts/ui/lobby_screen.gd:172
-#: scripts/ui/lobby_screen.gd:228
+#: scripts/ui/lobby_screen.gd:231
 msgid "Rejoindre"
 msgstr "Join"
 
-#: scripts/ui/lobby_screen.gd:263
+#: scripts/ui/lobby_screen.gd:266
 msgid "Impossible d'héberger sur le port %d : il est peut-être déjà utilisé (erreur %d)."
 msgstr "Cannot host on port %d: it may already be in use (error %d)."
 
-#: scripts/ui/lobby_screen.gd:272
+#: scripts/ui/lobby_screen.gd:275
 msgid "Indiquez l'adresse de l'ordinateur de l'hôte."
 msgstr "Enter the address of the host's computer."
 
-#: scripts/ui/lobby_screen.gd:278
+#: scripts/ui/lobby_screen.gd:281
 msgid "Connexion impossible (erreur %d)."
 msgstr "Cannot connect (error %d)."
 
-#: scripts/ui/lobby_screen.gd:292
+#: scripts/ui/lobby_screen.gd:295
 msgid "Connexion à l'hôte..."
 msgstr "Connecting to the host..."
 
-#: scripts/ui/lobby_screen.gd:302
+#: scripts/ui/lobby_screen.gd:305
 msgid "adresse inconnue"
 msgstr "unknown address"
 
-#: scripts/ui/lobby_screen.gd:303
+#: scripts/ui/lobby_screen.gd:306
 msgid "Partie hébergée sur le port %d. Adresse de cet ordinateur : %s"
 msgstr "Game hosted on port %d. Address of this computer: %s"
 
-#: scripts/ui/lobby_screen.gd:305
+#: scripts/ui/lobby_screen.gd:308
 msgid "Connecté à la partie de %s."
 msgstr "Connected to %s's game."
 
-#: scripts/ui/lobby_screen.gd:313
+#: scripts/ui/lobby_screen.gd:316
 msgid " (hôte)"
 msgstr " (host)"
 
-#: scripts/ui/lobby_screen.gd:315
+#: scripts/ui/lobby_screen.gd:318
 msgid " (vous)"
 msgstr " (you)"
 
-#: scripts/ui/lobby_screen.gd:317
+#: scripts/ui/lobby_screen.gd:320
 msgid "Joueurs (%d/%d) : %s"
 msgstr "Players (%d/%d): %s"
 
-#: scripts/ui/lobby_screen.gd:323
+#: scripts/ui/lobby_screen.gd:326
 msgid "Groupe : pas encore choisi."
 msgstr "Party: not chosen yet."
 
-#: scripts/ui/lobby_screen.gd:323
+#: scripts/ui/lobby_screen.gd:326
 msgid "L'hôte n'a pas encore choisi le groupe."
 msgstr "The host has not chosen the party yet."
 
-#: scripts/ui/lobby_screen.gd:325
+#: scripts/ui/lobby_screen.gd:328
 msgid "Groupe — difficulté : %s"
 msgstr "Party — difficulty: %s"
 
-#: scripts/ui/lobby_screen.gd:327
+#: scripts/ui/lobby_screen.gd:330
 msgid " — contrat : %s"
 msgstr " — contract: %s"
 
-#: scripts/ui/lobby_screen.gd:343
+#: scripts/ui/lobby_screen.gd:346
 msgid "Choisir le groupe..."
 msgstr "Choose the party..."
 
-#: scripts/ui/lobby_screen.gd:343
+#: scripts/ui/lobby_screen.gd:346
 msgid "Changer le groupe..."
 msgstr "Change the party..."
 
-#: scripts/ui/lobby_screen.gd:344
+#: scripts/ui/lobby_screen.gd:347
 msgid "Partir en expédition !"
 msgstr "Set off on the expedition!"
 
-#: scripts/ui/lobby_screen.gd:348
+#: scripts/ui/lobby_screen.gd:351
 msgid "Reprendre l'expédition en cours"
 msgstr "Resume the current expedition"
 
-#: scripts/ui/lobby_screen.gd:349
+#: scripts/ui/lobby_screen.gd:352
 msgid "Reprend votre dernière sauvegarde d'une expédition en cours, avec tous les joueurs ; les héros du groupe choisi ici gardent leur joueur."
 msgstr "Resumes your latest save of an expedition in progress, with all players; the heroes of the party chosen here keep their player."
 
-#: scripts/ui/lobby_screen.gd:354
+#: scripts/ui/lobby_screen.gd:357
 msgid "En attente de l'hôte : il lance l'expédition quand tout le monde est prêt."
 msgstr "Waiting for the host: they start the expedition when everyone is ready."
 
-#: scripts/ui/lobby_screen.gd:355
+#: scripts/ui/lobby_screen.gd:358
 msgid "Fermer la partie"
 msgstr "Close the game"
 
-#: scripts/ui/lobby_screen.gd:378
+#: scripts/ui/lobby_screen.gd:381
 msgid "Joueur qui contrôle ce héros pendant l'expédition."
 msgstr "Player who controls this hero during the expedition."
 
-#: scripts/ui/lobby_screen.gd:386
+#: scripts/ui/lobby_screen.gd:389
 msgid "joué par %s"
 msgstr "played by %s"
 
-#: scripts/ui/lobby_screen.gd:389
+#: scripts/ui/lobby_screen.gd:392
 msgid "Prendre"
 msgstr "Take"
 
-#: scripts/ui/lobby_screen.gd:389
+#: scripts/ui/lobby_screen.gd:392
 msgid "Rendre"
 msgstr "Give back"
 
-#: scripts/ui/lobby_screen.gd:391
+#: scripts/ui/lobby_screen.gd:394
 msgid "Contrôler ce héros pendant l'expédition."
 msgstr "Control this hero during the expedition."
 
-#: scripts/ui/lobby_screen.gd:391
+#: scripts/ui/lobby_screen.gd:394
 msgid "Rendre ce héros à l'hôte."
 msgstr "Give this hero back to the host."
 
-#: scripts/ui/lobby_screen.gd:443
+#: scripts/ui/lobby_screen.gd:446
 msgid "Port :"
 msgstr "Port:"
 
@@ -6765,32 +6766,32 @@ msgstr "Play together: host a game with the heroes of your guild, or join anothe
 msgid "Choisir ce groupe (%d héros)"
 msgstr "Choose this party (%d heroes)"
 
-#: scripts/net/game_session.gd:929
+#: scripts/net/game_session.gd:931
 msgid "Cette partie n'existe plus : l'hôte l'a fermée."
 msgstr "This game no longer exists: the host closed it."
 
-#: scripts/net/game_session.gd:931
-#: scripts/ui/lobby_screen.gd:234
+#: scripts/net/game_session.gd:933
+#: scripts/ui/lobby_screen.gd:237
 msgid "Cette partie est complète."
 msgstr "This game is full."
 
-#: scripts/net/game_session.gd:935
+#: scripts/net/game_session.gd:937
 msgid "Trop de connexions depuis votre adresse : fermez les autres fenêtres du jeu."
 msgstr "Too many connections from your address: close the game's other windows."
 
-#: scripts/net/game_session.gd:939
+#: scripts/net/game_session.gd:941
 msgid "L'hôte vous a retiré de la partie."
 msgstr "The host removed you from the game."
 
-#: scripts/net/game_session.gd:941
+#: scripts/net/game_session.gd:943
 msgid "Connexion au serveur en ligne perdue."
 msgstr "Connection to the online server lost."
 
-#: scripts/net/game_session.gd:942
+#: scripts/net/game_session.gd:944
 msgid "Serveur en ligne injoignable : vérifiez votre connexion à Internet."
 msgstr "Online server unreachable: check your Internet connection."
 
-#: scripts/net/online.gd:219
+#: scripts/net/online.gd:224
 msgid "Doucement : attendez quelques secondes avant le message suivant."
 msgstr "Slow down: wait a few seconds before the next message."
 
@@ -6835,11 +6836,11 @@ msgstr "Connecting to the chat..."
 msgid "Serveur en ligne injoignable : nouvel essai dans quelques secondes."
 msgstr "Online server unreachable: retrying in a few seconds."
 
-#: scripts/ui/chat_panel.gd:127
+#: scripts/ui/chat_panel.gd:129
 msgid "Cliquez sur un nom pour masquer ses messages (%d joueur(s) masqué(s))."
 msgstr "Click a name to hide that player's messages (%d player(s) hidden)."
 
-#: scripts/ui/chat_panel.gd:127
+#: scripts/ui/chat_panel.gd:129
 msgid "Cliquez sur un nom pour masquer ses messages."
 msgstr "Click a name to hide that player's messages."
 
@@ -6875,38 +6876,48 @@ msgstr "▸ Local network or IP address"
 msgid "Connexion au serveur en ligne..."
 msgstr "Connecting to the online server..."
 
-#: scripts/ui/lobby_screen.gd:203
+#: scripts/ui/lobby_screen.gd:206
 msgid "Aucune partie en attente pour l'instant : hébergez-en une, ou attendez qu'un autre joueur ouvre la sienne."
 msgstr "No game waiting for now: host one, or wait for another player to open theirs."
 
-#: scripts/ui/lobby_screen.gd:213
+#: scripts/ui/lobby_screen.gd:216
 msgid "Partie de %s"
 msgstr "%s's game"
 
-#: scripts/ui/lobby_screen.gd:215
+#: scripts/ui/lobby_screen.gd:218
 msgid "%d/%d joueurs"
 msgstr "%d/%d players"
 
-#: scripts/ui/lobby_screen.gd:216
+#: scripts/ui/lobby_screen.gd:219
 msgid "en expédition"
 msgstr "on an expedition"
 
-#: scripts/ui/lobby_screen.gd:216
+#: scripts/ui/lobby_screen.gd:219
 msgid "au salon"
 msgstr "in the lobby"
 
-#: scripts/ui/lobby_screen.gd:222
+#: scripts/ui/lobby_screen.gd:225
 msgid "version %s"
 msgstr "version %s"
 
-#: scripts/ui/lobby_screen.gd:232
+#: scripts/ui/lobby_screen.gd:235
 msgid "L'hôte joue la version %s, vous la version %s : il faut la même version des deux côtés."
 msgstr "The host plays version %s, you play version %s: both sides need the same version."
 
-#: scripts/ui/lobby_screen.gd:297
+#: scripts/ui/lobby_screen.gd:300
 msgid "Ouverture de la partie en ligne..."
 msgstr "Opening the online game..."
 
-#: scripts/ui/lobby_screen.gd:299
+#: scripts/ui/lobby_screen.gd:302
 msgid "Partie en ligne ouverte : les autres joueurs la trouvent dans la liste des parties en ligne (code %s)."
 msgstr "Online game open: the other players find it in the list of online games (code %s)."
+
+#: scripts/net/game_session.gd:929
+#: scripts/ui/chat_panel.gd:127
+#: scripts/ui/lobby_screen.gd:203
+msgid "Accès au serveur en ligne suspendu jusqu'au %s."
+msgstr "Access to the online server suspended until %s."
+
+#: scripts/net/online.gd:234
+msgid "Vous ne pouvez plus écrire dans le chat jusqu'au %s."
+msgstr "You can no longer write in the chat until %s."

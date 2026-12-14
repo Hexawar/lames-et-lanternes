@@ -199,6 +199,9 @@ func _fill_games() -> void:
 		"error":
 			_games_box.add_child(_label(Lang.t("Serveur en ligne injoignable : nouvel essai dans quelques secondes."), 15, Color("#ff9a50")))
 			return
+		"banni":
+			_games_box.add_child(_label(Lang.f("Accès au serveur en ligne suspendu jusqu'au %s.", [RelayPeer.local_time(EnLigne.banned_until)]), 15, Color("#ff9a50")))
+			return
 	if EnLigne.games.is_empty():
 		_games_box.add_child(_label(Lang.t("Aucune partie en attente pour l'instant : hébergez-en une, ou attendez qu'un autre joueur ouvre la sienne."), 15, MUTED, true, 680))
 		return

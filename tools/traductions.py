@@ -24,7 +24,7 @@ SOURCES = ["scripts"]
 IGNORES = {"Segoe UI", "Noto Sans", "DejaVu Sans", "Arial", "RichTextLabel", "Button", "TooltipPanel",
            "TooltipLabel", "CheckBox", "Master", "Windows", "User-Agent: LamesEtLanternes-maj",
            "Accept: application/vnd.github+json", "[img=18x18]res://assets/decor/escalier.png[/img]",
-           "enCours"}
+           "enCours", "%02d/%02d/%d %02dh%02d"}
 # Mots isolés en minuscules qui sont des textes affichés (pris sinon pour des identifiants).
 TEXTES = {"rompu", "avantage", "marque", "mort", "aucun", "vide"}
 
