@@ -22,6 +22,7 @@ config/windows_native_icon="res://assets/icon.ico"
 
 Session="*res://scripts/net/game_session.gd"
 Sons="*res://scripts/ui/sons.gd"
+EnLigne="*res://scripts/net/online.gd"
 
 [display]
 

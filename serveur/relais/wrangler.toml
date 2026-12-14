@@ -1,0 +1,14 @@
+# Relais en ligne de « Lames & Lanternes » (Cloudflare Workers, offre gratuite).
+# Essai local : npx wrangler dev --port 8787   Mise en ligne : npx wrangler deploy
+name = "lames-relais"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+[[durable_objects.bindings]]
+name = "RELAIS"
+class_name = "Relais"
+
+# L'offre gratuite n'accepte que les Durable Objects à stockage SQLite.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Relais"]

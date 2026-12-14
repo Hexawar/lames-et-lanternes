@@ -298,6 +298,15 @@ const _NET_VALUE_TYPES := [TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_ST
 var net_role := ""
 ## Port de la partie hébergée ou rejointe.
 var net_port := NET_PORT
+## Partie en ligne : elle passe par le relais (RelayPeer) au lieu d'une connexion directe.
+var net_online := false
+## (En ligne) Code de la partie sur le relais ("" tant que le relais ne l'a pas ouverte).
+var net_code := ""
+## Messages du chat de la partie (salon et jeu) : {peer, nom, texte}.
+var chat_lines: Array = []
+var _relay: RelayPeer
+## (Hôte) Anti-rafale du chat, par joueur : [jetons, dernière mise à jour (ms)].
+var _chat_tokens: Dictionary = {}
 ## Joueurs de la partie en réseau (identifiants), hôte (1) compris.
 var peers: Array = []
 ## Vrai quand l'état affiché est celui d'une partie hébergée par un autre joueur : ni sauvegarde
@@ -366,6 +375,11 @@ func leave_game() -> void:
 	lobby = {}
 	playing = false
 	waiting_reply = false
+	net_online = false
+	net_code = ""
+	_relay = null
+	chat_lines = []
+	_chat_tokens = {}
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -425,11 +439,13 @@ func _on_connected() -> void:
 
 
 func _on_connection_failed() -> void:
+	_relay_reason()
 	leave_game()
 	net_failed.emit()
 
 
 func _on_server_disconnected() -> void:
+	_relay_reason()
 	leave_game()
 	net_closed.emit()
 
@@ -550,6 +566,8 @@ func _broadcast_lobby() -> void:
 	for id in peers:
 		if id != 1:
 			_rpc_lobby.rpc_id(id, view)
+	if _relay != null and net_code != "":
+		_relay.send_info(lobby_difficulty, playing)
 	lobby_changed.emit()
 
 
@@ -633,6 +651,8 @@ func _rpc_hello(name_text: String, version: String) -> void:
 		get_tree().create_timer(0.5).timeout.connect(_kick.bind(id))   # le temps que le refus parte
 		return
 	player_names[id] = _clean_name(name_text, id)
+	for line in chat_lines.slice(-20):
+		_rpc_chat_line.rpc_id(id, line)
 	if playing and state != null:
 		_sync_all([], [], [])   # les autres voient son nom à côté de ses héros
 	_broadcast_lobby()
@@ -836,3 +856,145 @@ func delete_save(slot: String = "auto") -> void:
 	var path := slot_path(slot)
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+# ---------------------------------------------------------------- en ligne (relais)
+
+## Héberge une partie en ligne, par le relais (_online_url()) : elle apparaît dans la liste des
+## parties des autres joueurs, sans port à ouvrir. Résultat : lobby_changed avec net_code, ou
+## net_failed (refused_reason dit pourquoi).
+func host_online() -> Error:
+	leave_game()
+	var p := RelayPeer.new()
+	var err := p.start_host(_online_url(), _clean_name(player_name, 1), _game_version())
+	if err != OK:
+		return err
+	p.hosted.connect(_on_relay_hosted)
+	multiplayer.multiplayer_peer = p
+	_relay = p
+	net_role = "host"
+	net_online = true
+	net_code = ""
+	local_peer = 1
+	peers = [1]
+	player_names = {1: _clean_name(player_name, 1)}
+	playing = false
+	refused_reason = ""
+	return OK
+
+
+## Rejoint la partie en ligne de ce code (liste des parties). Résultat : net_connected ou
+## net_failed (refused_reason dit pourquoi : partie fermée, complète, autre version...).
+func join_online(code: String) -> Error:
+	leave_game()
+	var p := RelayPeer.new()
+	var err := p.start_join(_online_url(), code, _clean_name(player_name, 2), _game_version())
+	if err != OK:
+		return err
+	multiplayer.multiplayer_peer = p
+	_relay = p
+	net_role = "client"
+	net_online = true
+	net_code = code
+	refused_reason = ""
+	return OK
+
+
+## Adresse du relais (autoload EnLigne, cherché à l'exécution : les deux autoloads se citent).
+func _online_url() -> String:
+	var o := get_node_or_null("/root/EnLigne")
+	return str(o.url) if o != null else ""
+
+
+static func _game_version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", ""))
+
+
+func _on_relay_hosted(code: String) -> void:
+	net_code = code
+	_broadcast_lobby()
+
+
+## Connexion au relais refusée ou perdue : raison à afficher (sauf si l'hôte en a déjà donné une).
+func _relay_reason() -> void:
+	if _relay == null or refused_reason != "":
+		return
+	refused_reason = relay_message(_relay.reason, _relay.reason_version)
+
+
+## Texte d'une raison donnée par le relais (voir RelayPeer.reason).
+static func relay_message(reason: String, host_version := "") -> String:
+	match reason:
+		"introuvable":
+			return Lang.t("Cette partie n'existe plus : l'hôte l'a fermée.")
+		"complete":
+			return Lang.t("Cette partie est complète.")
+		"version":
+			return Lang.f("Version différente : l'hôte joue la version %s, vous la version %s. Mettez le jeu à jour des deux côtés.", [host_version, _game_version()])
+		"trop":
+			return Lang.t("Trop de connexions depuis votre adresse : fermez les autres fenêtres du jeu.")
+		"fermee":
+			return Lang.t("L'hôte a fermé la partie.")
+		"exclu":
+			return Lang.t("L'hôte vous a retiré de la partie.")
+		"perdue":
+			return Lang.t("Connexion au serveur en ligne perdue.")
+	return Lang.t("Serveur en ligne injoignable : vérifiez votre connexion à Internet.")
+
+
+# ---------------------------------------------------------------- chat de la partie
+
+## Message reçu dans le chat de la partie (salon et jeu) : {peer, nom, texte}.
+signal chat_received(line: Dictionary)
+
+const CHAT_BURST := 3.0
+const CHAT_REFILL_MS := 2000.0
+
+
+## Envoie un message dans le chat de la partie (l'hôte le transmet à tous).
+func send_chat(text: String) -> void:
+	text = RelayPeer.clean_chat(text)
+	if text == "":
+		return
+	if net_role == "host":
+		_add_chat(1, text)
+	elif net_role == "client":
+		_rpc_chat.rpc_id(1, text)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_chat(text: String) -> void:
+	if net_role != "host":
+		return
+	var id := multiplayer.get_remote_sender_id()
+	# Anti-rafale : quelques messages d'affilée, puis un toutes les 2 secondes.
+	var now := float(Time.get_ticks_msec())
+	var t: Array = _chat_tokens.get(id, [CHAT_BURST, now])
+	var tokens := minf(CHAT_BURST, float(t[0]) + (now - float(t[1])) / CHAT_REFILL_MS)
+	if tokens < 1.0:
+		_chat_tokens[id] = [tokens, now]
+		return
+	_chat_tokens[id] = [tokens - 1.0, now]
+	text = RelayPeer.clean_chat(text)
+	if text != "":
+		_add_chat(id, text)
+
+
+func _add_chat(id: int, text: String) -> void:
+	var line := {"peer": id, "nom": player_label(id), "texte": text}
+	chat_lines.append(line)
+	chat_lines = chat_lines.slice(-50)
+	chat_received.emit(line)
+	for p in peers:
+		if p != 1:
+			_rpc_chat_line.rpc_id(p, line)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_chat_line(line: Dictionary) -> void:
+	if net_role != "client":
+		return
+	var clean := {"peer": int(line.get("peer", 0)), "nom": str(line.get("nom", "")).left(NAME_MAX + 4), "texte": RelayPeer.clean_chat(str(line.get("texte", "")))}
+	chat_lines.append(clean)
+	chat_lines = chat_lines.slice(-50)
+	chat_received.emit(clean)
