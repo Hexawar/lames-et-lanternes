@@ -116,6 +116,13 @@ func _run() -> void:
 	check(host.set_lobby_owner(uids[1], cli.local_peer), "l'hôte confie Lia au joueur")
 	ok = await _until(func(): return _owner_in_lobby(cli, uids[1]) == cli.local_peer)
 	check(ok, "le joueur voit qu'il aura Lia")
+	# Un héros par joueur : en prendre un autre rend le premier à l'hôte.
+	cli.claim_hero(uids[0], true)
+	ok = await _until(func(): return _owner_in_lobby(cli, uids[0]) == cli.local_peer)
+	check(ok and _owner_in_lobby(cli, uids[1]) == 1, "un héros par joueur : en prenant Brak, le joueur rend Lia")
+	check(host.set_lobby_owner(uids[1], cli.local_peer), "l'hôte confie de nouveau Lia au joueur")
+	ok = await _until(func(): return _owner_in_lobby(cli, uids[1]) == cli.local_peer)
+	check(ok and _owner_in_lobby(cli, uids[0]) == 1 and int(host.lobby_owners[uids[0]]) == 1, "un héros par joueur : Brak revient à l'hôte")
 
 	# Version différente : refusée, avec la raison.
 	var cli3 := _make("Client3", GUILD_FILES[1], "Zed")

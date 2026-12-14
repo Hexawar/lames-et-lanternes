@@ -584,16 +584,26 @@ func set_lobby_party(uids: Array, difficulty: String = "normal", contract_index:
 	_broadcast_lobby()
 
 
-## (Hôte) Confie un héros du groupe à un joueur (1 : l'hôte le garde).
+## (Hôte) Confie un héros du groupe à un joueur (1 : l'hôte le garde). Un joueur qui a rejoint ne
+## joue qu'un héros : celui qu'il avait revient à l'hôte. L'hôte garde tous les héros non confiés.
 func set_lobby_owner(uid: int, peer: int) -> bool:
 	if net_role != "host" or not uid in lobby_uids or not peer in peers:
 		return false
-	lobby_owners[uid] = peer
+	_give_hero(uid, peer)
 	_broadcast_lobby()
 	return true
 
 
-## (Joueur qui a rejoint) Demande à prendre un héros encore à l'hôte, ou à le lui rendre.
+func _give_hero(uid: int, peer: int) -> void:
+	if peer != 1:
+		for other in lobby_owners.keys():
+			if other != uid and int(lobby_owners[other]) == peer:
+				lobby_owners[other] = 1
+	lobby_owners[uid] = peer
+
+
+## (Joueur qui a rejoint) Demande à prendre un héros encore à l'hôte (à la place de celui qu'il
+## avait : un héros par joueur), ou à le lui rendre.
 func claim_hero(uid: int, take: bool) -> void:
 	if net_role == "client":
 		_rpc_claim.rpc_id(1, uid, take)
@@ -670,7 +680,7 @@ func _rpc_claim(uid: int, take: bool) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	var cur := int(lobby_owners.get(uid, 1))
 	if take and cur == 1:
-		lobby_owners[uid] = id
+		_give_hero(uid, id)
 	elif not take and cur == id:
 		lobby_owners[uid] = 1
 	_broadcast_lobby()
