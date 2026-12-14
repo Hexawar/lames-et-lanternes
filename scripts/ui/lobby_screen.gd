@@ -11,6 +11,8 @@ extends Control
 signal back_requested
 ## (Hôte) Ouvrir l'écran de choix du groupe.
 signal party_requested
+## Un joueur qui a rejoint veut recruter un héros dans sa guilde (écran de création).
+signal recruit_requested
 ## (Hôte) Lancer l'expédition préparée, ou reprendre celle qui est en cours (resume).
 signal start_requested(resume: bool)
 
@@ -322,8 +324,11 @@ func _build_lobby() -> void:
 
 	# Groupe
 	var party: Array = view.get("party", [])
+	_box.add_child(_label(Lang.t("Chaque joueur amène un héros de sa guilde ; à la fin, il y revient avec sa part de l'or."), 15, MUTED))
+	if not host:
+		_build_my_hero()
 	if party.is_empty():
-		_box.add_child(_label(Lang.t("Groupe : pas encore choisi.") if host else Lang.t("L'hôte n'a pas encore choisi le groupe."), 16, MUTED))
+		_box.add_child(_label(Lang.t("Groupe : aucun héros pour l'instant."), 16, MUTED))
 	else:
 		var head := Lang.f("Groupe — difficulté : %s", [Lang.t(GameData.DIFFICULTIES.get(view.get("difficulty", "normal"), GameData.DIFFICULTIES["normal"])["name"])])
 		if str(view.get("contract", "")) != "":
@@ -335,7 +340,13 @@ func _build_lobby() -> void:
 		grid.add_theme_constant_override("v_separation", 6)
 		_box.add_child(grid)
 		for p in party:
-			_hero_row(grid, p, players, host)
+			_hero_row(grid, p)
+	var waiting: Array = []
+	for pl in players:
+		if not party.any(func(p): return int(p["owner"]) == int(pl[0])):
+			waiting.append(str(pl[1]))
+	if not waiting.is_empty():
+		_box.add_child(_label(Lang.f("Sans héros pour l'instant : %s.", [", ".join(waiting)]), 15, MUTED))
 	_box.add_child(HSeparator.new())
 
 	# Actions
@@ -343,13 +354,13 @@ func _build_lobby() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		_box.add_child(row)
-		controls["party"] = _button(row, Lang.t("Choisir le groupe...") if party.is_empty() else Lang.t("Changer le groupe..."), func(): party_requested.emit())
+		controls["party"] = _button(row, Lang.t("Choisir votre héros...") if not party.any(func(p): return int(p["owner"]) == 1) else Lang.t("Changer votre héros..."), func(): party_requested.emit())
 		var start := _button(row, Lang.t("Partir en expédition !"), func(): start_requested.emit(false), true)
 		start.disabled = party.is_empty()
 		controls["start"] = start
 		if view.get("resume", false):
 			var resume := _button(row, Lang.t("Reprendre l'expédition en cours"), func(): start_requested.emit(true))
-			resume.tooltip_text = Lang.t("Reprend votre dernière sauvegarde d'une expédition en cours, avec tous les joueurs ; les héros du groupe choisi ici gardent leur joueur.")
+			resume.tooltip_text = Lang.t("Reprend votre dernière sauvegarde d'une expédition en cours, avec tous les joueurs : chacun retrouve le héros qu'il y avait amené (d'après son nom) ; l'hôte joue ceux des absents.")
 			controls["resume"] = resume
 		for b in row.get_children():
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -358,8 +369,31 @@ func _build_lobby() -> void:
 	controls["leave"] = _button(_box, Lang.t("Fermer la partie") if host else Lang.t("Quitter la partie"), _leave)
 
 
-func _hero_row(grid: GridContainer, p: Dictionary, players: Array, host: bool) -> void:
-	var uid := int(p["uid"])
+## Choix du héros qu'amène un joueur qui a rejoint : un héros vivant de sa propre guilde.
+func _build_my_hero() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_box.add_child(row)
+	row.add_child(_label(Lang.t("Votre héros :"), 16, GOLD, false))
+	var living: Array = Session.guild.living() if Session.guild != null else []
+	if living.is_empty():
+		row.add_child(_label(Lang.t("aucun héros vivant dans votre guilde."), 15, MUTED, false))
+	else:
+		var opt := OptionButton.new()
+		opt.custom_minimum_size = Vector2(320, 0)
+		opt.add_item(Lang.t("— aucun —"), 0)
+		for h in living:
+			opt.add_item(Lang.f("%s — %s niv. %d", [h.name, Lang.t(GameData.CLASSES[h.cls]["name"]), h.level]), h.uid)
+			if h.uid == Session.my_hero_uid:
+				opt.select(opt.item_count - 1)
+		opt.item_selected.connect(func(i): Session.bring_hero(opt.get_item_id(i)))
+		opt.tooltip_text = Lang.t("Héros de votre guilde qui part avec le groupe. Il y revient à la fin de l'expédition, avec votre part de l'or.")
+		row.add_child(opt)
+		controls["my_hero"] = opt
+	controls["recruit"] = _button(row, Lang.t("Recruter un héros..."), func(): recruit_requested.emit())
+
+
+func _hero_row(grid: GridContainer, p: Dictionary) -> void:
 	var owner := int(p["owner"])
 	var icon := TextureRect.new()
 	icon.texture = UiAssets.hero_mini(str(p["cls"]))
@@ -370,33 +404,10 @@ func _hero_row(grid: GridContainer, p: Dictionary, players: Array, host: bool) -
 	var hero_lbl := _label(Lang.f("%s — %s niv. %d", [str(p["name"]), Lang.t(GameData.CLASSES[str(p["cls"])]["name"]), int(p["level"])]), 16, Color.WHITE, false)
 	hero_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_child(hero_lbl)
-	if host:
-		var opt := OptionButton.new()
-		opt.custom_minimum_size = Vector2(220, 0)
-		for i in players.size():
-			opt.add_item(str(players[i][1]), int(players[i][0]))
-			if int(players[i][0]) == owner:
-				opt.select(i)
-		opt.item_selected.connect(func(i): Session.set_lobby_owner(uid, opt.get_item_id(i)))
-		opt.tooltip_text = Lang.t("Joueur qui contrôle ce héros pendant l'expédition.")
-		grid.add_child(opt)
-		controls["owner_%d" % uid] = opt
-		return
-	var cell := HBoxContainer.new()
-	cell.add_theme_constant_override("separation", 8)
-	grid.add_child(cell)
 	var who := Lang.t("vous") if owner == Session.local_peer else Session.player_label(owner)
-	cell.add_child(_label(Lang.f("joué par %s", [who]), 15, GOLD if owner == Session.local_peer else MUTED, false))
-	if owner == 1 or owner == Session.local_peer:
-		var take := owner == 1
-		var b := _button(cell, Lang.t("Prendre") if take else Lang.t("Rendre"), func(): Session.claim_hero(uid, take))
-		b.custom_minimum_size = Vector2(100, 0)
-		b.tooltip_text = Lang.t("Contrôler ce héros pendant l'expédition.") if take else Lang.t("Rendre ce héros à l'hôte.")
-		if take:
-			for q in Session.lobby_view().get("party", []):
-				if int(q["owner"]) == Session.local_peer:
-					b.tooltip_text = Lang.f("Contrôler ce héros pendant l'expédition, à la place de %s (un héros par joueur).", [str(q["name"])])
-		controls["claim_%d" % uid] = b
+	var by := _label(Lang.f("amené par %s", [who]), 15, GOLD if owner == Session.local_peer else MUTED, false)
+	grid.add_child(by)
+	controls["hero_of_%d" % owner] = by
 
 
 func _leave() -> void:

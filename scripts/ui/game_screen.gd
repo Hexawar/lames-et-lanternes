@@ -1304,7 +1304,7 @@ func _refresh() -> void:
 		_open_event(s.pending_event)
 	_update_tutorial(s)
 	if s.game_over or s.victory:
-		if not s.settled:
+		if not s.settled or Session.remote_state:   # un joueur qui a rejoint reçoit son bilan plus tard
 			overlay_summary.text = Session.finish_expedition()
 			if Session.campaign_ended:
 				overlay_btn.text = "Épilogue de la campagne"

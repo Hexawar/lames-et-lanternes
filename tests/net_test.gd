@@ -3,7 +3,7 @@ extends SceneTree
 ##   Godot --headless --path . -s tests/net_test.gd
 ## Un hôte et des joueurs qui le rejoignent, reliés en ENet sur cette machine (127.0.0.1), dans le
 ## même processus : chacun a son propre Session et sa propre API multijoueur. Vérifie le salon
-## (noms, groupe, héros pris par un joueur, version différente refusée), le départ en expédition,
+## (noms, héros amené par chaque joueur depuis sa guilde, version différente refusée), le départ en expédition,
 ## l'état reçu, le tour de chaque joueur, les actions refusées, l'IA jouée par l'hôte seul, le
 ## départ et l'arrivée d'un joueur, le retour au salon et la fermeture. Fichiers de test seulement
 ## (guilde et sauvegardes du joueur jamais touchées).
@@ -83,12 +83,14 @@ func _run() -> void:
 	cli.state_reset.connect(func(): resets[0] += 1)
 	cli.lobby_opened.connect(func(): lobby_opened[0] += 1)
 
-	# Guilde de l'hôte (fichier de test) : deux héros.
+	# Guildes (fichiers de test) : Brak et Gor chez l'hôte, Lia et Nim chez le joueur.
 	var uids: Array = []
-	for sp in [["Brak", "nain", "guerrier"], ["Lia", "elfe", "magicien"]]:
+	for sp in [["Brak", "nain", "guerrier", host], ["Lia", "elfe", "magicien", cli], ["Gor", "humain", "clerc", host], ["Nim", "halfelin", "roublard", cli]]:
 		var h := Creature.make_hero(sp[0], sp[1], sp[2], GameData.assign_scores(sp[2], GameData.STANDARD_ARRAY))
-		host.guild.recruit(h)
+		sp[3].guild.recruit(h)
 		uids.append(h.uid)
+	cli.save_guild()   # relue par les joueurs qui partagent ce fichier plus bas
+	var lia_uid: int = uids[1]
 
 	# Connexion et noms
 	var port := 24700 + randi() % 200
@@ -101,28 +103,25 @@ func _run() -> void:
 	check(cli.player_label(1) == "Alice" and host.player_label(cli.local_peer) == "Bob (le brave)", "noms des joueurs vus des deux côtés")
 	check(cli.state == null, "pas d'expédition reçue tant que l'hôte est au salon")
 
-	# Salon : l'hôte choisit le groupe, le joueur prend Lia.
-	host.set_lobby_party(uids, "facile", -1)
-	ok = await _until(func(): return cli.lobby.get("party", []).size() == 2)
-	check(ok and cli.lobby["difficulty"] == "facile", "le joueur voit le groupe et la difficulté choisis")
-	check(_owner_in_lobby(cli, uids[1]) == 1, "héros d'abord à l'hôte")
-	cli.claim_hero(uids[1], true)
-	ok = await _until(func(): return _owner_in_lobby(cli, uids[1]) == cli.local_peer)
-	check(ok and int(host.lobby_owners[uids[1]]) == cli.local_peer, "le joueur prend Lia")
-	cli.claim_hero(uids[1], false)
-	ok = await _until(func(): return _owner_in_lobby(cli, uids[1]) == 1)
-	check(ok, "le joueur rend Lia à l'hôte")
-	check(not host.set_lobby_owner(uids[0], 999), "pas de héros pour un joueur absent")
-	check(host.set_lobby_owner(uids[1], cli.local_peer), "l'hôte confie Lia au joueur")
-	ok = await _until(func(): return _owner_in_lobby(cli, uids[1]) == cli.local_peer)
-	check(ok, "le joueur voit qu'il aura Lia")
-	# Un héros par joueur : en prendre un autre rend le premier à l'hôte.
-	cli.claim_hero(uids[0], true)
-	ok = await _until(func(): return _owner_in_lobby(cli, uids[0]) == cli.local_peer)
-	check(ok and _owner_in_lobby(cli, uids[1]) == 1, "un héros par joueur : en prenant Brak, le joueur rend Lia")
-	check(host.set_lobby_owner(uids[1], cli.local_peer), "l'hôte confie de nouveau Lia au joueur")
-	ok = await _until(func(): return _owner_in_lobby(cli, uids[1]) == cli.local_peer)
-	check(ok and _owner_in_lobby(cli, uids[0]) == 1 and int(host.lobby_owners[uids[0]]) == 1, "un héros par joueur : Brak revient à l'hôte")
+	# Salon : l'hôte amène un seul héros de sa guilde, le joueur un de la sienne.
+	host.set_lobby_party([uids[0], uids[2]], "facile", -1)
+	ok = await _until(func(): return cli.lobby.get("party", []).size() == 1)
+	check(ok and cli.lobby["difficulty"] == "facile" and host.lobby_uids == [uids[0]], "un seul héros pour l'hôte, difficulté vue par le joueur")
+	cli.bring_hero(uids[3])
+	ok = await _until(func(): return _owner_in_lobby(cli, -cli.local_peer) == cli.local_peer)
+	check(ok and cli.lobby["party"][1]["name"] == "Nim", "le joueur amène Nim de sa guilde")
+	cli.bring_hero(lia_uid)
+	ok = await _until(func(): return cli.lobby["party"].size() == 2 and cli.lobby["party"][1]["name"] == "Lia")
+	check(ok and cli.my_hero_uid == lia_uid, "un héros par joueur : Lia remplace Nim")
+	cli.bring_hero(0)
+	ok = await _until(func(): return cli.lobby["party"].size() == 1)
+	check(ok, "le joueur peut ne plus amener de héros")
+	cli._rpc_bring.rpc_id(1, {"name": "Triche", "cls": "dragon", "race": "elfe", "level": 99})
+	await _wait(20)
+	check(not host.lobby_guests.has(cli.local_peer), "héros invraisemblable refusé")
+	cli.bring_hero(lia_uid)
+	ok = await _until(func(): return _owner_in_lobby(cli, -cli.local_peer) == cli.local_peer)
+	check(ok, "le joueur amène Lia")
 
 	# Version différente : refusée, avec la raison.
 	var cli3 := _make("Client3", GUILD_FILES[1], "Zed")
@@ -146,7 +145,8 @@ func _run() -> void:
 	check(cli.peers.size() == 2, "liste des joueurs reçue")
 	var brak: Creature = host.state.heroes()[0]
 	var lia: Creature = host.state.heroes()[1]
-	check(lia.owner_peer == cli.local_peer and brak.owner_peer == 1, "héros confiés comme au salon")
+	check(host.state.heroes().size() == 2 and lia.name == "Lia" and lia.owner_peer == cli.local_peer and brak.owner_peer == 1, "chacun joue le héros qu'il a amené")
+	check(lia.uid < 0 and host.state.guests[lia.uid] == {"name": "Bob (le brave)", "uid": lia_uid} and cli.state.guests.has(lia.uid), "héros du joueur marqué comme venant de sa guilde")
 	check(host.state.difficulty == "facile", "difficulté du salon")
 	var raw := var_to_bytes(host.state.net_dict())
 	print("  état : %d octets, %d compressé" % [raw.size(), raw.compress(FileAccess.COMPRESSION_ZSTD).size()])
@@ -246,6 +246,9 @@ func _run() -> void:
 
 	# Sauvegarde de l'hôte faite en réseau, rechargée en solo : il reprend tous les héros.
 	check(host.save_game("1"), "l'hôte sauvegarde l'expédition")
+	var solo := _make("Solo", GUILD_FILES[0], "Alice")
+	check(solo.load_game("1") and solo.state.heroes().all(func(h): return h.owner_peer == 1), "rechargée en solo, l'expédition rend tous les héros au joueur")
+	solo.get_parent().queue_free()
 
 	# Départ d'un joueur : l'hôte reprend ses héros.
 	var bob: int = cli.local_peer
@@ -253,8 +256,14 @@ func _run() -> void:
 	ok = await _until(func(): return bob in left, 15.0)
 	check(ok and bob not in host.peers, "l'hôte voit le joueur partir")
 	check(host.state.get_creature(lia.id).owner_peer == 1, "l'hôte reprend le héros du joueur parti")
-	check(int(host.lobby_owners.get(uids[1], 1)) == 1, "au salon aussi, le héros revient à l'hôte")
+	check(not host.lobby_guests.has(bob), "au salon, le héros du joueur parti n'est plus amené")
 	check(cli.net_role == "" and cli.state != null and cli.remote_state and not cli.save_game("1"), "le joueur parti garde l'affichage, sans sauvegarde")
+
+	# Il revient (même nom) : il retrouve son héros.
+	var cli4 := _make("Client4", GUILD_FILES[1], "  Bob [le brave]  ")
+	check(cli4.join_game("127.0.0.1", port) == OK, "le joueur parti se reconnecte")
+	ok = await _until(func(): return cli4.local_peer != 1 and host.state.get_creature(lia.id).owner_peer == cli4.local_peer)
+	check(ok and host.state.log_lines.any(func(l): return str(l).contains("est de retour et reprend Lia")), "le joueur revenu retrouve son héros")
 
 	# Retour au salon : le second joueur y revient, et ne reçoit plus d'état.
 	host.back_to_lobby()
@@ -270,6 +279,24 @@ func _run() -> void:
 	ok = await _until(func(): return cli2.lobby.get("resume", false))
 	check(ok, "le salon propose de reprendre l'expédition sauvegardée")
 
+	# Fin de l'expédition : chaque héros rentre dans la guilde de son joueur, l'or est partagé.
+	var host_gold: int = host.guild.gold
+	var cli_gold: int = cli4.guild.gold
+	var lia_end: Creature = host.state.get_creature(lia.id)
+	lia_end.xp += 300
+	lia_end.equipment["weapon"] = "dague"
+	host.state.victory = true
+	host.state.gold = 101
+	host.state.loot = []
+	var summary: String = host.finish_expedition()
+	ok = await _until(func(): return cli4.guild.gold == cli_gold + 50)
+	var lia_home: Creature = cli4.guild.hero(lia_uid)
+	check(ok and lia_home != null and lia_home.xp == lia_end.xp and lia_home.equipment.get("weapon", "") == "dague", "le héros du joueur rentre dans sa guilde (PX, équipement), avec sa part de l'or")
+	check(host.guild.gold == host_gold + 51 and host.guild.heroes.size() == 2 and summary.contains("guilde de Bob (le brave)"), "l'hôte garde le reste de l'or, sans le héros du joueur (%d)" % (host.guild.gold - host_gold))
+	check(cli4.finish_expedition() == cli4.guest_summary and cli4.guest_summary.contains("Votre part de l'or : 50 po") and cli4.guest_summary.contains("Lia est de retour dans votre guilde"), "bilan du joueur : son héros et sa part (%s)" % cli4.guest_summary)
+	var saved = str_to_var(FileAccess.get_file_as_string(GUILD_FILES[1]))
+	check(saved is Dictionary and int(saved["gold"]) == cli_gold + 50, "guilde du joueur enregistrée")
+
 	# L'hôte ferme la partie : le joueur est prévenu.
 	var closed := [false]
 	cli2.net_closed.connect(func(): closed[0] = true)
@@ -277,7 +304,7 @@ func _run() -> void:
 	ok = await _until(func(): return closed[0], 10.0)
 	check(ok and cli2.net_role == "", "le joueur est prévenu quand l'hôte ferme la partie")
 	check(host.net_role == "" and host.state != null, "l'hôte garde sa partie après la fermeture")
-	check(host.load_game("1") and host.state.get_creature(lia.id).owner_peer == 1, "rechargée en solo, l'expédition rend tous les héros au joueur")
+	check(not host.load_game("1"), "expédition terminée : sa sauvegarde n'est plus rechargeable")
 
 	for f in GUILD_FILES:
 		if FileAccess.file_exists(f):
