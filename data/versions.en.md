@@ -2,6 +2,18 @@
 
 English translation of `data/versions.md`, shown in the game's "What's new" window when the game is in English, and first in the GitHub release text. Same sections `## AAAA.MM.JJ.x`, same rules: written for the players, `**bold**` and `- ` lists are rendered, this preamble is not shown. **Every version published must have its section here too** (checked by `tools/preparer_version.py notes`); a version missing here is shown in French.
 
+## 2026.12.14.0
+
+**New: multiplayer, up to 4 players.**
+
+- **Main menu → Multiplayer**: host a game or join one, under the name of your choice.
+- **Online, with no setup**: the "Online games" list shows the games waiting for players (host, number of players, in the lobby or on an expedition, difficulty). One click joins a game, and there is nothing to open on your router.
+- **Local network or IP address**: still available, in the folded section under the list.
+- **Lobby**: the host picks the party from their guild's heroes, the difficulty and the contract. Each player who joined takes **one hero**; the host plays the others. "Set off on the expedition!" starts the game for everyone, and the host can also resume their current expedition with everyone.
+- **In game**: everyone moves the party while exploring; in combat, each player plays their hero's turn. If a player leaves, the host takes over their hero. Only the host saves, and the loot and experience go to their guild.
+- **Chat**: in the main menu (bottom right, with every online player; click a name to hide their messages) and in the game, in the lobby and under the log.
+- All players need the same version of the game: a game from another version is greyed out.
+
 ## 2026.12.07.2
 
 - The Ranger class was shown as "Stow" on the party screen: it is shown as "Ranger" again.

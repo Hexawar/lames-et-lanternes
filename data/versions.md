@@ -4,6 +4,18 @@ Notes de chaque version publiée, de la plus récente à la plus ancienne. **Ell
 
 **Pour publier une version** : dans la pull request de version, passer `application/config/version` (project.godot) au nouveau numéro `AAAA.MM.JJ.x` et ajouter ici sa section `## AAAA.MM.JJ.x` (liste des changements pour les joueurs), ainsi que sa traduction dans `data/versions.en.md` (affichée dans le jeu en anglais ; vérifiée à la publication). À la fusion, une fois les tests passés sur `main`, le workflow « Publier » exporte le jeu, construit le zip et crée la release : son texte donne en anglais l'en-tête d'installation et la section de `data/versions.en.md`, puis en français l'en-tête et cette section, puis l'empreinte SHA-256 du zip.
 
+## 2026.12.14.0
+
+**Nouveau : le multijoueur, jusqu'à 4 joueurs.**
+
+- **Menu principal → Multijoueur** : hébergez une partie ou rejoignez-en une, sous le nom de votre choix.
+- **En ligne, sans aucun réglage** : la liste « Parties en ligne » montre les parties qui attendent des joueurs (hôte, nombre de joueurs, au salon ou en expédition, difficulté). Un clic suffit pour en rejoindre une, et il n'y a rien à ouvrir sur votre box.
+- **Réseau local ou adresse IP** : toujours possible, dans la section repliée sous la liste.
+- **Salon** : l'hôte choisit le groupe parmi les héros de sa guilde, la difficulté et le contrat. Chaque joueur qui a rejoint prend **un héros** ; l'hôte joue les autres. « Partir en expédition ! » lance la partie chez tout le monde, et l'hôte peut aussi reprendre son expédition en cours avec tous.
+- **En jeu** : chacun déplace le groupe en exploration ; en combat, chaque joueur joue le tour de son héros. Si un joueur s'en va, l'hôte reprend son héros. Seul l'hôte sauvegarde, et le butin et l'expérience reviennent à sa guilde.
+- **Chat** : dans le menu principal (en bas à droite, avec tous les joueurs en ligne ; un clic sur un nom masque ses messages) et dans la partie, au salon et sous le journal.
+- Tous les joueurs doivent avoir la même version du jeu : une partie d'une autre version est grisée.
+
 ## 2026.12.07.2
 
 - En anglais, la classe Rôdeur s'affichait « Stow » dans l'écran du groupe : elle s'affiche de nouveau « Ranger ».
