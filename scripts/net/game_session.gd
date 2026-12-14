@@ -37,7 +37,7 @@ var campaign_ended := false
 
 func new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, difficulty: String = "normal", contract: Dictionary = {}) -> void:
 	for h in heroes:
-		h.owner_peer = local_peer
+		h.owner_peer = _owner_for(h)
 	state = GameState.new()
 	state.setup_new_game(heroes, seed_value, start_potions, difficulty, "", contract)
 	if guild != null:
@@ -228,6 +228,7 @@ func submit(action: Dictionary) -> bool:
 	if state == null:
 		return false
 	if net_role == "client":
+		waiting_reply = true
 		_rpc_action.rpc_id(1, action)
 		return true
 	action["peer"] = local_peer
@@ -295,11 +296,33 @@ const _NET_VALUE_TYPES := [TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_ST
 
 ## "" : partie solo ; "host" : ce joueur héberge ; "client" : ce joueur a rejoint une partie.
 var net_role := ""
+## Port de la partie hébergée ou rejointe.
+var net_port := NET_PORT
 ## Joueurs de la partie en réseau (identifiants), hôte (1) compris.
 var peers: Array = []
 ## Vrai quand l'état affiché est celui d'une partie hébergée par un autre joueur : ni sauvegarde
 ## ni retour à la guilde ici, c'est l'hôte qui s'en charge.
 var remote_state := false
+## (Joueur qui a rejoint) Action envoyée, réponse de l'hôte pas encore reçue : l'écran attend
+## avant d'envoyer la suivante (marche case par case).
+var waiting_reply := false
+## Nom du joueur local, annoncé aux autres (salon).
+var player_name := ""
+## Noms des joueurs de la partie : identifiant -> nom (tenus par l'hôte, envoyés aux autres).
+var player_names: Dictionary = {}
+## (Hôte) Une expédition est en cours en réseau ; sinon les joueurs sont au salon.
+var playing := false
+## (Hôte) Groupe préparé au salon : héros de la guilde, difficulté, contrat, propriétaires.
+var lobby_uids: Array = []
+var lobby_difficulty := "normal"
+var lobby_contract := -1
+var lobby_owners: Dictionary = {}
+## (Joueur qui a rejoint) Dernier état du salon reçu de l'hôte (voir lobby_view).
+var lobby: Dictionary = {}
+## Raison donnée par l'hôte qui a refusé ce joueur (version différente...), "" sinon.
+var refused_reason := ""
+## Propriétaires à appliquer à la prochaine expédition lancée ou reprise (uid -> joueur).
+var _net_owners: Dictionary = {}
 
 
 ## Héberge une partie : les autres joueurs peuvent la rejoindre sur ce port.
@@ -311,8 +334,11 @@ func host_game(port: int = NET_PORT) -> Error:
 		return err
 	multiplayer.multiplayer_peer = p
 	net_role = "host"
+	net_port = port
 	local_peer = 1
 	peers = [1]
+	player_names = {1: _clean_name(player_name, 1)}
+	playing = false
 	return OK
 
 
@@ -325,6 +351,8 @@ func join_game(address: String, port: int = NET_PORT) -> Error:
 		return err
 	multiplayer.multiplayer_peer = p
 	net_role = "client"
+	net_port = port
+	refused_reason = ""
 	return OK
 
 
@@ -334,6 +362,10 @@ func leave_game() -> void:
 		return
 	net_role = ""
 	peers = []
+	player_names = {}
+	lobby = {}
+	playing = false
+	waiting_reply = false
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -357,16 +389,22 @@ func _on_peer_connected(id: int) -> void:
 		return
 	if not id in peers:
 		peers.append(id)
+	player_names[id] = _clean_name("", id)
 	peer_joined.emit(id)
-	if state != null:
+	if playing and state != null:
 		_send_sync(id, state.log_lines.duplicate(), [], [], true)
+	_broadcast_lobby()
 
 
 func _on_peer_disconnected(id: int) -> void:
 	if net_role != "host":
 		return
 	peers.erase(id)
-	if state != null:
+	player_names.erase(id)
+	for uid in lobby_owners.keys():
+		if lobby_owners[uid] == id:
+			lobby_owners[uid] = 1
+	if playing and state != null:
 		# Ses héros reviennent à l'hôte : la partie ne reste pas bloquée sur son tour.
 		var n := 0
 		for h in state.heroes():
@@ -377,10 +415,12 @@ func _on_peer_disconnected(id: int) -> void:
 			state.say(Lang.f("Un joueur a quitté la partie : l'hôte reprend ses héros (%d).", [n]))
 			_flush()
 	peer_left.emit(id)
+	_broadcast_lobby()
 
 
 func _on_connected() -> void:
 	local_peer = multiplayer.get_unique_id()
+	_rpc_hello.rpc_id(1, player_name, str(ProjectSettings.get_setting("application/config/version", "")))
 	net_connected.emit()
 
 
@@ -397,7 +437,7 @@ func _on_server_disconnected() -> void:
 ## (Hôte) Envoie l'état à tous les autres joueurs. full : nouvelle expédition ou partie rechargée
 ## (le journal reçu remplace l'ancien).
 func _sync_all(lines: Array, snd: Array, fx: Array, full := false) -> void:
-	if net_role != "host" or state == null:
+	if net_role != "host" or state == null or not playing:
 		return
 	for id in peers:
 		if id != 1:
@@ -405,7 +445,7 @@ func _sync_all(lines: Array, snd: Array, fx: Array, full := false) -> void:
 
 
 func _send_sync(id: int, lines: Array, snd: Array, fx: Array, full: bool) -> void:
-	var data := {"state": state.net_dict(), "lines": lines, "sounds": snd, "fx": fx, "full": full, "peers": peers.duplicate()}
+	var data := {"state": state.net_dict(), "lines": lines, "sounds": snd, "fx": fx, "full": full, "peers": peers.duplicate(), "names": player_names.duplicate()}
 	var raw := var_to_bytes(data)
 	_rpc_sync.rpc_id(id, raw.compress(FileAccess.COMPRESSION_ZSTD), raw.size())
 
@@ -436,11 +476,206 @@ func _rpc_sync(packed: PackedByteArray, size: int) -> void:
 		return
 	state = GameState.from_net(data["state"])
 	remote_state = true
+	waiting_reply = false
 	peers = data.get("peers", [])
+	player_names = data.get("names", player_names)
 	_seen_log = state.log_total
 	if data.get("full", false):
+		# Nouvelle expédition ou partie rechargée : l'écran reprend le journal depuis l'état reçu.
 		state_reset.emit()
-	_emit(data.get("lines", []), data.get("sounds", []), data.get("fx", []))
+		_emit([], data.get("sounds", []), data.get("fx", []))
+	else:
+		_emit(data.get("lines", []), data.get("sounds", []), data.get("fx", []))
+
+
+# ---------------------------------------------------------------- salon
+# Avant l'expédition, les joueurs se retrouvent au salon : chacun donne son nom, l'hôte choisit
+# le groupe (héros de sa guilde, difficulté, contrat) et qui contrôle chaque héros ; un joueur
+# peut aussi prendre un héros encore à l'hôte, ou le lui rendre. L'hôte lance l'expédition
+# (start_net_expedition) ou reprend celle qu'il a en cours ; à la fin, back_to_lobby ramène
+# tout le monde au salon pour la suivante.
+
+## Le salon a changé (joueurs, groupe, propriétaires) : l'écran du salon se met à jour.
+signal lobby_changed
+## (Joueur qui a rejoint) L'hôte ramène tout le monde au salon.
+signal lobby_opened
+
+const NAME_MAX := 20
+
+
+## Nom affichable d'un joueur.
+func player_label(peer: int) -> String:
+	return str(player_names.get(peer, Lang.f("Joueur %d", [peers.find(peer) + 1 if peer in peers else 0])))
+
+
+func _clean_name(text: String, peer: int) -> String:
+	var n := text.strip_edges().replace("[", "(").replace("]", ")").left(NAME_MAX)
+	if n == "":
+		n = Lang.t("Hôte") if peer == 1 else Lang.f("Joueur %d", [maxi(peers.find(peer) + 1, 2)])
+	return n
+
+
+## Propriétaire d'un héros au début d'une expédition ou d'une partie rechargée : choix du salon
+## (aussi pour une partie chargée par l'hôte en cours d'expédition), sinon le joueur local.
+func _owner_for(h: Creature) -> int:
+	var src := _net_owners if not _net_owners.is_empty() or net_role != "host" or not playing else lobby_owners
+	var p := int(src.get(h.uid, local_peer))
+	return p if net_role != "host" or p in peers else 1
+
+
+## État du salon, tel que les joueurs le voient. Chez l'hôte, calculé ; ailleurs, le dernier reçu.
+func lobby_view() -> Dictionary:
+	if net_role != "host":
+		return lobby
+	var party: Array = []
+	for uid in lobby_uids:
+		var h := guild.hero(uid) if guild != null else null
+		if h == null or h.dead:
+			continue
+		party.append({"uid": uid, "name": h.name, "cls": h.cls, "level": h.level, "owner": int(lobby_owners.get(uid, 1))})
+	var players: Array = []
+	for id in peers:
+		players.append([id, player_label(id)])
+	var contract := ""
+	if lobby_contract >= 0 and guild != null and lobby_contract < guild.board().size():
+		contract = Contracts.title(guild.contracts[lobby_contract])
+	return {"players": players, "party": party, "difficulty": lobby_difficulty, "contract": contract,
+		"resume": playing == false and latest_slot(true) != ""}
+
+
+func _broadcast_lobby() -> void:
+	if net_role != "host":
+		return
+	var view := lobby_view()
+	for id in peers:
+		if id != 1:
+			_rpc_lobby.rpc_id(id, view)
+	lobby_changed.emit()
+
+
+## (Hôte) Groupe choisi pour la prochaine expédition (écran de choix du groupe).
+func set_lobby_party(uids: Array, difficulty: String = "normal", contract_index: int = -1) -> void:
+	if net_role != "host":
+		return
+	lobby_uids = uids.duplicate()
+	lobby_difficulty = difficulty
+	lobby_contract = contract_index
+	for uid in lobby_owners.keys():
+		if not uid in lobby_uids:
+			lobby_owners.erase(uid)
+	_broadcast_lobby()
+
+
+## (Hôte) Confie un héros du groupe à un joueur (1 : l'hôte le garde).
+func set_lobby_owner(uid: int, peer: int) -> bool:
+	if net_role != "host" or not uid in lobby_uids or not peer in peers:
+		return false
+	lobby_owners[uid] = peer
+	_broadcast_lobby()
+	return true
+
+
+## (Joueur qui a rejoint) Demande à prendre un héros encore à l'hôte, ou à le lui rendre.
+func claim_hero(uid: int, take: bool) -> void:
+	if net_role == "client":
+		_rpc_claim.rpc_id(1, uid, take)
+
+
+## (Hôte) Lance l'expédition préparée au salon, pour tous les joueurs.
+func start_net_expedition() -> bool:
+	if net_role != "host" or lobby_view()["party"].is_empty():
+		return false
+	var uids: Array = []
+	for p in lobby_view()["party"]:
+		uids.append(p["uid"])
+	playing = true
+	_net_owners = lobby_owners.duplicate()
+	start_expedition(uids, 0, lobby_difficulty, lobby_contract)
+	_net_owners = {}
+	_broadcast_lobby()
+	return true
+
+
+## (Hôte) Reprend pour tous l'expédition en cours de l'hôte (sauvegarde la plus récente) ; les
+## héros du groupe du salon gardent le joueur choisi, les autres reviennent à l'hôte.
+func resume_net_expedition() -> bool:
+	if net_role != "host":
+		return false
+	playing = true
+	_net_owners = lobby_owners.duplicate()
+	var ok := load_game()
+	_net_owners = {}
+	if not ok:
+		playing = false
+	_broadcast_lobby()
+	return ok
+
+
+## (Hôte) Fin de l'expédition ou retour au salon : tout le monde y revient.
+func back_to_lobby() -> void:
+	if net_role != "host":
+		return
+	playing = false
+	for id in peers:
+		if id != 1:
+			_rpc_to_lobby.rpc_id(id)
+	_broadcast_lobby()
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_hello(name_text: String, version: String) -> void:
+	if net_role != "host":
+		return
+	var id := multiplayer.get_remote_sender_id()
+	var mine := str(ProjectSettings.get_setting("application/config/version", ""))
+	if version != mine:
+		_rpc_refused.rpc_id(id, Lang.f("Version différente : l'hôte joue la version %s, vous la version %s. Mettez le jeu à jour des deux côtés.", [mine, version]))
+		get_tree().create_timer(0.5).timeout.connect(_kick.bind(id))   # le temps que le refus parte
+		return
+	player_names[id] = _clean_name(name_text, id)
+	if playing and state != null:
+		_sync_all([], [], [])   # les autres voient son nom à côté de ses héros
+	_broadcast_lobby()
+
+
+func _kick(id: int) -> void:
+	if net_role == "host" and id in multiplayer.get_peers():
+		multiplayer.multiplayer_peer.disconnect_peer(id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_claim(uid: int, take: bool) -> void:
+	if net_role != "host" or playing or not uid in lobby_uids:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	var cur := int(lobby_owners.get(uid, 1))
+	if take and cur == 1:
+		lobby_owners[uid] = id
+	elif not take and cur == id:
+		lobby_owners[uid] = 1
+	_broadcast_lobby()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_lobby(view: Dictionary) -> void:
+	if net_role != "client":
+		return
+	lobby = view
+	for pl in view.get("players", []):
+		player_names[int(pl[0])] = str(pl[1])
+	lobby_changed.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_to_lobby() -> void:
+	if net_role == "client":
+		lobby_opened.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_refused(reason: String) -> void:
+	if net_role == "client":
+		refused_reason = reason
 
 
 # ---------------------------------------------------------------- sauvegardes
@@ -581,12 +816,16 @@ func _ready() -> void:
 ## Reprend une sauvegarde ("" : l'expédition en cours la plus récente). Refusé pour une expédition
 ## terminée : ses héros sont déjà rentrés, elle serait réglée une seconde fois (or, butin, morts).
 func load_game(slot: String = "") -> bool:
+	if net_role == "client":
+		return false
 	if slot == "":
 		slot = latest_slot(true)
 	var data := _read(slot)
 	if data.is_empty() or is_finished(slot):
 		return false
 	state = GameState.from_dict(data["state"])
+	for h in state.heroes():
+		h.owner_peer = _owner_for(h)
 	_seen_log = state.log_total
 	remote_state = false
 	_sync_all(state.log_lines.duplicate(), [], [], true)

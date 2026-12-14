@@ -1,0 +1,326 @@
+extends Control
+## Salon multijoueur : héberger une partie ou rejoindre celle d'un autre joueur, puis préparer
+## l'expédition ensemble. L'hôte choisit le groupe (héros de sa guilde, difficulté, contrat) et
+## qui contrôle chaque héros ; un joueur peut prendre un héros encore à l'hôte, ou le lui rendre.
+## Le réseau est dans Session (voir « salon » dans game_session.gd) ; cet écran se reconstruit à
+## chaque changement (lobby_changed, connexion, refus).
+
+signal back_requested
+## (Hôte) Ouvrir l'écran de choix du groupe.
+signal party_requested
+## (Hôte) Lancer l'expédition préparée, ou reprendre celle qui est en cours (resume).
+signal start_requested(resume: bool)
+
+const GOLD := Color("#ffd75e")
+const MUTED := Color(0.62, 0.62, 0.68)
+const BLUE := Color("#8fd3ff")
+
+## Message affiché en haut de l'écran (connexion en cours, refus, partie fermée...).
+var status := ""
+## Éléments utiles aux tests : "name", "address", "port", "host", "join", "party", "start",
+## "resume", "leave", "back", et "owner_<uid>" / "claim_<uid>" pour chaque héros du groupe.
+var controls: Dictionary = {}
+var _box: VBoxContainer
+var _connecting := false
+## Dernière adresse saisie pour rejoindre (proposée à nouveau).
+static var _last_address := ""
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	UiAssets.add_dungeon_background(self)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(760, 0)
+	panel.add_theme_stylebox_override("panel", UiAssets.panel_box())
+	center.add_child(panel)
+	_box = VBoxContainer.new()
+	_box.add_theme_constant_override("separation", 10)
+	panel.add_child(_box)
+	Session.lobby_changed.connect(_rebuild)
+	Session.net_connected.connect(_on_connected)
+	Session.net_failed.connect(_on_failed)
+	Session.net_closed.connect(_on_closed)
+	_rebuild()
+
+
+func _on_connected() -> void:
+	_connecting = false
+	status = ""
+	_rebuild()
+
+
+func _on_failed() -> void:
+	_connecting = false
+	status = Lang.t("Connexion impossible : vérifiez l'adresse, le port, et que l'hôte a bien lancé sa partie.")
+	_rebuild()
+
+
+func _on_closed() -> void:
+	_connecting = false
+	status = closed_message()
+	_rebuild()
+
+
+## Pourquoi la partie s'est arrêtée, côté joueur qui l'avait rejointe.
+static func closed_message() -> String:
+	return Session.refused_reason if Session.refused_reason != "" else Lang.t("L'hôte a fermé la partie.")
+
+
+func _rebuild() -> void:
+	if not is_inside_tree():
+		return
+	for ch in _box.get_children():
+		_box.remove_child(ch)
+		ch.queue_free()
+	controls.clear()
+	_box.add_child(UiAssets.title(Lang.t("Multijoueur"), 30))
+	if status != "":
+		var st := _label(status, 15, Color("#ff9a50"))
+		_box.add_child(st)
+	if Session.net_role == "":
+		_build_start()
+	else:
+		_build_lobby()
+
+
+# ---------------------------------------------------------------- héberger ou rejoindre
+
+func _build_start() -> void:
+	_box.add_child(_label(Lang.t("Jouez à plusieurs sur le même réseau (ou par Internet si le port de l'hôte est ouvert) : un joueur héberge la partie avec les héros de sa guilde, les autres la rejoignent et contrôlent les héros qu'il leur confie."), 15, MUTED))
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 10)
+	_box.add_child(name_row)
+	name_row.add_child(_label(Lang.t("Votre nom :"), 16, Color.WHITE, false))
+	var name_edit := LineEdit.new()
+	name_edit.text = Session.player_name
+	name_edit.placeholder_text = Lang.t("Aventurier")
+	name_edit.max_length = Session.NAME_MAX
+	name_edit.custom_minimum_size = Vector2(260, 0)
+	name_row.add_child(name_edit)
+	controls["name"] = name_edit
+
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 16)
+	_box.add_child(cols)
+	# Héberger
+	var host_box := _section(cols, Lang.t("Héberger une partie"))
+	host_box.add_child(_label(Lang.t("Les autres joueurs se connectent à cet ordinateur. Votre guilde fournit les héros ; l'expédition et le butin sont les vôtres."), 14, MUTED, true, 330))
+	var host_port := _port_edit(host_box)
+	controls["port"] = host_port
+	var host_btn := _button(host_box, Lang.t("Héberger"), func(): _host(name_edit.text, host_port.value), true)
+	controls["host"] = host_btn
+	# Rejoindre
+	var join_box := _section(cols, Lang.t("Rejoindre une partie"))
+	join_box.add_child(_label(Lang.t("Adresse de l'ordinateur de l'hôte (affichée dans son salon) :"), 14, MUTED, true, 330))
+	var addr := LineEdit.new()
+	addr.placeholder_text = "192.168.1.20"
+	addr.text = _last_address
+	join_box.add_child(addr)
+	controls["address"] = addr
+	var join_port := _port_edit(join_box)
+	var join_btn := _button(join_box, Lang.t("Rejoindre"), func(): _join(name_edit.text, addr.text, join_port.value), true)
+	controls["join"] = join_btn
+	var back := _button(_box, Lang.t("Retour"), func(): back_requested.emit())
+	controls["back"] = back
+
+
+
+func _host(player: String, port: float) -> void:
+	Session.player_name = player.strip_edges()
+	var err: Error = Session.host_game(int(port))
+	status = "" if err == OK else Lang.f("Impossible d'héberger sur le port %d : il est peut-être déjà utilisé (erreur %d).", [int(port), err])
+	_rebuild()
+
+
+func _join(player: String, address: String, port: float) -> void:
+	Session.player_name = player.strip_edges()
+	address = address.strip_edges()
+	if address == "":
+		status = Lang.t("Indiquez l'adresse de l'ordinateur de l'hôte.")
+		_rebuild()
+		return
+	_last_address = address
+	var err: Error = Session.join_game(address, int(port))
+	if err != OK:
+		status = Lang.f("Connexion impossible (erreur %d).", [err])
+		Session.leave_game()
+	else:
+		status = ""
+		_connecting = true
+	_rebuild()
+
+
+# ---------------------------------------------------------------- salon
+
+func _build_lobby() -> void:
+	var host := Session.net_role == "host"
+	var view: Dictionary = Session.lobby_view()
+	if _connecting:
+		_box.add_child(_label(Lang.t("Connexion à l'hôte..."), 16, BLUE))
+		_button(_box, Lang.t("Annuler"), _leave)
+		return
+	if host:
+		var addrs := local_addresses()
+		var where := ", ".join(addrs) if not addrs.is_empty() else Lang.t("adresse inconnue")
+		_box.add_child(_label(Lang.f("Partie hébergée sur le port %d. Adresse de cet ordinateur : %s", [Session.net_port, where]), 16, BLUE))
+	else:
+		_box.add_child(_label(Lang.f("Connecté à la partie de %s.", [Session.player_label(1)]), 16, BLUE))
+
+	# Joueurs
+	var players: Array = view.get("players", [])
+	var names: Array = []
+	for pl in players:
+		var n := str(pl[1])
+		if int(pl[0]) == 1:
+			n += Lang.t(" (hôte)")
+		if int(pl[0]) == Session.local_peer:
+			n += Lang.t(" (vous)")
+		names.append(n)
+	_box.add_child(_label(Lang.f("Joueurs (%d/%d) : %s", [players.size(), Session.NET_MAX_PLAYERS, ", ".join(names)]), 16, Color.WHITE))
+	_box.add_child(HSeparator.new())
+
+	# Groupe
+	var party: Array = view.get("party", [])
+	if party.is_empty():
+		_box.add_child(_label(Lang.t("Groupe : pas encore choisi.") if host else Lang.t("L'hôte n'a pas encore choisi le groupe."), 16, MUTED))
+	else:
+		var head := Lang.f("Groupe — difficulté : %s", [Lang.t(GameData.DIFFICULTIES.get(view.get("difficulty", "normal"), GameData.DIFFICULTIES["normal"])["name"])])
+		if str(view.get("contract", "")) != "":
+			head += Lang.f(" — contrat : %s", [str(view["contract"])])
+		_box.add_child(_label(head, 17, GOLD))
+		var grid := GridContainer.new()
+		grid.columns = 3
+		grid.add_theme_constant_override("h_separation", 14)
+		grid.add_theme_constant_override("v_separation", 6)
+		_box.add_child(grid)
+		for p in party:
+			_hero_row(grid, p, players, host)
+	_box.add_child(HSeparator.new())
+
+	# Actions
+	if host:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		_box.add_child(row)
+		controls["party"] = _button(row, Lang.t("Choisir le groupe...") if party.is_empty() else Lang.t("Changer le groupe..."), func(): party_requested.emit())
+		var start := _button(row, Lang.t("Partir en expédition !"), func(): start_requested.emit(false), true)
+		start.disabled = party.is_empty()
+		controls["start"] = start
+		if view.get("resume", false):
+			var resume := _button(row, Lang.t("Reprendre l'expédition en cours"), func(): start_requested.emit(true))
+			resume.tooltip_text = Lang.t("Reprend votre dernière sauvegarde d'une expédition en cours, avec tous les joueurs ; les héros du groupe choisi ici gardent leur joueur.")
+			controls["resume"] = resume
+		for b in row.get_children():
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	else:
+		_box.add_child(_label(Lang.t("En attente de l'hôte : il lance l'expédition quand tout le monde est prêt."), 15, MUTED))
+	controls["leave"] = _button(_box, Lang.t("Fermer la partie") if host else Lang.t("Quitter la partie"), _leave)
+
+
+func _hero_row(grid: GridContainer, p: Dictionary, players: Array, host: bool) -> void:
+	var uid := int(p["uid"])
+	var owner := int(p["owner"])
+	var icon := TextureRect.new()
+	icon.texture = UiAssets.hero_mini(str(p["cls"]))
+	icon.custom_minimum_size = Vector2(40, 40)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	grid.add_child(icon)
+	var hero_lbl := _label(Lang.f("%s — %s niv. %d", [str(p["name"]), Lang.t(GameData.CLASSES[str(p["cls"])]["name"]), int(p["level"])]), 16, Color.WHITE, false)
+	hero_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_child(hero_lbl)
+	if host:
+		var opt := OptionButton.new()
+		opt.custom_minimum_size = Vector2(220, 0)
+		for i in players.size():
+			opt.add_item(str(players[i][1]), int(players[i][0]))
+			if int(players[i][0]) == owner:
+				opt.select(i)
+		opt.item_selected.connect(func(i): Session.set_lobby_owner(uid, opt.get_item_id(i)))
+		opt.tooltip_text = Lang.t("Joueur qui contrôle ce héros pendant l'expédition.")
+		grid.add_child(opt)
+		controls["owner_%d" % uid] = opt
+		return
+	var cell := HBoxContainer.new()
+	cell.add_theme_constant_override("separation", 8)
+	grid.add_child(cell)
+	var who := Lang.t("vous") if owner == Session.local_peer else Session.player_label(owner)
+	cell.add_child(_label(Lang.f("joué par %s", [who]), 15, GOLD if owner == Session.local_peer else MUTED, false))
+	if owner == 1 or owner == Session.local_peer:
+		var take := owner == 1
+		var b := _button(cell, Lang.t("Prendre") if take else Lang.t("Rendre"), func(): Session.claim_hero(uid, take))
+		b.custom_minimum_size = Vector2(100, 0)
+		b.tooltip_text = Lang.t("Contrôler ce héros pendant l'expédition.") if take else Lang.t("Rendre ce héros à l'hôte.")
+		controls["claim_%d" % uid] = b
+
+
+func _leave() -> void:
+	_connecting = false
+	status = ""
+	Session.leave_game()
+	_rebuild()
+
+
+## Adresses IPv4 de cet ordinateur sur le réseau local (à donner aux autres joueurs).
+static func local_addresses() -> Array:
+	var out: Array = []
+	for a in IP.get_local_addresses():
+		if a.count(".") == 3 and not a.begins_with("127.") and not a.begins_with("169.254."):
+			out.append(a)
+	out.sort()
+	return out
+
+
+# ---------------------------------------------------------------- éléments
+
+## Texte du salon ; wrap : passe à la ligne dans la largeur donnée (sinon, une seule ligne).
+func _label(text: String, size: int, color: Color, wrap := true, width := 700) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	if wrap:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(width, 0)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+
+func _section(parent: Control, title_text: String) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiAssets.panel_box(Color(0.14, 0.14, 0.18)))
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	panel.add_child(v)
+	v.add_child(UiAssets.title(title_text, 20))
+	return v
+
+
+func _port_edit(parent: Control) -> SpinBox:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	row.add_child(_label(Lang.t("Port :"), 15, MUTED, false))
+	var sp := SpinBox.new()
+	sp.min_value = 1024
+	sp.max_value = 65535
+	sp.value = Session.NET_PORT
+	sp.custom_minimum_size = Vector2(120, 0)
+	row.add_child(sp)
+	return sp
+
+
+func _button(parent: Control, text: String, cb: Callable, primary := false) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 44)
+	b.add_theme_font_size_override("font_size", 17)
+	UiAssets.style_button(b, primary)
+	b.pressed.connect(cb)
+	parent.add_child(b)
+	return b

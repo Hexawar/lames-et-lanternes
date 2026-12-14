@@ -298,7 +298,14 @@ All the logic is **separate from the display**: the interface only sends actions
 
 ### Multiplayer
 
-The network layer is in `game_session.gd` (`Session` autoload); there is no screen yet to host or join a game (next step: the game lobby).
+**Playing together**: main menu → **Multiplayer**. Each player enters their name.
+- The host clicks "Host" (default port 24660); the lobby shows the address of their computer, to give to the others. On the same network, that is enough; over the Internet, the host must open this port (UDP) on their router and allow the game through their firewall.
+- The others enter that address and click "Join" (up to 4 players, with the same game version: a player with another version is refused with a message).
+- In the lobby, the host picks the party from their guild's heroes, the difficulty and the contract, then the player of each hero; a player can also take a free hero themselves or give it back. "Set off on the expedition!" starts the game for everyone; "Resume the current expedition" reloads the host's latest save.
+- While exploring, anyone moves the group; in combat, each player plays their own heroes' turns (the others see "wait for your turn"). Only the host saves; at the end of the expedition, loot and experience go to the host's guild, and everyone returns to the lobby.
+
+The network layer is in `game_session.gd` (`Session` autoload), the lobby screen in `lobby_screen.gd`.
+- Lobby: on connection, a player sends their name and version (`_rpc_hello`); the host keeps the player list, the chosen party and the player of each hero, and sends it to everyone on every change (`_rpc_lobby`, `lobby_changed` signal). As long as `Session.playing` is false, no game state is sent. `start_net_expedition()` and `resume_net_expedition()` give each hero its player (`owner_peer`); `back_to_lobby()` brings everyone back to the lobby (`lobby_opened` signal).
 - One player hosts (`Session.host_game(port)`, ENet, default port 24660, up to 4 players); the others join (`Session.join_game(address, port)`, then the `net_connected` or `net_failed` signal).
 - Only the host runs `GameState.apply_action()` and the monster AI. A player who joined sends their actions to the host (`submit()` → RPC); the host applies them on behalf of the sender (never the player id the sender announces) after filtering the values (no objects, a move direction must be a `Vector2i`).
 - Each hero has an owner (`Creature.owner_peer`); the host hands a hero to a connected player with `Session.assign_hero(id, peer)`. In combat, `GameState` rejects an action from anyone but the player whose hero's turn it is; outside combat, every player moves the group together.

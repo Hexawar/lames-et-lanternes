@@ -6,6 +6,7 @@ extends Control
 signal new_game_pressed
 signal campaigns_pressed
 signal guild_pressed
+signal multiplayer_pressed
 signal settings_pressed
 signal news_pressed
 signal continue_pressed
@@ -16,8 +17,8 @@ const SavePanel := preload("res://scripts/ui/save_panel.gd")
 const GOLD := Color("#ffd75e")
 const MUTED := Color(0.62, 0.62, 0.68)
 
-## Boutons principaux, pour les tests : "continue", "campaigns", "expedition", "guild", "load",
-## "settings", "news", "quit".
+## Boutons principaux, pour les tests : "continue", "campaigns", "expedition", "guild",
+## "multiplayer", "load", "settings", "news", "quit".
 var buttons: Dictionary = {}
 
 
@@ -85,6 +86,8 @@ func _ready() -> void:
 	free_btn.tooltip_text = Lang.t("Une expédition au hasard, avec ou sans contrat du tableau de la guilde.")
 	var guild_btn := _button(box, "guild", Lang.t("Guilde"), func(): guild_pressed.emit())
 	guild_btn.tooltip_text = Lang.t("Héros, équipement, marchand, bâtiments et succès.")
+	var multi := _button(box, "multiplayer", Lang.t("Multijoueur"), func(): multiplayer_pressed.emit())
+	multi.tooltip_text = Lang.t("Jouer à plusieurs : héberger une partie avec les héros de votre guilde, ou rejoindre celle d'un autre joueur.")
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
