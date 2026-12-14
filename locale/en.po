@@ -4083,11 +4083,11 @@ msgstr " Unique item as a reward: %s."
 msgid "Contrat non rempli : pas de prime."
 msgstr "Contract not fulfilled: no bounty."
 
-#: scripts/net/game_session.gd:761
+#: scripts/net/game_session.gd:771
 msgid "Sauvegarde automatique"
 msgstr "Autosave"
 
-#: scripts/net/game_session.gd:761
+#: scripts/net/game_session.gd:771
 msgid "Emplacement %s"
 msgstr "Slot %s"
 
@@ -6567,8 +6567,8 @@ msgstr "Player %d"
 msgid "Hôte"
 msgstr "Host"
 
-#: scripts/net/game_session.gd:650
-#: scripts/net/game_session.gd:935
+#: scripts/net/game_session.gd:660
+#: scripts/net/game_session.gd:945
 msgid "Version différente : l'hôte joue la version %s, vous la version %s. Mettez le jeu à jour des deux côtés."
 msgstr "Different version: the host plays version %s, you play version %s. Update the game on both sides."
 
@@ -6602,7 +6602,7 @@ msgstr "This is the host's game: only the host saves it or loads another one."
 msgid "Connexion impossible : vérifiez l'adresse, le port, et que l'hôte a bien lancé sa partie."
 msgstr "Cannot connect: check the address, the port, and that the host has started the game."
 
-#: scripts/net/game_session.gd:939
+#: scripts/net/game_session.gd:949
 #: scripts/ui/lobby_screen.gd:89
 msgid "L'hôte a fermé la partie."
 msgstr "The host closed the game."
@@ -6754,7 +6754,7 @@ msgstr "Control this hero during the expedition."
 msgid "Rendre ce héros à l'hôte."
 msgstr "Give this hero back to the host."
 
-#: scripts/ui/lobby_screen.gd:446
+#: scripts/ui/lobby_screen.gd:450
 msgid "Port :"
 msgstr "Port:"
 
@@ -6766,28 +6766,28 @@ msgstr "Play together: host a game with the heroes of your guild, or join anothe
 msgid "Choisir ce groupe (%d héros)"
 msgstr "Choose this party (%d heroes)"
 
-#: scripts/net/game_session.gd:931
+#: scripts/net/game_session.gd:941
 msgid "Cette partie n'existe plus : l'hôte l'a fermée."
 msgstr "This game no longer exists: the host closed it."
 
-#: scripts/net/game_session.gd:933
+#: scripts/net/game_session.gd:943
 #: scripts/ui/lobby_screen.gd:237
 msgid "Cette partie est complète."
 msgstr "This game is full."
 
-#: scripts/net/game_session.gd:937
+#: scripts/net/game_session.gd:947
 msgid "Trop de connexions depuis votre adresse : fermez les autres fenêtres du jeu."
 msgstr "Too many connections from your address: close the game's other windows."
 
-#: scripts/net/game_session.gd:941
+#: scripts/net/game_session.gd:951
 msgid "L'hôte vous a retiré de la partie."
 msgstr "The host removed you from the game."
 
-#: scripts/net/game_session.gd:943
+#: scripts/net/game_session.gd:953
 msgid "Connexion au serveur en ligne perdue."
 msgstr "Connection to the online server lost."
 
-#: scripts/net/game_session.gd:944
+#: scripts/net/game_session.gd:954
 msgid "Serveur en ligne injoignable : vérifiez votre connexion à Internet."
 msgstr "Online server unreachable: check your Internet connection."
 
@@ -6912,7 +6912,7 @@ msgstr "Opening the online game..."
 msgid "Partie en ligne ouverte : les autres joueurs la trouvent dans la liste des parties en ligne (code %s)."
 msgstr "Online game open: the other players find it in the list of online games (code %s)."
 
-#: scripts/net/game_session.gd:929
+#: scripts/net/game_session.gd:939
 #: scripts/ui/chat_panel.gd:127
 #: scripts/ui/lobby_screen.gd:203
 msgid "Accès au serveur en ligne suspendu jusqu'au %s."
@@ -6921,3 +6921,7 @@ msgstr "Access to the online server suspended until %s."
 #: scripts/net/online.gd:234
 msgid "Vous ne pouvez plus écrire dans le chat jusqu'au %s."
 msgstr "You can no longer write in the chat until %s."
+
+#: scripts/ui/lobby_screen.gd:398
+msgid "Contrôler ce héros pendant l'expédition, à la place de %s (un héros par joueur)."
+msgstr "Control this hero during the expedition, instead of %s (one hero per player)."

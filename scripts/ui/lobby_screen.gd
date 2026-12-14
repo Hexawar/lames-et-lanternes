@@ -392,6 +392,10 @@ func _hero_row(grid: GridContainer, p: Dictionary, players: Array, host: bool) -
 		var b := _button(cell, Lang.t("Prendre") if take else Lang.t("Rendre"), func(): Session.claim_hero(uid, take))
 		b.custom_minimum_size = Vector2(100, 0)
 		b.tooltip_text = Lang.t("Contrôler ce héros pendant l'expédition.") if take else Lang.t("Rendre ce héros à l'hôte.")
+		if take:
+			for q in Session.lobby_view().get("party", []):
+				if int(q["owner"]) == Session.local_peer:
+					b.tooltip_text = Lang.f("Contrôler ce héros pendant l'expédition, à la place de %s (un héros par joueur).", [str(q["name"])])
 		controls["claim_%d" % uid] = b
 
 
