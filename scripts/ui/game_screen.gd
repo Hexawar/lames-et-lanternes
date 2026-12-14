@@ -43,6 +43,9 @@ M : couper / rétablir le son
 Échap : pause (et réglages du son)"""
 
 var autoplay := false
+## Mode, alertes et heure avant le dernier pas de la marche : comparés au pas suivant, car chez un
+## joueur qui a rejoint, le résultat d'un pas n'arrive qu'après (voir _walk_step).
+var _walk_watch: Array = []
 
 var map_view: MapView
 var header: Label
@@ -129,7 +132,7 @@ func _ready() -> void:
 	round_banner.position.y = 12
 	round_banner.visible = false
 	map_view.add_child(round_banner)
-	if not autoplay and Tutorial.is_active(Session.guild):
+	if not autoplay and Session.net_role == "" and Tutorial.is_active(Session.guild):
 		_build_tutorial()
 
 	var side := PanelContainer.new()
@@ -218,6 +221,7 @@ func _ready() -> void:
 	Session.state_changed.connect(_refresh)
 	Session.log_added.connect(_on_log)
 	Session.fx_played.connect(map_view.play_fx)
+	Session.state_reset.connect(_on_state_reset)
 	for line in Session.state.log_lines.slice(-60):
 		log_box.append_text(_fmt_log(str(line)) + "\n")
 	_refresh()
@@ -366,7 +370,10 @@ func _on_overlay_menu() -> void:
 
 func _process(delta: float) -> void:
 	var s: GameState = Session.state
-	if s == null or s.game_over or s.victory or _modal != null:
+	if s == null or s.game_over or s.victory:
+		return
+	# En réseau, l'hôte fait jouer les monstres même quand il a une fenêtre ouverte (les autres attendent).
+	if _modal != null and not (Session.net_role == "host" and s.is_ai_turn()):
 		return
 	if s.is_ai_turn():
 		walk_path.clear()
@@ -381,6 +388,8 @@ func _process(delta: float) -> void:
 			Session.step_ai()
 		return
 	_ai_timer = 0.0
+	if Session.waiting_reply:
+		return   # action envoyée à l'hôte : on attend l'état qui en résulte
 	if autoplay:
 		_auto_timer += delta
 		if _auto_timer >= AUTOPLAY_DELAY:
@@ -400,7 +409,13 @@ func _process(delta: float) -> void:
 func _walk_step() -> void:
 	var s: GameState = Session.state
 	var actor := s.current_actor()
-	if actor == null or not actor.is_hero:
+	if not _walk_watch.is_empty() and Time.get_ticks_msec() - int(_walk_watch[2]) < 1000 and (s.mode != _walk_watch[0] or s.alerts != _walk_watch[1]):
+		_walk_watch = []
+		walk_path.clear()
+		_attack_after_walk = -1
+		_after_walk = Callable()
+		return
+	if actor == null or not actor.is_hero or not _my_turn(s):
 		walk_path.clear()
 		_attack_after_walk = -1
 		_after_walk = Callable()
@@ -409,6 +424,7 @@ func _walk_step() -> void:
 	var dir := nxt - actor.pos
 	var mode_before := s.mode
 	var alerts_before := s.alerts
+	_walk_watch = [mode_before, alerts_before, Time.get_ticks_msec()]
 	# La marche s'arrête aussi sur un piège (déclenché ou repéré) et sur une porte secrète.
 	if absi(dir.x) > 1 or absi(dir.y) > 1 or not Session.submit({"type": "move", "dir": dir}) or s.mode != mode_before or s.alerts != alerts_before:
 		walk_path.clear()
@@ -458,10 +474,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if k.keycode == KEY_F9:
-		_open_panel("load")
+		if not _net_client_note():
+			_open_panel("load")
 		get_viewport().set_input_as_handled()
 		return
 	if s.game_over or s.victory or s.is_ai_turn():
+		return
+	if not _my_turn(s):
+		_note(_wait_text(s))
+		get_viewport().set_input_as_handled()
 		return
 	var dir := _dir_for(k)
 	if dir != Vector2i.ZERO:
@@ -895,6 +916,8 @@ func _disengage() -> void:
 
 
 func _save() -> void:
+	if _net_client_note():
+		return
 	if Session.state.mode != GameState.EXPLORE:
 		_note(Lang.t("Impossible de sauvegarder pendant un combat."))
 		return
@@ -943,11 +966,17 @@ func _open_pause() -> void:
 	title.add_theme_color_override("font_color", Color("#ffd75e"))
 	box.add_child(title)
 	var in_combat := Session.state.mode == GameState.COMBAT
+	var client := Session.net_role == "client"
+	var leave_text := Lang.t("Retour au menu principal")
+	if Session.net_role == "host":
+		leave_text = Lang.t("Retour au salon (pour tous les joueurs)")
+	elif client:
+		leave_text = Lang.t("Quitter la partie")
 	var entries := [
 		[Lang.t("Reprendre [Échap]"), _close_modal, true],
-		[Lang.t("Sauvegarder [F5]") if not in_combat else Lang.t("Sauvegarder (impossible en combat)"), func(): _open_panel("save"), not in_combat],
-		[Lang.t("Charger une partie [F9]"), func(): _open_panel("load"), true],
-		[Lang.t("Retour au menu principal"), _to_menu, true],
+		[Lang.t("Sauvegarder [F5]") if not in_combat else Lang.t("Sauvegarder (impossible en combat)"), func(): _open_panel("save"), not in_combat and not client],
+		[Lang.t("Charger une partie [F9]"), func(): _open_panel("load"), not client],
+		[leave_text, _to_menu, true],
 	]
 	for e in entries:
 		var b := Button.new()
@@ -960,7 +989,9 @@ func _open_pause() -> void:
 	box.add_child(SoundSettings.new())
 	var hint := Label.new()
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if not in_combat:
+	if client:
+		hint.text = "La partie est celle de l'hôte : c'est lui qui la sauvegarde."
+	elif not in_combat:
 		hint.text = "En revenant au menu, la partie est sauvegardée automatiquement."
 	else:
 		hint.text = "En plein combat, revenir au menu fait perdre la progression depuis la dernière sauvegarde."
@@ -1103,6 +1134,9 @@ func _to_menu() -> void:
 
 func _on_tile_clicked(tile: Vector2i, button: int) -> void:
 	var s: GameState = Session.state
+	if not _my_turn(s) and not (s.game_over or s.victory or s.is_ai_turn()):
+		_note(_wait_text(s))
+		return
 	if button == MOUSE_BUTTON_RIGHT:
 		if not _aim.is_empty():
 			_cancel_aim()
@@ -1257,6 +1291,10 @@ func _refresh() -> void:
 			overlay_summary.text = Session.finish_expedition()
 			if Session.campaign_ended:
 				overlay_btn.text = "Épilogue de la campagne"
+		if Session.net_role == "host":
+			overlay_btn.text = Lang.t("Retour au salon")
+		elif Session.net_role == "client":
+			overlay_btn.text = Lang.t("Quitter la partie")
 		# Rentré sans l'objectif du contrat : pas de « Victoire » (le chapitre ou le contrat est manqué).
 		var missed := s.victory and not s.contract.is_empty() and not s.contract_done()
 		if missed:
@@ -1284,6 +1322,8 @@ func _refresh_party(s: GameState) -> void:
 		var lead_mark := Lang.t(" [color=#ffd75e](chef)[/color]") if s.mode == GameState.EXPLORE and h == s.leader() else ""
 		line.text = Lang.f("%s[b][color=%s]%s[/color][/b] — %s niv. %d%s", [
 			mark, h.color, h.name, Lang.t(GameData.CLASSES[h.cls]["name"]), h.level, lead_mark])
+		if Session.net_role != "":
+			line.text += "  [color=%s]· %s[/color]" % ["#ffd75e" if h.owner_peer == Session.local_peer else "#9a9aa8", _player_text(h.owner_peer)]
 		box.add_child(line)
 		var row := HBoxContainer.new()
 		box.add_child(row)
@@ -1453,6 +1493,8 @@ func _refresh_turn(s: GameState) -> void:
 			t += Lang.t("\n[color=#8ef08e]Désengagé : se déplace sans provoquer d'attaque d'opportunité.[/color]")
 	elif c != null:
 		t += Lang.f("[color=#ff9a50]%s agit...[/color]", [c.name])
+	if c != null and c.is_hero and not _my_turn(s):
+		t += "\n[color=#8fd3ff]%s[/color]" % _wait_text(s)
 	turn_label.text = t + _bless_text(s)
 
 
@@ -1583,7 +1625,7 @@ func _fit_side() -> void:
 
 
 func _fill_actions(s: GameState) -> void:
-	if s.game_over or s.victory:
+	if s.game_over or s.victory or not _my_turn(s):
 		return
 	var c := s.current_actor()
 	if s.mode == GameState.COMBAT:
@@ -1747,8 +1789,9 @@ func _fill_actions(s: GameState) -> void:
 		if h.cls == "guerrier" and h.second_wind_ready and h.hp < h.max_hp:
 			_btn(Lang.f("%s : Second souffle", [h.name]), func(): Session.submit({"type": "second_wind", "actor": h.id}), true,
 				Lang.f("%s récupère 1d10 + %d PV (PV actuels %d / %d). Une fois par repos.", [h.name, h.level, h.hp, h.max_hp]))
-	_btn(Lang.t("Sauvegarder [F5]"), _save, true, Lang.t("Enregistre la partie dans l'un des 5 emplacements de sauvegarde."))
-	_btn(Lang.t("Charger [F9]"), func(): _open_panel("load"), true, Lang.t("Reprend une partie sauvegardée. Ce qui n'a pas été sauvegardé dans la partie en cours est perdu."))
+	var host_side := Session.net_role != "client"   # en réseau, seul l'hôte sauvegarde ou charge
+	_btn(Lang.t("Sauvegarder [F5]"), _save, host_side, Lang.t("Enregistre la partie dans l'un des 5 emplacements de sauvegarde."))
+	_btn(Lang.t("Charger [F9]"), func(): _open_panel("load"), host_side, Lang.t("Reprend une partie sauvegardée. Ce qui n'a pas été sauvegardé dans la partie en cours est perdu."))
 	_btn(Lang.t("Pause / menu [Échap]"), _open_pause, true, Lang.t("Met le jeu en pause : reprendre, sauvegarder, charger ou revenir au menu principal."))
 
 
@@ -2237,3 +2280,47 @@ func _walk_then(tile: Vector2i, then: Callable) -> void:
 	_attack_after_walk = -1
 	_after_walk = then
 	_walk_timer = WALK_DELAY
+
+
+# ---------------------------------------------------------------- multijoueur
+
+## Vrai si le joueur local peut agir maintenant : toujours en solo et hors combat (chacun déplace
+## le groupe) ; en combat en réseau, seulement pendant le tour d'un de ses héros.
+func _my_turn(s: GameState) -> bool:
+	if Session.net_role == "" or s.mode != GameState.COMBAT:
+		return true
+	var c := s.current_actor()
+	return c == null or not c.is_hero or c.owner_peer == Session.local_peer
+
+
+## Nom du joueur d'un héros (« vous » pour le joueur local).
+func _player_text(peer: int) -> String:
+	return Lang.t("vous") if peer == Session.local_peer else Session.player_label(peer)
+
+
+func _wait_text(s: GameState) -> String:
+	var c := s.current_actor()
+	if c == null:
+		return ""
+	return Lang.f("Tour de %s, joué par %s : attendez votre tour.", [c.name, Session.player_label(c.owner_peer)])
+
+
+## Joueur qui a rejoint la partie d'un autre : rappelle que seul l'hôte sauvegarde (vrai si c'est le cas).
+func _net_client_note() -> bool:
+	if Session.net_role != "client":
+		return false
+	_note(Lang.t("La partie est celle de l'hôte : lui seul la sauvegarde ou en charge une autre."))
+	return true
+
+
+## Nouvelle expédition ou partie rechargée reçue de l'hôte : journal et repères remis à zéro.
+func _on_state_reset() -> void:
+	log_box.clear()
+	for line in Session.state.log_lines.slice(-60):
+		log_box.append_text(_fmt_log(str(line)) + "\n")
+	_last_floor = Session.state.floor_num
+	walk_path.clear()
+	_walk_watch = []
+	_aim = {}
+	overlay.visible = false
+	_close_modal()

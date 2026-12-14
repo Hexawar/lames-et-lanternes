@@ -1113,7 +1113,7 @@ msgid "désavantage"
 msgstr "disadvantage"
 
 #: scripts/core/game_state.gd:1701
-#: scripts/ui/game_screen.gd:1592
+#: scripts/ui/game_screen.gd:1634
 msgid "%s a déjà utilisé son action ce tour-ci."
 msgstr "%s has already used their action this turn."
 
@@ -1529,7 +1529,7 @@ msgid "%s est hors de portée."
 msgstr "%s is out of range."
 
 #: scripts/core/game_state.gd:2906
-#: scripts/ui/game_screen.gd:1606
+#: scripts/ui/game_screen.gd:1648
 msgid "%s, sous forme de bête, ne peut pas lancer de sort."
 msgstr "%s, in beast form, cannot cast spells."
 
@@ -3822,7 +3822,7 @@ msgid "Thalion"
 msgstr "Thalion"
 
 #: scripts/data/game_data.gd:1091
-#: scripts/ui/main.gd:230
+#: scripts/ui/main.gd:294
 msgid "Lia"
 msgstr "Lia"
 
@@ -3867,7 +3867,7 @@ msgid "Rurik"
 msgstr "Rurik"
 
 #: scripts/data/game_data.gd:1093
-#: scripts/ui/main.gd:230
+#: scripts/ui/main.gd:294
 msgid "Pépin"
 msgstr "Pépin"
 
@@ -4083,17 +4083,17 @@ msgstr " Unique item as a reward: %s."
 msgid "Contrat non rempli : pas de prime."
 msgstr "Contract not fulfilled: no bounty."
 
-#: scripts/net/game_session.gd:506
+#: scripts/net/game_session.gd:741
 msgid "Sauvegarde automatique"
 msgstr "Autosave"
 
-#: scripts/net/game_session.gd:506
+#: scripts/net/game_session.gd:741
 msgid "Emplacement %s"
 msgstr "Slot %s"
 
 #: scripts/ui/creation_screen.gd:46
 #: scripts/ui/guild_screen.gd:84
-#: scripts/ui/party_screen.gd:196
+#: scripts/ui/party_screen.gd:198
 msgid "Recruter un héros"
 msgstr "Recruit a hero"
 
@@ -4190,6 +4190,7 @@ msgstr "The guild is full (%d heroes)"
 
 #: scripts/ui/creation_screen.gd:238
 #: scripts/ui/epilogue_screen.gd:60
+#: scripts/ui/lobby_screen.gd:232
 msgid "%s — %s niv. %d"
 msgstr "%s — %s lvl %d"
 
@@ -4202,7 +4203,7 @@ msgid " et bouclier"
 msgstr " and shield"
 
 #: scripts/ui/epilogue_screen.gd:34
-#: scripts/ui/party_screen.gd:69
+#: scripts/ui/party_screen.gd:71
 msgid "Campagne « %s »"
 msgstr "Campaign “%s”"
 
@@ -4214,109 +4215,109 @@ msgstr "The Light Returns"
 msgid "[color=#b8b8c4]Chapitres réussis : %d · expéditions de campagne : %d · chapitres manqués : %d · renommée de la guilde : %d[/color]"
 msgstr "[color=#b8b8c4]Chapters completed: %d · campaign expeditions: %d · chapters failed: %d · guild renown: %d[/color]"
 
-#: scripts/ui/game_screen.gd:193
+#: scripts/ui/game_screen.gd:196
 msgid "F1 : aide des commandes"
 msgstr "F1: controls help"
 
-#: scripts/ui/game_screen.gd:196
+#: scripts/ui/game_screen.gd:199
 msgid "Commandes"
 msgstr "Controls"
 
-#: scripts/ui/game_screen.gd:197
+#: scripts/ui/game_screen.gd:200
 #: scripts/ui/news.gd:188
 msgid "Fermer"
 msgstr "Close"
 
-#: scripts/ui/game_screen.gd:332
+#: scripts/ui/game_screen.gd:336
 msgid "Retour à la guilde"
 msgstr "Back to the guild"
 
-#: scripts/ui/game_screen.gd:457
+#: scripts/ui/game_screen.gd:473
 msgid "Son coupé."
 msgstr "Sound muted."
 
-#: scripts/ui/game_screen.gd:457
+#: scripts/ui/game_screen.gd:473
 msgid "Son rétabli."
 msgstr "Sound restored."
 
-#: scripts/ui/game_screen.gd:591
+#: scripts/ui/game_screen.gd:612
 msgid "Aucune cible en vue."
 msgstr "No target in sight."
 
-#: scripts/ui/game_screen.gd:704
+#: scripts/ui/game_screen.gd:725
 msgid "%s : aucun ennemi à portée (%d cases au plus, sans mur entre eux)."
 msgstr "%s: no enemy in range (%d squares at most, no wall in between)."
 
-#: scripts/ui/game_screen.gd:899
+#: scripts/ui/game_screen.gd:922
 msgid "Impossible de sauvegarder pendant un combat."
 msgstr "Can't save during combat."
 
-#: scripts/ui/game_screen.gd:918
+#: scripts/ui/game_screen.gd:941
 msgid "Partie sauvegardée dans l'emplacement %s."
 msgstr "Game saved in slot %s."
 
-#: scripts/ui/game_screen.gd:940
+#: scripts/ui/game_screen.gd:963
 msgid "Pause"
 msgstr "Paused"
 
-#: scripts/ui/game_screen.gd:947
+#: scripts/ui/game_screen.gd:976
 msgid "Reprendre [Échap]"
 msgstr "Resume [Esc]"
 
-#: scripts/ui/game_screen.gd:948
-#: scripts/ui/game_screen.gd:1750
+#: scripts/ui/game_screen.gd:977
+#: scripts/ui/game_screen.gd:1793
 msgid "Sauvegarder [F5]"
 msgstr "Save [F5]"
 
-#: scripts/ui/game_screen.gd:948
+#: scripts/ui/game_screen.gd:977
 msgid "Sauvegarder (impossible en combat)"
 msgstr "Save (not possible in combat)"
 
-#: scripts/ui/game_screen.gd:949
+#: scripts/ui/game_screen.gd:978
 msgid "Charger une partie [F9]"
 msgstr "Load a game [F9]"
 
-#: scripts/ui/game_screen.gd:950
+#: scripts/ui/game_screen.gd:970
 msgid "Retour au menu principal"
 msgstr "Back to main menu"
 
-#: scripts/ui/game_screen.gd:964
+#: scripts/ui/game_screen.gd:995
 msgid "En revenant au menu, la partie est sauvegardée automatiquement."
 msgstr "Returning to the menu saves the game automatically."
 
-#: scripts/ui/game_screen.gd:966
+#: scripts/ui/game_screen.gd:997
 msgid "En plein combat, revenir au menu fait perdre la progression depuis la dernière sauvegarde."
 msgstr "During combat, returning to the menu loses all progress since the last save."
 
-#: scripts/ui/game_screen.gd:1138
+#: scripts/ui/game_screen.gd:1172
 msgid "Trop loin : %d cases de déplacement restantes."
 msgstr "Too far: %d squares of movement left."
 
-#: scripts/ui/game_screen.gd:1160
+#: scripts/ui/game_screen.gd:1194
 msgid "%s — %s, PV %d/%d, CA %d. Attaques : %s"
 msgstr "%s — %s, HP %d/%d, AC %d. Attacks: %s"
 
-#: scripts/ui/game_screen.gd:1167
+#: scripts/ui/game_screen.gd:1201
 msgid "Un mur de pierre."
 msgstr "A stone wall."
 
-#: scripts/ui/game_screen.gd:1169
+#: scripts/ui/game_screen.gd:1203
 msgid "Un escalier qui descend vers l'étage suivant."
 msgstr "Stairs leading down to the next floor."
 
-#: scripts/ui/game_screen.gd:1173
+#: scripts/ui/game_screen.gd:1207
 msgid "Un coffre (vide)."
 msgstr "A chest (empty)."
 
-#: scripts/ui/game_screen.gd:1173
+#: scripts/ui/game_screen.gd:1207
 msgid "Un coffre fermé. Marchez dessus pour l'ouvrir."
 msgstr "A closed chest. Walk onto it to open it."
 
-#: scripts/ui/game_screen.gd:1178
+#: scripts/ui/game_screen.gd:1212
 msgid "il n'y a plus rien à faire ici."
 msgstr "there is nothing left to do here."
 
-#: scripts/ui/game_screen.gd:1178
+#: scripts/ui/game_screen.gd:1212
 msgid ""
 "\n"
 "Marchez dessus pour choisir quoi faire."
@@ -4324,15 +4325,15 @@ msgstr ""
 "\n"
 "Walk onto it to choose what to do."
 
-#: scripts/ui/game_screen.gd:1184
+#: scripts/ui/game_screen.gd:1218
 msgid "%s, désamorcé."
 msgstr "%s, disarmed."
 
-#: scripts/ui/game_screen.gd:1186
+#: scripts/ui/game_screen.gd:1220
 msgid "%s, déjà déclenché."
 msgstr "%s, already triggered."
 
-#: scripts/ui/game_screen.gd:1188
+#: scripts/ui/game_screen.gd:1222
 msgid ""
 "%s (DD %d). %s\n"
 "Les héros refusent d'y marcher : contournez-le, ou désamorcez-le [N] depuis une case voisine."
@@ -4340,19 +4341,19 @@ msgstr ""
 "%s (DC %d). %s\n"
 "The heroes refuse to step on it: go around it, or disarm it [N] from an adjacent square."
 
-#: scripts/ui/game_screen.gd:1192
+#: scripts/ui/game_screen.gd:1226
 msgid "Une porte secrète, ouverte."
 msgstr "A secret door, open."
 
-#: scripts/ui/game_screen.gd:1194
+#: scripts/ui/game_screen.gd:1228
 msgid "Le sol du donjon."
 msgstr "The dungeon floor."
 
-#: scripts/ui/game_screen.gd:1236
+#: scripts/ui/game_screen.gd:1270
 msgid "Nouvel étage : sauvegarde automatique."
 msgstr "New floor: game autosaved."
 
-#: scripts/ui/game_screen.gd:1237
+#: scripts/ui/game_screen.gd:1271
 msgid ""
 "%s  ·  étage %d / %d  ·  prof. %d\n"
 "%s · %d po · Potions : %d · Parchemins : %d"
@@ -4360,7 +4361,7 @@ msgstr ""
 "%s  ·  floor %d / %d  ·  depth %d\n"
 "%s · %d gp · Potions: %d · Scrolls: %d"
 
-#: scripts/ui/game_screen.gd:1239
+#: scripts/ui/game_screen.gd:1273
 msgid ""
 "%s.\n"
 "\n"
@@ -4374,196 +4375,196 @@ msgstr ""
 "\n"
 "%s"
 
-#: scripts/ui/game_screen.gd:1259
+#: scripts/ui/game_screen.gd:1293
 msgid "Épilogue de la campagne"
 msgstr "Campaign epilogue"
 
-#: scripts/ui/game_screen.gd:1265
+#: scripts/ui/game_screen.gd:1303
 msgid "VICTOIRE !"
 msgstr "VICTORY!"
 
-#: scripts/ui/game_screen.gd:1265
+#: scripts/ui/game_screen.gd:1303
 msgid "Le groupe a péri..."
 msgstr "The party has perished..."
 
-#: scripts/ui/game_screen.gd:1284
+#: scripts/ui/game_screen.gd:1322
 msgid " [color=#ffd75e](chef)[/color]"
 msgstr " [color=#ffd75e](leader)[/color]"
 
-#: scripts/ui/game_screen.gd:1285
+#: scripts/ui/game_screen.gd:1323
 msgid "%s[b][color=%s]%s[/color][/b] — %s niv. %d%s"
 msgstr "%s[b][color=%s]%s[/color][/b] — %s lvl %d%s"
 
-#: scripts/ui/game_screen.gd:1294
+#: scripts/ui/game_screen.gd:1334
 msgid "MORT"
 msgstr "DEAD"
 
-#: scripts/ui/game_screen.gd:1297
+#: scripts/ui/game_screen.gd:1337
 msgid "INCONSCIENT (stabilisé)"
 msgstr "UNCONSCIOUS (stable)"
 
-#: scripts/ui/game_screen.gd:1297
+#: scripts/ui/game_screen.gd:1337
 msgid "INCONSCIENT (%d✓ %d✗)"
 msgstr "UNCONSCIOUS (%d✓ %d✗)"
 
-#: scripts/ui/game_screen.gd:1300
+#: scripts/ui/game_screen.gd:1340
 msgid "PV %d / %d%s · CA %d"
 msgstr "HP %d / %d%s · AC %d"
 
-#: scripts/ui/game_screen.gd:1318
+#: scripts/ui/game_screen.gd:1358
 msgid "PX %d %%"
 msgstr "XP %d %%"
 
-#: scripts/ui/game_screen.gd:1320
+#: scripts/ui/game_screen.gd:1360
 msgid "Sorts %d/%d"
 msgstr "Spells %d/%d"
 
-#: scripts/ui/game_screen.gd:1322
+#: scripts/ui/game_screen.gd:1362
 msgid "Second souffle "
 msgstr "Second Wind "
 
-#: scripts/ui/game_screen.gd:1322
-#: scripts/ui/game_screen.gd:1326
-#: scripts/ui/game_screen.gd:1328
+#: scripts/ui/game_screen.gd:1362
+#: scripts/ui/game_screen.gd:1366
+#: scripts/ui/game_screen.gd:1368
 msgid "prêt"
 msgstr "ready"
 
-#: scripts/ui/game_screen.gd:1322
-#: scripts/ui/game_screen.gd:1326
-#: scripts/ui/game_screen.gd:1328
+#: scripts/ui/game_screen.gd:1362
+#: scripts/ui/game_screen.gd:1366
+#: scripts/ui/game_screen.gd:1368
 msgid "utilisé"
 msgstr "used"
 
-#: scripts/ui/game_screen.gd:1324
+#: scripts/ui/game_screen.gd:1364
 msgid "Fougue %d"
 msgstr "Action Surge %d"
 
-#: scripts/ui/game_screen.gd:1326
+#: scripts/ui/game_screen.gd:1366
 msgid "Renvoi "
 msgstr "Turn Undead "
 
-#: scripts/ui/game_screen.gd:1328
+#: scripts/ui/game_screen.gd:1368
 msgid "Coup de chance "
 msgstr "Lucky "
 
-#: scripts/ui/game_screen.gd:1330
+#: scripts/ui/game_screen.gd:1370
 msgid "EN RAGE"
 msgstr "RAGING"
 
-#: scripts/ui/game_screen.gd:1330
+#: scripts/ui/game_screen.gd:1370
 msgid "Rage illimitée"
 msgstr "Unlimited Rage"
 
-#: scripts/ui/game_screen.gd:1330
+#: scripts/ui/game_screen.gd:1370
 msgid "Rage %d"
 msgstr "Rage %d"
 
-#: scripts/ui/game_screen.gd:1332
+#: scripts/ui/game_screen.gd:1372
 msgid "Imposition %d PV"
 msgstr "Lay on Hands %d HP"
 
-#: scripts/ui/game_screen.gd:1334
+#: scripts/ui/game_screen.gd:1374
 msgid "Châtiment armé"
 msgstr "Smite primed"
 
-#: scripts/ui/game_screen.gd:1336
+#: scripts/ui/game_screen.gd:1376
 msgid "FORME SAUVAGE"
 msgstr "WILD SHAPE"
 
-#: scripts/ui/game_screen.gd:1338
+#: scripts/ui/game_screen.gd:1378
 msgid "Forme sauvage illimitée"
 msgstr "Unlimited Wild Shape"
 
-#: scripts/ui/game_screen.gd:1338
+#: scripts/ui/game_screen.gd:1378
 msgid "Forme sauvage %d"
 msgstr "Wild Shape %d"
 
-#: scripts/ui/game_screen.gd:1340
+#: scripts/ui/game_screen.gd:1380
 msgid "Inspiration %d"
 msgstr "Inspiration %d"
 
-#: scripts/ui/game_screen.gd:1342
+#: scripts/ui/game_screen.gd:1382
 msgid "Sorcellerie %d"
 msgstr "Sorcery %d"
 
-#: scripts/ui/game_screen.gd:1344
+#: scripts/ui/game_screen.gd:1384
 msgid "Sort accéléré"
 msgstr "Quickened Spell"
 
-#: scripts/ui/game_screen.gd:1346
+#: scripts/ui/game_screen.gd:1386
 msgid "Ki %d"
 msgstr "Ki %d"
 
-#: scripts/ui/game_screen.gd:1348
+#: scripts/ui/game_screen.gd:1388
 msgid "Frappe étourdissante armée"
 msgstr "Stunning Strike primed"
 
-#: scripts/ui/game_screen.gd:1359
+#: scripts/ui/game_screen.gd:1399
 msgid "   États : "
 msgstr "   Conditions: "
 
-#: scripts/ui/game_screen.gd:1379
+#: scripts/ui/game_screen.gd:1419
 msgid "[color=#8ef08e]disponible[/color]"
 msgstr "[color=#8ef08e]available[/color]"
 
-#: scripts/ui/game_screen.gd:1379
+#: scripts/ui/game_screen.gd:1419
 msgid "[color=#9a9a9a]utilisée[/color]"
 msgstr "[color=#9a9a9a]used[/color]"
 
-#: scripts/ui/game_screen.gd:1397
-#: scripts/ui/game_screen.gd:1407
+#: scripts/ui/game_screen.gd:1437
+#: scripts/ui/game_screen.gd:1447
 msgid "Initiative : "
 msgstr "Initiative: "
 
-#: scripts/ui/game_screen.gd:1402
+#: scripts/ui/game_screen.gd:1442
 msgid " › +%d"
 msgstr " › +%d"
 
-#: scripts/ui/game_screen.gd:1410
+#: scripts/ui/game_screen.gd:1450
 msgid " › [color=#9a9aa8]+%d[/color]"
 msgstr " › [color=#9a9aa8]+%d[/color]"
 
-#: scripts/ui/game_screen.gd:1417
+#: scripts/ui/game_screen.gd:1457
 msgid "Combat — round %d"
 msgstr "Combat — round %d"
 
-#: scripts/ui/game_screen.gd:1420
+#: scripts/ui/game_screen.gd:1460
 msgid "[b]Exploration[/b] — %s mène le groupe. Ouvrez les coffres et trouvez l'escalier qui descend.%s"
 msgstr "[b]Exploration[/b] — %s leads the party. Open the chests and find the stairs going down.%s"
 
-#: scripts/ui/game_screen.gd:1426
+#: scripts/ui/game_screen.gd:1466
 msgid "[color=#8ef08e]encore %d attaque(s)[/color]"
 msgstr "[color=#8ef08e]%d attack(s) left[/color]"
 
-#: scripts/ui/game_screen.gd:1427
+#: scripts/ui/game_screen.gd:1467
 msgid "Tour de [b]%s[/b] : déplacement %d/%d · action %s · action bonus %s"
 msgstr "[b]%s[/b]'s turn: movement %d/%d · action %s · bonus action %s"
 
-#: scripts/ui/game_screen.gd:1429
+#: scripts/ui/game_screen.gd:1469
 msgid " · réserve de sorts [b]%d/%d[/b]"
 msgstr " · spell pool [b]%d/%d[/b]"
 
-#: scripts/ui/game_screen.gd:1434
+#: scripts/ui/game_screen.gd:1474
 msgid " (ne peut pas s'approcher de %s)"
 msgstr " (cannot approach %s)"
 
-#: scripts/ui/game_screen.gd:1437
+#: scripts/ui/game_screen.gd:1477
 msgid "en rage"
 msgstr "raging"
 
-#: scripts/ui/game_screen.gd:1439
+#: scripts/ui/game_screen.gd:1479
 msgid "téméraire"
 msgstr "reckless"
 
-#: scripts/ui/game_screen.gd:1441
+#: scripts/ui/game_screen.gd:1481
 msgid "châtiment armé"
 msgstr "smite primed"
 
-#: scripts/ui/game_screen.gd:1444
+#: scripts/ui/game_screen.gd:1484
 msgid "marque sur %s"
 msgstr "marking %s"
 
-#: scripts/ui/game_screen.gd:1450
+#: scripts/ui/game_screen.gd:1490
 msgid ""
 "\n"
 "[color=#ff9a50]Au contact de %s : s'en éloigner provoque une attaque d'opportunité (sauf en se désengageant [E]).[/color]"
@@ -4571,7 +4572,7 @@ msgstr ""
 "\n"
 "[color=#ff9a50]Adjacent to %s: moving away provokes an opportunity attack (unless you Disengage [E]).[/color]"
 
-#: scripts/ui/game_screen.gd:1453
+#: scripts/ui/game_screen.gd:1493
 msgid ""
 "\n"
 "[color=#8ef08e]Désengagé : se déplace sans provoquer d'attaque d'opportunité.[/color]"
@@ -4579,11 +4580,11 @@ msgstr ""
 "\n"
 "[color=#8ef08e]Disengaged: moves without provoking opportunity attacks.[/color]"
 
-#: scripts/ui/game_screen.gd:1455
+#: scripts/ui/game_screen.gd:1495
 msgid "[color=#ff9a50]%s agit...[/color]"
 msgstr "[color=#ff9a50]%s is acting...[/color]"
 
-#: scripts/ui/game_screen.gd:1462
+#: scripts/ui/game_screen.gd:1504
 msgid ""
 "\n"
 "[color=#ffd75e]Groupe béni : +1d4 aux attaques avec une arme et aux jets de sauvegarde, jusqu'à la fin de l'étage.[/color]"
@@ -4591,19 +4592,19 @@ msgstr ""
 "\n"
 "[color=#ffd75e]Party blessed: +1d4 to weapon attack rolls and saving throws until the end of the floor.[/color]"
 
-#: scripts/ui/game_screen.gd:1472
+#: scripts/ui/game_screen.gd:1514
 msgid "[b]Cible[/b] : [color=%s]%s[/color] — PV %d/%d, CA %d, à %d case(s)"
 msgstr "[b]Target[/b]: [color=%s]%s[/color] — HP %d/%d, AC %d, %d square(s) away"
 
-#: scripts/ui/game_screen.gd:1477
+#: scripts/ui/game_screen.gd:1519
 msgid "[b]Allié sélectionné[/b] : %s (soins, potion)"
 msgstr "[b]Selected ally[/b]: %s (healing, potion)"
 
-#: scripts/ui/game_screen.gd:1491
+#: scripts/ui/game_screen.gd:1533
 msgid " — %s, niv. %d"
 msgstr " — %s, lvl %d"
 
-#: scripts/ui/game_screen.gd:1492
+#: scripts/ui/game_screen.gd:1534
 msgid ""
 "\n"
 "PV %d/%d · CA %d"
@@ -4611,19 +4612,19 @@ msgstr ""
 "\n"
 "HP %d/%d · AC %d"
 
-#: scripts/ui/game_screen.gd:1519
+#: scripts/ui/game_screen.gd:1561
 msgid "Indisponible : "
 msgstr "Unavailable: "
 
-#: scripts/ui/game_screen.gd:1593
+#: scripts/ui/game_screen.gd:1635
 msgid "%s a déjà utilisé son action bonus ce tour-ci."
 msgstr "%s has already used their bonus action this turn."
 
-#: scripts/ui/game_screen.gd:1596
+#: scripts/ui/game_screen.gd:1638
 msgid "Attaquer la cible [F]"
 msgstr "Attack target [F]"
 
-#: scripts/ui/game_screen.gd:1597
+#: scripts/ui/game_screen.gd:1639
 msgid ""
 "Attaque la cible sélectionnée avec l'arme adaptée à la distance (contact ou tir). Hors d'atteinte, le héros s'en approche d'abord s'il le peut (en enjambant ses alliés), puis frappe.\n"
 "%s : %s.\n"
@@ -4633,19 +4634,19 @@ msgstr ""
 "%s: %s.\n"
 "Weapons: %s"
 
-#: scripts/ui/game_screen.gd:1598
+#: scripts/ui/game_screen.gd:1640
 msgid "%d attaques par action"
 msgstr "%d attacks per action"
 
-#: scripts/ui/game_screen.gd:1598
+#: scripts/ui/game_screen.gd:1640
 msgid "1 attaque par action"
 msgstr "1 attack per action"
 
-#: scripts/ui/game_screen.gd:1603
+#: scripts/ui/game_screen.gd:1645
 msgid "Sorts (%d) [1-9] ▾"
 msgstr "Spells (%d) [1-9] ▾"
 
-#: scripts/ui/game_screen.gd:1604
+#: scripts/ui/game_screen.gd:1646
 msgid ""
 "Ouvre la liste des sorts de %s : %d sort(s) lançable(s) maintenant, réserve de sorts %d/%d, DD des sorts %d.\n"
 "Les touches 1 à 9 et 0 lancent directement un sort."
@@ -4653,15 +4654,15 @@ msgstr ""
 "Opens %s's spell list: %d spell(s) castable now, spell pool %d/%d, spell save DC %d.\n"
 "Keys 1 to 9 and 0 cast a spell directly."
 
-#: scripts/ui/game_screen.gd:1606
+#: scripts/ui/game_screen.gd:1648
 msgid "réserve de sorts insuffisante, ou action déjà utilisée ce tour-ci."
 msgstr "spell pool too low, or action already used this turn."
 
-#: scripts/ui/game_screen.gd:1610
+#: scripts/ui/game_screen.gd:1652
 msgid "Objets magiques (%d) ▾"
 msgstr "Magic items (%d) ▾"
 
-#: scripts/ui/game_screen.gd:1611
+#: scripts/ui/game_screen.gd:1653
 msgid ""
 "Baguette et parchemins que %s peut utiliser : une action chacun, sans rien coûter sur la réserve de sorts.\n"
 "Parchemins du groupe : %s."
@@ -4669,15 +4670,15 @@ msgstr ""
 "Wand and scrolls %s can use: one action each, at no cost to the spell pool.\n"
 "Party scrolls: %s."
 
-#: scripts/ui/game_screen.gd:1613
+#: scripts/ui/game_screen.gd:1655
 msgid "baguette vide, ou action déjà utilisée ce tour-ci."
 msgstr "wand empty, or action already used this turn."
 
-#: scripts/ui/game_screen.gd:1615
+#: scripts/ui/game_screen.gd:1657
 msgid "Second souffle [B]"
 msgstr "Second Wind [B]"
 
-#: scripts/ui/game_screen.gd:1616
+#: scripts/ui/game_screen.gd:1658
 msgid ""
 "Action bonus : %s récupère 1d10 + %d PV (PV actuels %d / %d).\n"
 "Une fois par repos."
@@ -4685,16 +4686,16 @@ msgstr ""
 "Bonus action: %s regains 1d10 + %d HP (current HP %d / %d).\n"
 "Once per rest."
 
-#: scripts/ui/game_screen.gd:1617
-#: scripts/ui/game_screen.gd:1678
+#: scripts/ui/game_screen.gd:1659
+#: scripts/ui/game_screen.gd:1720
 msgid "déjà utilisé depuis le dernier repos."
 msgstr "already used since the last rest."
 
-#: scripts/ui/game_screen.gd:1620
+#: scripts/ui/game_screen.gd:1662
 msgid "Fougue (%d) [C]"
 msgstr "Action Surge (%d) [C]"
 
-#: scripts/ui/game_screen.gd:1621
+#: scripts/ui/game_screen.gd:1663
 msgid ""
 "Une fois l'action utilisée (toutes ses attaques comprises), %s en regagne une nouvelle ce tour-ci : attaquer encore, foncer, boire une potion...\n"
 "Reste %d utilisation(s) avant le prochain repos."
@@ -4702,165 +4703,165 @@ msgstr ""
 "Once the action is used (all its attacks included), %s gains a new one this turn: attack again, Dash, drink a potion...\n"
 "%d use(s) left before the next rest."
 
-#: scripts/ui/game_screen.gd:1622
-#: scripts/ui/game_screen.gd:1650
+#: scripts/ui/game_screen.gd:1664
+#: scripts/ui/game_screen.gd:1692
 msgid "plus d'utilisation avant le prochain repos."
 msgstr "no uses left before the next rest."
 
-#: scripts/ui/game_screen.gd:1622
+#: scripts/ui/game_screen.gd:1664
 msgid "utilisez d'abord votre action et toutes vos attaques."
 msgstr "use your action and all your attacks first."
 
-#: scripts/ui/game_screen.gd:1624
+#: scripts/ui/game_screen.gd:1666
 msgid "Ruse : foncer [B]"
 msgstr "Cunning Action: Dash [B]"
 
-#: scripts/ui/game_screen.gd:1625
+#: scripts/ui/game_screen.gd:1667
 msgid "Action bonus : %s gagne %d cases de déplacement ce tour-ci et garde son action pour attaquer."
 msgstr "Bonus action: %s gains %d squares of movement this turn and keeps the action to attack."
 
-#: scripts/ui/game_screen.gd:1628
+#: scripts/ui/game_screen.gd:1670
 msgid "%s est déjà en rage."
 msgstr "%s is already raging."
 
-#: scripts/ui/game_screen.gd:1628
+#: scripts/ui/game_screen.gd:1670
 msgid "plus de rage avant le prochain repos."
 msgstr "no Rage left before the next rest."
 
-#: scripts/ui/game_screen.gd:1629
+#: scripts/ui/game_screen.gd:1671
 msgid "Rage (%s) [B]"
 msgstr "Rage (%s) [B]"
 
-#: scripts/ui/game_screen.gd:1631
+#: scripts/ui/game_screen.gd:1673
 msgid "Action bonus : jusqu'à la fin du combat, +%d aux dégâts au contact, dégâts des attaques subies divisés par deux, avantage aux JS de Force."
 msgstr "Bonus action: until the end of combat, +%d to melee damage, damage from attacks taken is halved, advantage on Strength saves."
 
-#: scripts/ui/game_screen.gd:1634
+#: scripts/ui/game_screen.gd:1676
 msgid "Attaque téméraire [C]"
 msgstr "Reckless Attack [C]"
 
-#: scripts/ui/game_screen.gd:1635
+#: scripts/ui/game_screen.gd:1677
 msgid "Sans coût : avantage à ses attaques au contact pendant ce tour, mais les ennemis l'attaquent avec l'avantage jusqu'à son prochain tour."
 msgstr "No cost: advantage on melee attacks this turn, but enemies attack with advantage against this hero until their next turn."
 
-#: scripts/ui/game_screen.gd:1636
+#: scripts/ui/game_screen.gd:1678
 msgid "%s attaque déjà avec témérité ce tour-ci."
 msgstr "%s is already attacking recklessly this turn."
 
-#: scripts/ui/game_screen.gd:1638
+#: scripts/ui/game_screen.gd:1680
 msgid "Imposition des mains (%d) [T]"
 msgstr "Lay on Hands (%d) [T]"
 
-#: scripts/ui/game_screen.gd:1639
+#: scripts/ui/game_screen.gd:1681
 msgid "Action : rend jusqu'à %d PV (réserve restante) à l'allié sélectionné s'il est au contact, sinon au héros le plus blessé au contact (%s compris)."
 msgstr "Action: restores up to %d HP (remaining pool) to the selected ally if adjacent, otherwise to the most wounded adjacent hero (%s included)."
 
-#: scripts/ui/game_screen.gd:1640
+#: scripts/ui/game_screen.gd:1682
 msgid "réserve épuisée : reposez-vous."
 msgstr "pool exhausted: take a rest."
 
-#: scripts/ui/game_screen.gd:1642
+#: scripts/ui/game_screen.gd:1684
 msgid "Châtiment divin [C]"
 msgstr "Divine Smite [C]"
 
-#: scripts/ui/game_screen.gd:1643
+#: scripts/ui/game_screen.gd:1685
 msgid "Sans coût immédiat : le prochain coup au contact coûte 1 sur la réserve de sorts pour +2d8 dégâts radiants (+1d8 contre un mort-vivant, doublés sur un critique)."
 msgstr "No immediate cost: the next melee hit costs 1 from the spell pool for +2d8 radiant damage (+1d8 against undead, doubled on a critical hit)."
 
-#: scripts/ui/game_screen.gd:1644
+#: scripts/ui/game_screen.gd:1686
 msgid "le châtiment est déjà armé."
 msgstr "smite is already primed."
 
-#: scripts/ui/game_screen.gd:1644
+#: scripts/ui/game_screen.gd:1686
 msgid "réserve de sorts vide : reposez-vous."
 msgstr "spell pool empty: take a rest."
 
-#: scripts/ui/game_screen.gd:1646
+#: scripts/ui/game_screen.gd:1688
 msgid "Forme sauvage (%s) [B]"
 msgstr "Wild Shape (%s) [B]"
 
-#: scripts/ui/game_screen.gd:1648
+#: scripts/ui/game_screen.gd:1690
 msgid "Action bonus : jusqu'à la fin du combat, %s prend la forme d'une bête : %d PV temporaires, griffes %s + SAG.%s"
 msgstr "Bonus action: until the end of combat, %s takes the form of a beast: %d temporary HP, claws %s + WIS.%s"
 
-#: scripts/ui/game_screen.gd:1649
+#: scripts/ui/game_screen.gd:1691
 msgid " Il ne peut plus lancer de sort sous cette forme."
 msgstr " They can no longer cast spells in this form."
 
-#: scripts/ui/game_screen.gd:1650
+#: scripts/ui/game_screen.gd:1692
 msgid "%s est déjà sous forme de bête."
 msgstr "%s is already in beast form."
 
-#: scripts/ui/game_screen.gd:1652
+#: scripts/ui/game_screen.gd:1694
 msgid "Inspiration bardique (%d) [B]"
 msgstr "Bardic Inspiration (%d) [B]"
 
-#: scripts/ui/game_screen.gd:1653
+#: scripts/ui/game_screen.gd:1695
 msgid "Action bonus : l'allié sélectionné (sinon l'allié au contact d'un ennemi) à 12 cases ou moins reçoit un dé d'inspiration (1d%d) qu'il ajoute à son prochain jet d'attaque ou de sauvegarde."
 msgstr "Bonus action: the selected ally (otherwise the ally adjacent to an enemy) within 12 squares receives an Inspiration die (1d%d) to add to their next attack roll or saving throw."
 
-#: scripts/ui/game_screen.gd:1654
+#: scripts/ui/game_screen.gd:1696
 msgid "plus d'inspiration avant le prochain repos."
 msgstr "no Inspiration left before the next rest."
 
-#: scripts/ui/game_screen.gd:1656
+#: scripts/ui/game_screen.gd:1698
 msgid "Sort accéléré (%d pts) [C]"
 msgstr "Quickened Spell (%d pts) [C]"
 
-#: scripts/ui/game_screen.gd:1657
+#: scripts/ui/game_screen.gd:1699
 msgid "Pour 2 points de sorcellerie : le prochain sort de %s se lance en action bonus, et il garde son action (pour un autre sort, une attaque...)."
 msgstr "For 2 sorcery points: %s's next spell is cast as a bonus action, keeping the action free (for another spell, an attack...)."
 
-#: scripts/ui/game_screen.gd:1658
+#: scripts/ui/game_screen.gd:1700
 msgid "le prochain sort est déjà accéléré."
 msgstr "the next spell is already quickened."
 
-#: scripts/ui/game_screen.gd:1658
+#: scripts/ui/game_screen.gd:1700
 msgid "pas assez de points de sorcellerie (2)."
 msgstr "not enough sorcery points (2)."
 
-#: scripts/ui/game_screen.gd:1660
+#: scripts/ui/game_screen.gd:1702
 msgid "attaquez d'abord avec votre action."
 msgstr "attack with your action first."
 
-#: scripts/ui/game_screen.gd:1661
+#: scripts/ui/game_screen.gd:1703
 msgid "Frappe à mains nues [B]"
 msgstr "Unarmed Strike [B]"
 
-#: scripts/ui/game_screen.gd:1662
+#: scripts/ui/game_screen.gd:1704
 msgid "Action bonus, après avoir attaqué avec son action : une frappe à mains nues (1d%d + %d) sur la cible au contact."
 msgstr "Bonus action, after attacking with the action: an unarmed strike (1d%d + %d) on the adjacent target."
 
-#: scripts/ui/game_screen.gd:1665
+#: scripts/ui/game_screen.gd:1707
 msgid "Déluge de coups (ki %d) [C]"
 msgstr "Flurry of Blows (ki %d) [C]"
 
-#: scripts/ui/game_screen.gd:1666
+#: scripts/ui/game_screen.gd:1708
 msgid "Action bonus, après avoir attaqué avec son action, pour 1 point de ki : deux frappes à mains nues."
 msgstr "Bonus action, after attacking with the action, for 1 ki point: two unarmed strikes."
 
-#: scripts/ui/game_screen.gd:1667
-#: scripts/ui/game_screen.gd:1671
+#: scripts/ui/game_screen.gd:1709
+#: scripts/ui/game_screen.gd:1713
 msgid "plus de ki avant le prochain repos."
 msgstr "no ki left before the next rest."
 
-#: scripts/ui/game_screen.gd:1669
+#: scripts/ui/game_screen.gd:1711
 msgid "Frappe étourdissante [T]"
 msgstr "Stunning Strike [T]"
 
-#: scripts/ui/game_screen.gd:1670
+#: scripts/ui/game_screen.gd:1712
 msgid "Sans coût immédiat : le prochain coup au contact qui touche coûte 1 point de ki ; la cible doit réussir un JS de Constitution (DD %d) ou être étourdie jusqu'à la fin de son prochain tour."
 msgstr "No immediate cost: the next melee hit costs 1 ki point; the target must succeed on a Constitution save (DC %d) or be stunned until the end of its next turn."
 
-#: scripts/ui/game_screen.gd:1671
+#: scripts/ui/game_screen.gd:1713
 msgid "la frappe est déjà armée."
 msgstr "the strike is already primed."
 
-#: scripts/ui/game_screen.gd:1674
+#: scripts/ui/game_screen.gd:1716
 msgid "Renvoi des morts-vivants [T]"
 msgstr "Turn Undead [T]"
 
-#: scripts/ui/game_screen.gd:1676
+#: scripts/ui/game_screen.gd:1718
 msgid ""
 "Action : les morts-vivants (squelettes, zombies, goules, nécrophages) à 6 cases ou moins font un jet de sauvegarde de Sagesse contre DD %d. En cas d'échec, ils fuient pendant 3 rounds%s.\n"
 "Une fois par repos."
@@ -4868,129 +4869,129 @@ msgstr ""
 "Action: undead (skeletons, zombies, ghouls, wights) within 6 squares make a Wisdom saving throw against DC %d. On a failure, they flee for 3 rounds%s.\n"
 "Once per rest."
 
-#: scripts/ui/game_screen.gd:1677
+#: scripts/ui/game_screen.gd:1719
 msgid " ; les plus faibles sont détruits"
 msgstr " and the weakest are destroyed"
 
-#: scripts/ui/game_screen.gd:1680
+#: scripts/ui/game_screen.gd:1722
 msgid "Foncer%s [G]"
 msgstr "Dash%s [G]"
 
-#: scripts/ui/game_screen.gd:1680
-#: scripts/ui/game_screen.gd:1686
+#: scripts/ui/game_screen.gd:1722
+#: scripts/ui/game_screen.gd:1728
 msgid " (Pas du vent)"
 msgstr " (Step of the Wind)"
 
-#: scripts/ui/game_screen.gd:1681
+#: scripts/ui/game_screen.gd:1723
 msgid "%s : %s gagne %d cases de déplacement ce tour-ci%s."
 msgstr "%s: %s gains %d squares of movement this turn%s."
 
-#: scripts/ui/game_screen.gd:1681
-#: scripts/ui/game_screen.gd:1689
+#: scripts/ui/game_screen.gd:1723
+#: scripts/ui/game_screen.gd:1731
 msgid "Action bonus pour 1 point de ki (Pas du vent)"
 msgstr "Bonus action for 1 ki point (Step of the Wind)"
 
-#: scripts/ui/game_screen.gd:1681
-#: scripts/ui/game_screen.gd:1683
-#: scripts/ui/game_screen.gd:1689
+#: scripts/ui/game_screen.gd:1723
+#: scripts/ui/game_screen.gd:1725
+#: scripts/ui/game_screen.gd:1731
 msgid "Action"
 msgstr "Action"
 
-#: scripts/ui/game_screen.gd:1681
+#: scripts/ui/game_screen.gd:1723
 msgid " (il ne pourra plus attaquer)"
 msgstr " (can no longer attack)"
 
-#: scripts/ui/game_screen.gd:1682
+#: scripts/ui/game_screen.gd:1724
 msgid "Esquiver%s [V]"
 msgstr "Dodge%s [V]"
 
-#: scripts/ui/game_screen.gd:1682
+#: scripts/ui/game_screen.gd:1724
 msgid " (Défense patiente)"
 msgstr " (Patient Defense)"
 
-#: scripts/ui/game_screen.gd:1683
+#: scripts/ui/game_screen.gd:1725
 msgid "%s : jusqu'au prochain tour de %s, les attaques contre lui ont le désavantage (deux d20, on garde le plus faible)."
 msgstr "%s: until %s's next turn, attacks against them have disadvantage (two d20s, keep the lower)."
 
-#: scripts/ui/game_screen.gd:1683
+#: scripts/ui/game_screen.gd:1725
 msgid "Action bonus pour 1 point de ki (Défense patiente)"
 msgstr "Bonus action for 1 ki point (Patient Defense)"
 
-#: scripts/ui/game_screen.gd:1684
+#: scripts/ui/game_screen.gd:1726
 msgid "%s esquive déjà."
 msgstr "%s is already dodging."
 
-#: scripts/ui/game_screen.gd:1686
+#: scripts/ui/game_screen.gd:1728
 msgid "Se désengager%s [E]"
 msgstr "Disengage%s [E]"
 
-#: scripts/ui/game_screen.gd:1686
+#: scripts/ui/game_screen.gd:1728
 msgid " (Ruse)"
 msgstr " (Cunning Action)"
 
-#: scripts/ui/game_screen.gd:1688
+#: scripts/ui/game_screen.gd:1730
 msgid "%s : jusqu'à la fin du tour, %s peut s'éloigner des ennemis au contact sans subir d'attaque d'opportunité."
 msgstr "%s: until the end of the turn, %s can move away from adjacent enemies without provoking opportunity attacks."
 
-#: scripts/ui/game_screen.gd:1689
+#: scripts/ui/game_screen.gd:1731
 msgid "Action bonus (Ruse du roublard)"
 msgstr "Bonus action (Rogue's Cunning Action)"
 
-#: scripts/ui/game_screen.gd:1690
+#: scripts/ui/game_screen.gd:1732
 msgid "%s s'est déjà désengagé ce tour-ci."
 msgstr "%s has already disengaged this turn."
 
-#: scripts/ui/game_screen.gd:1691
-#: scripts/ui/game_screen.gd:1727
+#: scripts/ui/game_screen.gd:1733
+#: scripts/ui/game_screen.gd:1769
 msgid "Potion (%d) [P]"
 msgstr "Potion (%d) [P]"
 
-#: scripts/ui/game_screen.gd:1692
+#: scripts/ui/game_screen.gd:1734
 msgid "Action : fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné s'il est au contact, sinon au héros le plus blessé à portée de main (%s compris). Permet de relever un allié inconscient."
 msgstr "Action: gives a Potion of Healing (2d4+2 HP) to the selected ally if adjacent, otherwise to the most wounded hero within reach (%s included). Can revive an unconscious ally."
 
-#: scripts/ui/game_screen.gd:1693
-#: scripts/ui/game_screen.gd:1729
+#: scripts/ui/game_screen.gd:1735
+#: scripts/ui/game_screen.gd:1771
 msgid "le groupe n'a plus de potion."
 msgstr "the party has no potions left."
 
-#: scripts/ui/game_screen.gd:1696
+#: scripts/ui/game_screen.gd:1738
 msgid "Fin du tour [Espace]%s"
 msgstr "End turn [Space]%s"
 
-#: scripts/ui/game_screen.gd:1696
+#: scripts/ui/game_screen.gd:1738
 msgid " — plus rien à faire"
 msgstr " — nothing left to do"
 
-#: scripts/ui/game_screen.gd:1697
+#: scripts/ui/game_screen.gd:1739
 msgid "Termine le tour de %s (déplacement restant : %d case(s)). La créature suivante dans l'ordre d'initiative joue."
 msgstr "Ends %s's turn (movement left: %d square(s)). The next creature in initiative order acts."
 
-#: scripts/ui/game_screen.gd:1708
+#: scripts/ui/game_screen.gd:1750
 msgid "Sac du groupe (%d) [I]"
 msgstr "Party bag (%d) [I]"
 
-#: scripts/ui/game_screen.gd:1709
+#: scripts/ui/game_screen.gd:1751
 msgid "Butin de l'expédition (%d objet(s)) : équiper un objet trouvé sur un héros, ou ranger un objet porté. Ce qui reste dans le sac rejoint le coffre de la guilde en cas de victoire."
 msgstr "Expedition loot (%d item(s)): equip a found item on a hero, or stow a worn item. Whatever stays in the bag goes to the guild Vault on victory."
 
-#: scripts/ui/game_screen.gd:1710
+#: scripts/ui/game_screen.gd:1752
 msgid "Descendre [Entrée]"
 msgstr "Go down [Enter]"
 
-#: scripts/ui/game_screen.gd:1711
+#: scripts/ui/game_screen.gd:1753
 msgid "Le groupe descend à l'étage %d. L'étage %d abrite le seigneur du donjon. Sauvegarde automatique à l'arrivée."
 msgstr "The party goes down to floor %d. Floor %d holds the dungeon lord. Autosave on arrival."
 
-#: scripts/ui/game_screen.gd:1712
+#: scripts/ui/game_screen.gd:1754
 msgid "un héros doit se tenir sur l'escalier."
 msgstr "a hero must stand on the stairs."
 
-#: scripts/ui/game_screen.gd:1713
+#: scripts/ui/game_screen.gd:1755
 msgid "Fouiller [X]"
 msgstr "Search [X]"
 
-#: scripts/ui/game_screen.gd:1714
+#: scripts/ui/game_screen.gd:1756
 msgid ""
 "Chaque héros fait un jet de Sagesse (Perception) pour repérer les pièges et les portes secrètes à 5 cases et en vue. Une même cachette ne se fouille qu'une fois.\n"
 "Les héros repèrent aussi d'eux-mêmes ce qui est à leur portée (Perception passive : 10 + bonus)."
@@ -4998,31 +4999,31 @@ msgstr ""
 "Each hero makes a Wisdom (Perception) check to spot traps and secret doors within 5 squares and in sight. Each hiding spot can only be searched once.\n"
 "Heroes also spot what is within range on their own (passive Perception: 10 + bonus)."
 
-#: scripts/ui/game_screen.gd:1718
+#: scripts/ui/game_screen.gd:1760
 msgid "Examiner : %s"
 msgstr "Examine: %s"
 
-#: scripts/ui/game_screen.gd:1719
+#: scripts/ui/game_screen.gd:1761
 msgid "Rouvre les choix de cet événement, laissé de côté tout à l'heure."
 msgstr "Reopens the choices of this event, left aside earlier."
 
-#: scripts/ui/game_screen.gd:1721
+#: scripts/ui/game_screen.gd:1763
 msgid "Désamorcer le piège [N]"
 msgstr "Disarm trap [N]"
 
-#: scripts/ui/game_screen.gd:1722
+#: scripts/ui/game_screen.gd:1764
 msgid "Le héros le plus habile du groupe tente de désamorcer le piège repéré au contact (jet de Dextérité, expertise du roublard avec ses outils de voleur). Raté de 5 ou plus : le piège se déclenche."
 msgstr "The party's most skilled hero tries to disarm the spotted adjacent trap (Dexterity check, Rogue's expertise with thieves' tools). Failing by 5 or more: the trap triggers."
 
-#: scripts/ui/game_screen.gd:1723
+#: scripts/ui/game_screen.gd:1765
 msgid "aucun piège repéré au contact du groupe."
 msgstr "no spotted trap adjacent to the party."
 
-#: scripts/ui/game_screen.gd:1724
+#: scripts/ui/game_screen.gd:1766
 msgid "Repos long [R]"
 msgstr "Long rest [R]"
 
-#: scripts/ui/game_screen.gd:1725
+#: scripts/ui/game_screen.gd:1767
 msgid ""
 "Tout le groupe récupère ses PV, ses réserves de sorts et ses capacités (second souffle, fougue, renvoi...).\n"
 "Une fois par étage, avec 30 % de risque d'être surpris par des monstres errants."
@@ -5030,87 +5031,87 @@ msgstr ""
 "The whole party recovers HP, spell pools and abilities (Second Wind, Action Surge, Turn Undead...).\n"
 "Once per floor, with a 30% risk of being surprised by wandering monsters."
 
-#: scripts/ui/game_screen.gd:1726
+#: scripts/ui/game_screen.gd:1768
 msgid "le groupe s'est déjà reposé à cet étage."
 msgstr "the party has already rested on this floor."
 
-#: scripts/ui/game_screen.gd:1728
+#: scripts/ui/game_screen.gd:1770
 msgid "Fait boire une potion de soins (2d4+2 PV) à l'allié sélectionné (clic sur lui), sinon au héros le plus blessé au contact du chef (chef compris)."
 msgstr "Gives a Potion of Healing (2d4+2 HP) to the selected ally (click them), otherwise to the most wounded hero adjacent to the leader (leader included)."
 
-#: scripts/ui/game_screen.gd:1729
+#: scripts/ui/game_screen.gd:1771
 msgid "personne n'est blessé."
 msgstr "no one is wounded."
 
-#: scripts/ui/game_screen.gd:1731
+#: scripts/ui/game_screen.gd:1773
 msgid "Changer de chef [Tab]"
 msgstr "Change leader [Tab]"
 
-#: scripts/ui/game_screen.gd:1732
+#: scripts/ui/game_screen.gd:1774
 msgid "Le héros suivant prend la tête du groupe : c'est lui que l'on dirige, les autres le suivent en file."
 msgstr "The next hero takes the lead: that is the one you control, the others follow in single file."
 
-#: scripts/ui/game_screen.gd:1741
+#: scripts/ui/game_screen.gd:1783
 msgid "Sorts de %s (%d) ▾"
 msgstr "%s's spells (%d) ▾"
 
-#: scripts/ui/game_screen.gd:1742
+#: scripts/ui/game_screen.gd:1784
 msgid "Sorts utiles maintenant (%s). Réserve de sorts de %s : %d/%d."
 msgstr "Spells useful now (%s). %s's spell pool: %d/%d."
 
-#: scripts/ui/game_screen.gd:1743
+#: scripts/ui/game_screen.gd:1785
 msgid "réserve de sorts insuffisante : reposez-vous."
 msgstr "spell pool too low: take a rest."
 
-#: scripts/ui/game_screen.gd:1745
+#: scripts/ui/game_screen.gd:1787
 msgid "%s : Imposition des mains"
 msgstr "%s: Lay on Hands"
 
-#: scripts/ui/game_screen.gd:1746
+#: scripts/ui/game_screen.gd:1788
 msgid "Rend des PV à l'allié sélectionné, sinon au héros le plus blessé (réserve : %d PV, rechargée au repos)."
 msgstr "Restores HP to the selected ally, otherwise to the most wounded hero (pool: %d HP, recharged on rest)."
 
-#: scripts/ui/game_screen.gd:1748
+#: scripts/ui/game_screen.gd:1790
 msgid "%s : Second souffle"
 msgstr "%s: Second Wind"
 
-#: scripts/ui/game_screen.gd:1749
+#: scripts/ui/game_screen.gd:1791
 msgid "%s récupère 1d10 + %d PV (PV actuels %d / %d). Une fois par repos."
 msgstr "%s regains 1d10 + %d HP (current HP %d / %d). Once per rest."
 
-#: scripts/ui/game_screen.gd:1750
+#: scripts/ui/game_screen.gd:1793
 msgid "Enregistre la partie dans l'un des 5 emplacements de sauvegarde."
 msgstr "Saves the game in one of the 5 save slots."
 
-#: scripts/ui/game_screen.gd:1751
+#: scripts/ui/game_screen.gd:1794
 msgid "Charger [F9]"
 msgstr "Load [F9]"
 
-#: scripts/ui/game_screen.gd:1751
+#: scripts/ui/game_screen.gd:1794
 msgid "Reprend une partie sauvegardée. Ce qui n'a pas été sauvegardé dans la partie en cours est perdu."
 msgstr "Resumes a saved game. Anything not saved in the current game is lost."
 
-#: scripts/ui/game_screen.gd:1752
+#: scripts/ui/game_screen.gd:1795
 msgid "Pause / menu [Échap]"
 msgstr "Pause / menu [Esc]"
 
-#: scripts/ui/game_screen.gd:1752
+#: scripts/ui/game_screen.gd:1795
 msgid "Met le jeu en pause : reprendre, sauvegarder, charger ou revenir au menu principal."
 msgstr "Pauses the game: resume, save, load or return to the main menu."
 
-#: scripts/ui/game_screen.gd:1817
+#: scripts/ui/game_screen.gd:1860
 msgid "%d/%d charges"
 msgstr "%d/%d charges"
 
-#: scripts/ui/game_screen.gd:1819
+#: scripts/ui/game_screen.gd:1862
 msgid "DD %d"
 msgstr "DC %d"
 
-#: scripts/ui/game_screen.gd:1823
+#: scripts/ui/game_screen.gd:1866
 msgid "× %d"
 msgstr "× %d"
 
-#: scripts/ui/game_screen.gd:1825
+#: scripts/ui/game_screen.gd:1868
 msgid ""
 "Parchemin à usage unique (DD des sorts de %s).\n"
 "\n"
@@ -5120,131 +5121,131 @@ msgstr ""
 "\n"
 "%s: %s"
 
-#: scripts/ui/game_screen.gd:1828
+#: scripts/ui/game_screen.gd:1871
 msgid "tour de magie, gratuit"
 msgstr "cantrip, free"
 
-#: scripts/ui/game_screen.gd:1828
+#: scripts/ui/game_screen.gd:1871
 msgid "coût %d"
 msgstr "cost %d"
 
-#: scripts/ui/game_screen.gd:1830
+#: scripts/ui/game_screen.gd:1873
 msgid "une fois par repos"
 msgstr "once per rest"
 
-#: scripts/ui/game_screen.gd:1832
+#: scripts/ui/game_screen.gd:1875
 msgid "action bonus"
 msgstr "bonus action"
 
-#: scripts/ui/game_screen.gd:1834
+#: scripts/ui/game_screen.gd:1877
 msgid "aucun ennemi à portée (%d cases, sans mur entre eux)"
 msgstr "no enemy in range (%d squares, no wall in between)"
 
-#: scripts/ui/game_screen.gd:1906
+#: scripts/ui/game_screen.gd:1949
 msgid "cliquez sur un ennemi"
 msgstr "click an enemy"
 
-#: scripts/ui/game_screen.gd:1906
+#: scripts/ui/game_screen.gd:1949
 msgid "cliquez sur un allié"
 msgstr "click an ally"
 
-#: scripts/ui/game_screen.gd:1906
+#: scripts/ui/game_screen.gd:1949
 msgid "cliquez sur la carte pour le lancer autour de %s"
 msgstr "click the map to cast it around %s"
 
-#: scripts/ui/game_screen.gd:1907
+#: scripts/ui/game_screen.gd:1950
 msgid "%s : %s (clic droit ou Échap pour annuler)."
 msgstr "%s: %s (right-click or Esc to cancel)."
 
-#: scripts/ui/game_screen.gd:1915
+#: scripts/ui/game_screen.gd:1958
 msgid "Sort annulé."
 msgstr "Spell canceled."
 
-#: scripts/ui/game_screen.gd:1962
+#: scripts/ui/game_screen.gd:2005
 msgid "Cliquez sur %s (clic droit ou Échap pour annuler)."
 msgstr "Click %s (right-click or Esc to cancel)."
 
-#: scripts/ui/game_screen.gd:1962
+#: scripts/ui/game_screen.gd:2005
 msgid "un ennemi"
 msgstr "an enemy"
 
-#: scripts/ui/game_screen.gd:1962
+#: scripts/ui/game_screen.gd:2005
 msgid "un allié"
 msgstr "an ally"
 
-#: scripts/ui/game_screen.gd:1965
+#: scripts/ui/game_screen.gd:2008
 msgid "un mur bloque la ligne de tir"
 msgstr "a wall blocks the line of sight"
 
-#: scripts/ui/game_screen.gd:1965
+#: scripts/ui/game_screen.gd:2008
 msgid "%d cases au plus"
 msgstr "at most %d squares"
 
-#: scripts/ui/game_screen.gd:1966
+#: scripts/ui/game_screen.gd:2009
 msgid "%s est hors de portée de %s (%s)."
 msgstr "%s is out of range of %s (%s)."
 
-#: scripts/ui/game_screen.gd:1969
+#: scripts/ui/game_screen.gd:2012
 msgid "%s est hors de portée de %s (%d cases au plus)."
 msgstr "%s is out of range of %s (at most %d squares)."
 
-#: scripts/ui/game_screen.gd:2135
+#: scripts/ui/game_screen.gd:2178
 msgid "Attaquer %s"
 msgstr "Attack %s"
 
-#: scripts/ui/game_screen.gd:2141
+#: scripts/ui/game_screen.gd:2184
 msgid "%s sur %s%s"
 msgstr "%s on %s%s"
 
-#: scripts/ui/game_screen.gd:2141
+#: scripts/ui/game_screen.gd:2184
 msgid " (hors de portée)"
 msgstr " (out of range)"
 
-#: scripts/ui/game_screen.gd:2147
+#: scripts/ui/game_screen.gd:2190
 msgid "Prendre pour cible"
 msgstr "Set as target"
 
-#: scripts/ui/game_screen.gd:2153
+#: scripts/ui/game_screen.gd:2196
 msgid "Potion de soins pour %s (%d)"
 msgstr "Potion of Healing for %s (%d)"
 
-#: scripts/ui/game_screen.gd:2167
+#: scripts/ui/game_screen.gd:2210
 msgid "%s%s sur %s"
 msgstr "%s%s on %s"
 
-#: scripts/ui/game_screen.gd:2170
+#: scripts/ui/game_screen.gd:2213
 msgid "Inspiration bardique pour %s"
 msgstr "Bardic Inspiration for %s"
 
-#: scripts/ui/game_screen.gd:2174
+#: scripts/ui/game_screen.gd:2217
 msgid "%sImposition des mains sur %s"
 msgstr "%sLay on Hands on %s"
 
-#: scripts/ui/game_screen.gd:2181
+#: scripts/ui/game_screen.gd:2224
 msgid "Choisir %s pour les soins"
 msgstr "Choose %s for healing"
 
-#: scripts/ui/game_screen.gd:2185
+#: scripts/ui/game_screen.gd:2228
 msgid "Désamorcer le piège"
 msgstr "Disarm trap"
 
-#: scripts/ui/game_screen.gd:2188
+#: scripts/ui/game_screen.gd:2231
 msgid "Descendre à l'étage %d"
 msgstr "Go down to floor %d"
 
-#: scripts/ui/game_screen.gd:2190
+#: scripts/ui/game_screen.gd:2233
 msgid "Aller à l'escalier et descendre"
 msgstr "Go to the stairs and go down"
 
-#: scripts/ui/game_screen.gd:2192
+#: scripts/ui/game_screen.gd:2235
 msgid "Aller ici"
 msgstr "Go here"
 
-#: scripts/ui/game_screen.gd:2193
+#: scripts/ui/game_screen.gd:2236
 msgid "Examiner"
 msgstr "Examine"
 
-#: scripts/ui/game_screen.gd:2234
+#: scripts/ui/game_screen.gd:2277
 msgid "Impossible d'y aller."
 msgstr "Can't go there."
 
@@ -5297,14 +5298,14 @@ msgstr "Replay the campaign from chapter 1, making different choices. Achievemen
 msgid "Succès"
 msgstr "Achievements"
 
-#: scripts/ui/game_screen.gd:1085
+#: scripts/ui/game_screen.gd:1116
 #: scripts/ui/guild_screen.gd:200
 #: scripts/ui/save_panel.gd:58
 msgid "Oui"
 msgstr "Yes"
 
 #: scripts/ui/campaign_screen.gd:130
-#: scripts/ui/game_screen.gd:1086
+#: scripts/ui/game_screen.gd:1117
 #: scripts/ui/guild_screen.gd:201
 msgid "Annuler"
 msgstr "Cancel"
@@ -5507,19 +5508,19 @@ msgstr ""
 "%s, level %d — XP %d / %d\n"
 
 #: scripts/ui/guild_screen.gd:385
-#: scripts/ui/party_screen.gd:401
+#: scripts/ui/party_screen.gd:403
 msgid ""
 "[b]PV[/b] %d   [b]CA[/b] %d   [b]Vitesse[/b] %d cases\n"
 msgstr ""
 "[b]HP[/b] %d   [b]AC[/b] %d   [b]Speed[/b] %d squares\n"
 
 #: scripts/ui/guild_screen.gd:390
-#: scripts/ui/party_screen.gd:406
+#: scripts/ui/party_screen.gd:408
 msgid "[b]Attaques[/b] : %s"
 msgstr "[b]Attacks[/b]: %s"
 
 #: scripts/ui/guild_screen.gd:395
-#: scripts/ui/party_screen.gd:411
+#: scripts/ui/party_screen.gd:413
 msgid ""
 "\n"
 "[b]Sorts[/b] (réserve %d, DD %d) : %s"
@@ -5782,11 +5783,11 @@ msgstr "[color=#9a9aa8]The bag is empty. Items found in chests end up here.[/col
 msgid "[color=#9a9aa8]Choisissez un objet. En gris : inutilisable par ce héros (parchemin : par tout le groupe).[/color]"
 msgstr "[color=#9a9aa8]Choose an item. Grayed out: unusable by this hero (scrolls: by the whole party).[/color]"
 
-#: scripts/ui/main.gd:230
+#: scripts/ui/main.gd:294
 msgid "Brak"
 msgstr "Brak"
 
-#: scripts/ui/main.gd:230
+#: scripts/ui/main.gd:294
 msgid "Sœur Agathe"
 msgstr "Sister Agathe"
 
@@ -5802,23 +5803,23 @@ msgstr "miss"
 msgid "%d case%s"
 msgstr "%d square%s"
 
-#: scripts/ui/menu_screen.gd:42
+#: scripts/ui/menu_screen.gd:43
 msgid "Lames & Lanternes"
 msgstr "Lames & Lanternes"
 
-#: scripts/ui/menu_screen.gd:50
+#: scripts/ui/menu_screen.gd:51
 msgid "Un jeu de rôle en donjon, au tour par tour"
 msgstr "A turn-based dungeon role-playing game"
 
-#: scripts/ui/menu_screen.gd:108
+#: scripts/ui/menu_screen.gd:111
 msgid "Version"
 msgstr "Version"
 
-#: scripts/ui/menu_screen.gd:109
+#: scripts/ui/menu_screen.gd:112
 msgid "Version %s"
 msgstr "Version %s"
 
-#: scripts/ui/menu_screen.gd:72
+#: scripts/ui/menu_screen.gd:73
 msgid "Continuer l'expédition"
 msgstr "Continue expedition"
 
@@ -5826,22 +5827,22 @@ msgstr "Continue expedition"
 msgid "Charger une partie"
 msgstr "Load a game"
 
-#: scripts/ui/menu_screen.gd:95
+#: scripts/ui/menu_screen.gd:98
 #: scripts/ui/settings_screen.gd:27
 msgid "Réglages"
 msgstr "Settings"
 
-#: scripts/ui/menu_screen.gd:96
+#: scripts/ui/menu_screen.gd:99
 #: scripts/ui/news.gd:201
 #: scripts/ui/news.gd:204
 msgid "Nouveautés"
 msgstr "What's new"
 
-#: scripts/ui/menu_screen.gd:105
+#: scripts/ui/menu_screen.gd:108
 msgid "Quitter"
 msgstr "Quit"
 
-#: scripts/ui/menu_screen.gd:114
+#: scripts/ui/menu_screen.gd:117
 msgid "Règles inspirées du SRD 5.1 (Wizards of the Coast, CC-BY-4.0)."
 msgstr "Rules inspired by the SRD 5.1 (Wizards of the Coast, CC-BY-4.0)."
 
@@ -5882,77 +5883,78 @@ msgstr "[color=#9a9aa8]No notes for this version.[/color]"
 msgid " Nouveautés depuis votre dernière version :"
 msgstr " What's new since your last version:"
 
-#: scripts/ui/party_screen.gd:92
+#: scripts/ui/party_screen.gd:94
 msgid "Difficulté :"
 msgstr "Difficulty:"
 
-#: scripts/ui/party_screen.gd:133
+#: scripts/ui/party_screen.gd:135
 msgid "Contrat :"
 msgstr "Contract:"
 
-#: scripts/ui/party_screen.gd:133
+#: scripts/ui/party_screen.gd:135
 msgid "Contrat ou campagne :"
 msgstr "Contract or campaign:"
 
-#: scripts/ui/party_screen.gd:139
+#: scripts/ui/party_screen.gd:141
 msgid "Renommée de la guilde : %d"
 msgstr "Guild renown: %d"
 
-#: scripts/ui/party_screen.gd:141
+#: scripts/ui/party_screen.gd:143
 msgid "Chaque contrat réussi rapporte 1 point de renommée (sauf en difficulté facile) : +10 %% de prime par point (jusqu'à +100 %%) ; à partir de %d, un contrat du tableau promet aussi un objet unique."
 msgstr "Each contract completed earns 1 renown point (except on Easy difficulty): +10%% bounty per point (up to +100%%); from %d on, one contract on the board also promises a unique item."
 
-#: scripts/ui/party_screen.gd:160
+#: scripts/ui/party_screen.gd:162
 msgid "Campagne · "
 msgstr "Campaign · "
 
-#: scripts/ui/menu_screen.gd:84
-#: scripts/ui/party_screen.gd:71
-#: scripts/ui/party_screen.gd:164
+#: scripts/ui/menu_screen.gd:85
+#: scripts/ui/party_screen.gd:73
+#: scripts/ui/party_screen.gd:166
 msgid "Expédition libre"
 msgstr "Free expedition"
 
-#: scripts/ui/party_screen.gd:167
+#: scripts/ui/party_screen.gd:169
 msgid "★ : un objet unique en plus de la prime, s'il en reste à trouver."
 msgstr "★: a unique item on top of the bounty, if any remain to be found."
 
-#: scripts/ui/party_screen.gd:192
+#: scripts/ui/lobby_screen.gd:126
+#: scripts/ui/party_screen.gd:194
 msgid "Retour"
 msgstr "Back"
 
-#: scripts/ui/party_screen.gd:213
+#: scripts/ui/party_screen.gd:215
 msgid "Héros de la guilde : cliquez une figurine pour l'ajouter au groupe ou l'en retirer. Le n° 1 mène le groupe."
 msgstr "Guild heroes: click a figure to add it to the party or remove it. No. 1 leads the party."
 
-#: scripts/ui/party_screen.gd:238
+#: scripts/ui/party_screen.gd:240
 msgid "Aucun héros disponible : recrutez-en au moins un."
 msgstr "No heroes available: recruit at least one."
 
-#: scripts/ui/party_screen.gd:335
+#: scripts/ui/party_screen.gd:337
 msgid "%s · niv. %d"
 msgstr "%s · lvl %d"
 
-#: scripts/ui/party_screen.gd:374
+#: scripts/ui/party_screen.gd:376
 msgid "[color=#9a9aa8]Aucun héros disponible : recrutez-en au moins un.[/color]"
 msgstr "[color=#9a9aa8]No heroes available: recruit at least one.[/color]"
 
-#: scripts/ui/party_screen.gd:384
+#: scripts/ui/party_screen.gd:386
 msgid "[color=#ffd75e]N° 1 du groupe : il mène la marche.[/color] [color=#9a9aa8]Cliquez sa figurine pour le retirer.[/color]"
 msgstr "[color=#ffd75e]Party No. 1: leads the way.[/color] [color=#9a9aa8]Click their figure to remove them.[/color]"
 
-#: scripts/ui/party_screen.gd:386
+#: scripts/ui/party_screen.gd:388
 msgid "[color=#ffd75e]N° %d du groupe.[/color] [color=#9a9aa8]Cliquez sa figurine pour le retirer.[/color]"
 msgstr "[color=#ffd75e]Party No. %d.[/color] [color=#9a9aa8]Click their figure to remove them.[/color]"
 
-#: scripts/ui/party_screen.gd:388
+#: scripts/ui/party_screen.gd:390
 msgid "[color=#ff8a6a]Le groupe est complet (%d héros) : retirez-en un pour lui faire de la place.[/color]"
 msgstr "[color=#ff8a6a]The party is full (%d heroes): remove one to make room.[/color]"
 
-#: scripts/ui/party_screen.gd:390
+#: scripts/ui/party_screen.gd:392
 msgid "[color=#9a9aa8]Cliquez sa figurine pour l'ajouter au groupe.[/color]"
 msgstr "[color=#9a9aa8]Click their figure to add them to the party.[/color]"
 
-#: scripts/ui/party_screen.gd:395
+#: scripts/ui/party_screen.gd:397
 msgid ""
 "[font_size=22][b][color=%s]%s[/color][/b][/font_size]\n"
 "%s, niveau %d\n"
@@ -5962,7 +5964,7 @@ msgstr ""
 "%s, level %d\n"
 "[color=#9a9aa8]XP %d / %d[/color]"
 
-#: scripts/ui/party_screen.gd:420
+#: scripts/ui/party_screen.gd:422
 msgid ""
 "\n"
 "[b]Équipement[/b] : %s"
@@ -5970,60 +5972,60 @@ msgstr ""
 "\n"
 "[b]Equipment[/b]: %s"
 
-#: scripts/ui/party_screen.gd:439
+#: scripts/ui/party_screen.gd:441
 msgid "[color=#ffd75e][b]Tutoriel[/b][/color] · "
 msgstr "[color=#ffd75e][b]Tutorial[/b][/color] · "
 
-#: scripts/ui/party_screen.gd:443
+#: scripts/ui/party_screen.gd:445
 msgid "Recruter le groupe conseillé (guerrier, clerc, magicien, roublard)"
 msgstr "Recruit the recommended party (fighter, cleric, wizard, rogue)"
 
-#: scripts/ui/party_screen.gd:470
+#: scripts/ui/party_screen.gd:472
 msgid "Groupe : %d / %d"
 msgstr "Party: %d / %d"
 
-#: scripts/ui/party_screen.gd:473
+#: scripts/ui/party_screen.gd:475
 msgid "Partir à l'aventure ! (%d héros)"
 msgstr "Set out on an adventure! (%d heroes)"
 
-#: scripts/ui/party_screen.gd:474
+#: scripts/ui/party_screen.gd:476
 msgid "Profondeur au 1er étage : %d"
 msgstr "Depth at floor 1: %d"
 
-#: scripts/ui/party_screen.gd:475
+#: scripts/ui/party_screen.gd:477
 msgid "Profondeur du donjon au premier étage avec ce groupe et cette difficulté : elle fixe les monstres rencontrés, l'or et le niveau des objets trouvés."
 msgstr "Dungeon depth at the first floor with this party and this difficulty: it determines the monsters encountered, the gold, and the level of the items found."
 
-#: scripts/ui/party_screen.gd:477
+#: scripts/ui/party_screen.gd:479
 msgid "Partez avec 1 à 4 héros. Le donjon s'adapte à leur niveau selon la difficulté. Les %d potion(s) de la guilde partent avec le groupe. Butin et or ne sont rapportés qu'en cas de victoire ; un groupe vaincu est perdu."
 msgstr "Set out with 1 to 4 heroes. The dungeon adapts to their level according to the difficulty. The guild's %d potion(s) go with the party. Loot and gold are only brought back upon victory; a defeated party is lost."
 
-#: scripts/ui/party_screen.gd:486
+#: scripts/ui/party_screen.gd:488
 msgid "[color=#9a9aa8]Aucun contrat : le groupe explore librement, sans prime. Les contrats du tableau sont renouvelés après chaque expédition.[/color]"
 msgstr "[color=#9a9aa8]No contract: the party explores freely, with no bounty. The contracts on the board are renewed after each expedition.[/color]"
 
-#: scripts/ui/party_screen.gd:495
-#: scripts/ui/party_screen.gd:520
+#: scripts/ui/party_screen.gd:497
+#: scripts/ui/party_screen.gd:522
 msgid " [color=#9a9aa8](Pas de renommée en difficulté %s.)[/color]"
 msgstr " [color=#9a9aa8](No renown on %s difficulty.)[/color]"
 
-#: scripts/ui/party_screen.gd:510
+#: scripts/ui/party_screen.gd:512
 msgid "[b]%s[/b] — %s, %d étages. %s"
 msgstr "[b]%s[/b] — %s, %d floors. %s"
 
-#: scripts/ui/party_screen.gd:513
+#: scripts/ui/party_screen.gd:515
 msgid " [color=#8fd3ff]Vos choix : %s.[/color]"
 msgstr " [color=#8fd3ff]Your choices: %s.[/color]"
 
-#: scripts/ui/party_screen.gd:515
+#: scripts/ui/party_screen.gd:517
 msgid " [color=#ff8a6a]Niveau conseillé : %d (votre groupe : %d).[/color]"
 msgstr " [color=#ff8a6a]Recommended level: %d (your party: %d).[/color]"
 
-#: scripts/ui/party_screen.gd:517
+#: scripts/ui/party_screen.gd:519
 msgid " [color=#9a9aa8]Niveau conseillé : %d.[/color]"
 msgstr " [color=#9a9aa8]Recommended level: %d.[/color]"
 
-#: scripts/ui/party_screen.gd:518
+#: scripts/ui/party_screen.gd:520
 msgid ""
 "\n"
 "[color=#ffd75e]Prime : %d po si le groupe revient victorieux, objectif rempli ; le chapitre suivant s'ouvre alors. Raté, le chapitre peut être retenté.[/color]"
@@ -6067,7 +6069,7 @@ msgstr "Save here"
 msgid "Écraser"
 msgstr "Overwrite"
 
-#: scripts/ui/menu_screen.gd:92
+#: scripts/ui/menu_screen.gd:95
 #: scripts/ui/save_panel.gd:127
 msgid "Charger"
 msgstr "Load"
@@ -6403,7 +6405,7 @@ msgid "vide"
 msgstr "empty"
 
 #: scripts/ui/campaign_screen.gd:42
-#: scripts/ui/menu_screen.gd:82
+#: scripts/ui/menu_screen.gd:83
 msgid "Campagnes"
 msgstr "Campaigns"
 
@@ -6431,39 +6433,39 @@ msgstr "Chapter %d of %d"
 msgid "Retour aux campagnes  [Échap]"
 msgstr "Back to campaigns  [Esc]"
 
-#: scripts/ui/menu_screen.gd:83
+#: scripts/ui/menu_screen.gd:84
 msgid "Les histoires de la guilde, chapitre après chapitre."
 msgstr "The guild's stories, chapter by chapter."
 
-#: scripts/ui/menu_screen.gd:85
+#: scripts/ui/menu_screen.gd:86
 msgid "Une expédition au hasard, avec ou sans contrat du tableau de la guilde."
 msgstr "A random expedition, with or without a contract from the guild board."
 
-#: scripts/ui/menu_screen.gd:86
+#: scripts/ui/menu_screen.gd:87
 msgid "Guilde"
 msgstr "Guild"
 
-#: scripts/ui/menu_screen.gd:87
+#: scripts/ui/menu_screen.gd:88
 msgid "Héros, équipement, marchand, bâtiments et succès."
 msgstr "Heroes, equipment, merchant, buildings and achievements."
 
-#: scripts/ui/menu_screen.gd:94
+#: scripts/ui/menu_screen.gd:97
 msgid "Reprendre une autre partie sauvegardée."
 msgstr "Resume another saved game."
 
-#: scripts/ui/menu_screen.gd:127
+#: scripts/ui/menu_screen.gd:130
 msgid "%s, étage %d/%d · niveau %d"
 msgstr "%s, floor %d/%d · level %d"
 
-#: scripts/ui/party_screen.gd:161
+#: scripts/ui/party_screen.gd:163
 msgid "Campagne « %s » : le prochain chapitre de l'histoire. Voir l'écran Campagnes du menu."
 msgstr "Campaign “%s”: the next chapter of the story. See the Campaigns screen in the menu."
 
-#: scripts/ui/menu_screen.gd:64
+#: scripts/ui/menu_screen.gd:65
 msgid "Aucune expédition en cours : partez en campagne ou en expédition libre."
 msgstr "No expedition in progress: start a campaign or a free expedition."
 
-#: scripts/ui/menu_screen.gd:71
+#: scripts/ui/menu_screen.gd:72
 msgid "Aucune expédition en cours"
 msgstr "No expedition in progress"
 
@@ -6511,35 +6513,35 @@ msgstr "The contract will be broken."
 msgid "[color=%s][b]Le seigneur du donjon est vaincu, mais l'objectif n'est pas encore rempli[/b] : %s L'expédition continue ; « Rentrer à la guilde » y met fin quand vous le voulez.[/color]"
 msgstr "[color=%s][b]The dungeon lord is defeated, but the objective is not complete yet[/b]: %s The expedition goes on; “Return to the guild” ends it whenever you want.[/color]"
 
-#: scripts/ui/game_screen.gd:1083
+#: scripts/ui/game_screen.gd:1114
 msgid "Objectif du contrat"
 msgstr "Contract objective"
 
-#: scripts/ui/game_screen.gd:1084
+#: scripts/ui/game_screen.gd:1115
 msgid "Descendre quand même ?"
 msgstr "Go down anyway?"
 
-#: scripts/ui/game_screen.gd:1084
+#: scripts/ui/game_screen.gd:1115
 msgid "Dresser le camp quand même ?"
 msgstr "Make camp anyway?"
 
-#: scripts/ui/game_screen.gd:1086
+#: scripts/ui/game_screen.gd:1117
 msgid "Rester"
 msgstr "Stay"
 
-#: scripts/ui/game_screen.gd:1263
+#: scripts/ui/game_screen.gd:1301
 msgid "Chapitre manqué"
 msgstr "Chapter failed"
 
-#: scripts/ui/game_screen.gd:1263
+#: scripts/ui/game_screen.gd:1301
 msgid "Contrat manqué"
 msgstr "Contract failed"
 
-#: scripts/ui/game_screen.gd:1706
+#: scripts/ui/game_screen.gd:1748
 msgid "Rentrer à la guilde"
 msgstr "Return to the guild"
 
-#: scripts/ui/game_screen.gd:1707
+#: scripts/ui/game_screen.gd:1749
 msgid "Le seigneur est vaincu : le groupe rentre à la guilde avec son or et son butin. L'objectif n'est pas rempli (%s) : il sera manqué."
 msgstr "The lord is defeated: the party returns to the guild with its gold and loot. The objective is not complete (%s): it will be failed."
 
@@ -6551,6 +6553,214 @@ msgstr "Stow"
 msgid "Expédition de l'hôte : c'est sa guilde qui accueille les héros à leur retour."
 msgstr "The host's expedition: the heroes return to the host's guild."
 
-#: scripts/net/game_session.gd:377
+#: scripts/net/game_session.gd:415
 msgid "Un joueur a quitté la partie : l'hôte reprend ses héros (%d)."
 msgstr "A player left the game: the host takes over their heroes (%d)."
+
+#: scripts/net/game_session.gd:508
+#: scripts/net/game_session.gd:514
+msgid "Joueur %d"
+msgstr "Player %d"
+
+#: scripts/net/game_session.gd:514
+msgid "Hôte"
+msgstr "Host"
+
+#: scripts/net/game_session.gd:632
+msgid "Version différente : l'hôte joue la version %s, vous la version %s. Mettez le jeu à jour des deux côtés."
+msgstr "Different version: the host plays version %s, you play version %s. Update the game on both sides."
+
+#: scripts/ui/game_screen.gd:972
+msgid "Retour au salon (pour tous les joueurs)"
+msgstr "Back to the lobby (for all players)"
+
+#: scripts/ui/game_screen.gd:974
+#: scripts/ui/game_screen.gd:1297
+#: scripts/ui/lobby_screen.gd:220
+msgid "Quitter la partie"
+msgstr "Leave the game"
+
+#: scripts/ui/game_screen.gd:993
+msgid "La partie est celle de l'hôte : c'est lui qui la sauvegarde."
+msgstr "This is the host's game: the host saves it."
+
+#: scripts/ui/game_screen.gd:1295
+msgid "Retour au salon"
+msgstr "Back to the lobby"
+
+#: scripts/ui/game_screen.gd:2305
+msgid "Tour de %s, joué par %s : attendez votre tour."
+msgstr "%s's turn, played by %s: wait for your turn."
+
+#: scripts/ui/game_screen.gd:2312
+msgid "La partie est celle de l'hôte : lui seul la sauvegarde ou en charge une autre."
+msgstr "This is the host's game: only the host saves it or loads another one."
+
+#: scripts/ui/lobby_screen.gd:57
+msgid "Connexion impossible : vérifiez l'adresse, le port, et que l'hôte a bien lancé sa partie."
+msgstr "Cannot connect: check the address, the port, and that the host has started the game."
+
+#: scripts/ui/lobby_screen.gd:69
+msgid "L'hôte a fermé la partie."
+msgstr "The host closed the game."
+
+#: scripts/ui/lobby_screen.gd:79
+#: scripts/ui/menu_screen.gd:89
+msgid "Multijoueur"
+msgstr "Multiplayer"
+
+#: scripts/ui/lobby_screen.gd:92
+msgid "Jouez à plusieurs sur le même réseau (ou par Internet si le port de l'hôte est ouvert) : un joueur héberge la partie avec les héros de sa guilde, les autres la rejoignent et contrôlent les héros qu'il leur confie."
+msgstr "Play together on the same network (or over the Internet if the host's port is open): one player hosts the game with the heroes of their guild, the others join and control the heroes they are given."
+
+#: scripts/ui/lobby_screen.gd:96
+msgid "Votre nom :"
+msgstr "Your name:"
+
+#: scripts/ui/lobby_screen.gd:99
+msgid "Aventurier"
+msgstr "Adventurer"
+
+#: scripts/ui/lobby_screen.gd:109
+msgid "Héberger une partie"
+msgstr "Host a game"
+
+#: scripts/ui/lobby_screen.gd:110
+msgid "Les autres joueurs se connectent à cet ordinateur. Votre guilde fournit les héros ; l'expédition et le butin sont les vôtres."
+msgstr "The other players connect to this computer. Your guild provides the heroes; the expedition and the loot are yours."
+
+#: scripts/ui/lobby_screen.gd:113
+msgid "Héberger"
+msgstr "Host"
+
+#: scripts/ui/lobby_screen.gd:116
+msgid "Rejoindre une partie"
+msgstr "Join a game"
+
+#: scripts/ui/lobby_screen.gd:117
+msgid "Adresse de l'ordinateur de l'hôte (affichée dans son salon) :"
+msgstr "Address of the host's computer (shown in their lobby):"
+
+#: scripts/ui/lobby_screen.gd:124
+msgid "Rejoindre"
+msgstr "Join"
+
+#: scripts/ui/lobby_screen.gd:134
+msgid "Impossible d'héberger sur le port %d : il est peut-être déjà utilisé (erreur %d)."
+msgstr "Cannot host on port %d: it may already be in use (error %d)."
+
+#: scripts/ui/lobby_screen.gd:142
+msgid "Indiquez l'adresse de l'ordinateur de l'hôte."
+msgstr "Enter the address of the host's computer."
+
+#: scripts/ui/lobby_screen.gd:148
+msgid "Connexion impossible (erreur %d)."
+msgstr "Cannot connect (error %d)."
+
+#: scripts/ui/lobby_screen.gd:162
+msgid "Connexion à l'hôte..."
+msgstr "Connecting to the host..."
+
+#: scripts/ui/lobby_screen.gd:167
+msgid "adresse inconnue"
+msgstr "unknown address"
+
+#: scripts/ui/lobby_screen.gd:168
+msgid "Partie hébergée sur le port %d. Adresse de cet ordinateur : %s"
+msgstr "Game hosted on port %d. Address of this computer: %s"
+
+#: scripts/ui/lobby_screen.gd:170
+msgid "Connecté à la partie de %s."
+msgstr "Connected to %s's game."
+
+#: scripts/ui/lobby_screen.gd:178
+msgid " (hôte)"
+msgstr " (host)"
+
+#: scripts/ui/lobby_screen.gd:180
+msgid " (vous)"
+msgstr " (you)"
+
+#: scripts/ui/lobby_screen.gd:182
+msgid "Joueurs (%d/%d) : %s"
+msgstr "Players (%d/%d): %s"
+
+#: scripts/ui/lobby_screen.gd:188
+msgid "Groupe : pas encore choisi."
+msgstr "Party: not chosen yet."
+
+#: scripts/ui/lobby_screen.gd:188
+msgid "L'hôte n'a pas encore choisi le groupe."
+msgstr "The host has not chosen the party yet."
+
+#: scripts/ui/lobby_screen.gd:190
+msgid "Groupe — difficulté : %s"
+msgstr "Party — difficulty: %s"
+
+#: scripts/ui/lobby_screen.gd:192
+msgid " — contrat : %s"
+msgstr " — contract: %s"
+
+#: scripts/ui/lobby_screen.gd:208
+msgid "Choisir le groupe..."
+msgstr "Choose the party..."
+
+#: scripts/ui/lobby_screen.gd:208
+msgid "Changer le groupe..."
+msgstr "Change the party..."
+
+#: scripts/ui/lobby_screen.gd:209
+msgid "Partir en expédition !"
+msgstr "Set off on the expedition!"
+
+#: scripts/ui/lobby_screen.gd:213
+msgid "Reprendre l'expédition en cours"
+msgstr "Resume the current expedition"
+
+#: scripts/ui/lobby_screen.gd:214
+msgid "Reprend votre dernière sauvegarde d'une expédition en cours, avec tous les joueurs ; les héros du groupe choisi ici gardent leur joueur."
+msgstr "Resumes your latest save of an expedition in progress, with all players; the heroes of the party chosen here keep their player."
+
+#: scripts/ui/lobby_screen.gd:219
+msgid "En attente de l'hôte : il lance l'expédition quand tout le monde est prêt."
+msgstr "Waiting for the host: they start the expedition when everyone is ready."
+
+#: scripts/ui/lobby_screen.gd:220
+msgid "Fermer la partie"
+msgstr "Close the game"
+
+#: scripts/ui/lobby_screen.gd:243
+msgid "Joueur qui contrôle ce héros pendant l'expédition."
+msgstr "Player who controls this hero during the expedition."
+
+#: scripts/ui/lobby_screen.gd:251
+msgid "joué par %s"
+msgstr "played by %s"
+
+#: scripts/ui/lobby_screen.gd:254
+msgid "Prendre"
+msgstr "Take"
+
+#: scripts/ui/lobby_screen.gd:254
+msgid "Rendre"
+msgstr "Give back"
+
+#: scripts/ui/lobby_screen.gd:256
+msgid "Contrôler ce héros pendant l'expédition."
+msgstr "Control this hero during the expedition."
+
+#: scripts/ui/lobby_screen.gd:256
+msgid "Rendre ce héros à l'hôte."
+msgstr "Give this hero back to the host."
+
+#: scripts/ui/lobby_screen.gd:308
+msgid "Port :"
+msgstr "Port:"
+
+#: scripts/ui/menu_screen.gd:90
+msgid "Jouer à plusieurs : héberger une partie avec les héros de votre guilde, ou rejoindre celle d'un autre joueur."
+msgstr "Play together: host a game with the heroes of your guild, or join another player's game."
+
+#: scripts/ui/party_screen.gd:475
+msgid "Choisir ce groupe (%d héros)"
+msgstr "Choose this party (%d heroes)"

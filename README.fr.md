@@ -298,7 +298,14 @@ Toute la logique est **séparée de l'affichage** : l'interface n'envoie que des
 
 ### Multijoueur
 
-La couche réseau est dans `game_session.gd` (autoload `Session`) ; il n'y a pas encore d'écran pour héberger ou rejoindre une partie (étape suivante : le salon de partie).
+**Jouer à plusieurs** : menu principal → **Multijoueur**. Chaque joueur indique son nom.
+- L'hôte clique sur « Héberger » (port 24660 par défaut) ; le salon affiche l'adresse de son ordinateur, à donner aux autres. Sur le même réseau, cela suffit ; par Internet, l'hôte doit ouvrir ce port (UDP) sur sa box et autoriser le jeu dans son pare-feu.
+- Les autres saisissent cette adresse et cliquent sur « Rejoindre » (jusqu'à 4 joueurs, avec la même version du jeu : un joueur d'une autre version est refusé avec un message).
+- Dans le salon, l'hôte choisit le groupe parmi les héros de sa guilde, la difficulté et le contrat, puis le joueur de chaque héros ; un joueur peut aussi prendre lui-même un héros libre ou le rendre. « Partir en expédition ! » lance la partie chez tout le monde ; « Reprendre l'expédition en cours » recharge la dernière sauvegarde de l'hôte.
+- En exploration, chacun déplace le groupe ; en combat, chaque joueur joue le tour de ses héros (les autres voient « attendez votre tour »). Seul l'hôte sauvegarde ; à la fin de l'expédition, butin et expérience reviennent à sa guilde, et tout le monde retourne au salon.
+
+La couche réseau est dans `game_session.gd` (autoload `Session`), l'écran du salon dans `lobby_screen.gd`.
+- Salon : à la connexion, un joueur envoie son nom et sa version (`_rpc_hello`) ; l'hôte tient la liste des joueurs, le groupe choisi et le joueur de chaque héros, et l'envoie à tous à chaque changement (`_rpc_lobby`, signal `lobby_changed`). Tant que `Session.playing` est faux, aucun état de partie n'est envoyé. `start_net_expedition()` et `resume_net_expedition()` donnent à chaque héros son joueur (`owner_peer`) ; `back_to_lobby()` ramène tout le monde au salon (signal `lobby_opened`).
 - Un joueur héberge (`Session.host_game(port)`, ENet, port 24660 par défaut, jusqu'à 4 joueurs) ; les autres rejoignent (`Session.join_game(adresse, port)`, puis signal `net_connected` ou `net_failed`).
 - Seul l'hôte exécute `GameState.apply_action()` et l'IA des monstres. Un joueur qui a rejoint envoie ses actions à l'hôte (`submit()` → RPC) ; l'hôte les applique au nom de l'expéditeur (jamais l'identifiant que l'expéditeur annonce) après en avoir filtré les valeurs (pas d'objet, une direction de déplacement doit être un `Vector2i`).
 - Chaque héros a un propriétaire (`Creature.owner_peer`) ; l'hôte confie un héros à un joueur connecté avec `Session.assign_hero(id, peer)`. En combat, `GameState` refuse l'action d'un autre joueur que celui dont le héros a le tour ; hors combat, chaque joueur déplace le groupe ensemble.

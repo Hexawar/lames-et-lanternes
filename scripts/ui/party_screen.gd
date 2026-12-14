@@ -44,6 +44,8 @@ var _depth_label: Label
 ## l'affichage (écran Campagnes), présélectionne le chapitre : c'est seulement alors qu'il est
 ## proposé à côté des contrats.
 var contract_index := -1
+## Choix du groupe pour le salon multijoueur : le bouton valide le groupe au lieu de partir.
+var for_lobby := false
 var _contract_btns: Array = []   # bouton n° 0 : expédition libre, puis un par contrat, puis la campagne
 var campaign_btn: Button = null
 var _contract_info: RichTextLabel
@@ -470,7 +472,7 @@ func _update() -> void:
 	_count_label.text = Lang.f("Groupe : %d / %d", [sel.size(), MAX_PARTY])
 	show_sheet(focus_uid)
 	start_btn.disabled = sel.is_empty()
-	start_btn.text = Lang.f("Partir à l'aventure ! (%d héros)", [sel.size()])
+	start_btn.text = Lang.f("Choisir ce groupe (%d héros)", [sel.size()]) if for_lobby else Lang.f("Partir à l'aventure ! (%d héros)", [sel.size()])
 	_depth_label.text = Lang.f("Profondeur au 1er étage : %d", [start_depth(sel)]) if not sel.is_empty() else ""
 	_depth_label.tooltip_text = "Profondeur du donjon au premier étage avec ce groupe et cette difficulté : elle fixe les monstres rencontrés, l'or et le niveau des objets trouvés."
 	_update_contract(sel)

@@ -123,7 +123,7 @@ func _run() -> void:
 	check(menu.buttons.has("continue") and menu.buttons["continue"].disabled == (session.latest_slot(true) == ""), "menu : « Continuer » grisé sans expédition en cours")
 	var menu_texts: Array = menu.find_children("*", "Label", true, false).map(func(l): return l.text)
 	check(not menu_texts.any(func(t): return t.contains("po ·") or t.contains("héros ·")), "menu : plus de résumé de la guilde (héros, po, potions)")
-	check(not menu.find_children("*", "Button", true, false).any(func(b): return b.text.contains("Multijoueur")), "menu : plus de bouton Multijoueur")
+	check(menu.buttons.has("multiplayer") and menu.buttons["multiplayer"].text == "Multijoueur", "menu : bouton Multijoueur")
 	news_btn.pressed.emit()
 	await _frames(2)
 	var news_win = main.get_children().filter(func(c): return c.get_script() == load("res://scripts/ui/news.gd"))
@@ -1149,6 +1149,72 @@ func _run() -> void:
 	main.show_menu()
 	await _frames(2)
 	Lang.set_language("fr")
+
+	# --- multijoueur : salon hébergé sur cette machine, groupe, partie en réseau vue par l'hôte
+	main.show_menu()
+	await _frames(2)
+	main._screen.buttons["multiplayer"].pressed.emit()
+	await _frames(3)
+	var lob = main._screen
+	check(lob.get_script().resource_path.ends_with("lobby_screen.gd") and lob.controls.has("host") and lob.controls.has("join") and lob.controls.has("name"), "salon : héberger ou rejoindre")
+	lob.controls["join"].pressed.emit()
+	await _frames(2)
+	check(session.net_role == "" and main._screen.status.contains("adresse"), "salon : adresse demandée pour rejoindre")
+	lob = main._screen
+	lob.controls["name"].text = "Alice"
+	lob.controls["port"].value = 24900 + randi() % 90
+	lob.controls["host"].pressed.emit()
+	await _frames(3)
+	lob = main._screen
+	check(session.net_role == "host" and session.player_label(1) == "Alice", "salon : partie hébergée par Alice")
+	check(lob.controls.has("party") and lob.controls["start"].disabled and lob.controls.has("leave"), "salon : groupe à choisir avant de partir")
+	lob.controls["party"].pressed.emit()
+	await _frames(3)
+	var pick = main._screen
+	check(pick.get_script().resource_path.ends_with("party_screen.gd") and pick.for_lobby and pick.start_btn.text.begins_with("Choisir ce groupe"), "salon : choix du groupe")
+	var lob_uids: Array = pick.selected()
+	pick._start()
+	await _frames(3)
+	lob = main._screen
+	check(lob.get_script().resource_path.ends_with("lobby_screen.gd") and session.lobby_uids == lob_uids, "salon : groupe retenu, retour au salon")
+	check(lob_uids.all(func(u): return lob.controls.has("owner_%d" % u)) and not lob.controls["start"].disabled, "salon : joueur de chaque héros à choisir, départ possible")
+	lob.controls["start"].pressed.emit()
+	await _frames(5)
+	var net_gs = main._screen
+	check(net_gs.get_script().resource_path.ends_with("game_screen.gd") and session.playing, "salon : expédition lancée en réseau")
+	var party_text: String = " ".join(net_gs.party_box.find_children("*", "RichTextLabel", true, false).map(func(l): return l.text))
+	check(party_text.contains("· vous"), "partie en réseau : joueur de chaque héros affiché")
+	# Tour d'un héros confié à un autre joueur : rien à faire ici, on attend.
+	var nst: GameState = session.state
+	var nh: Creature = nst.heroes()[0]
+	var foe_n := nst._spawn("gobelin", nh.pos + Vector2i(1, 0))
+	foe_n.awake = true
+	nst.start_combat()
+	nst.turn_index = nst.order.find(nh.id)
+	nh.owner_peer = 99
+	nst.game_over = false
+	net_gs._refresh()
+	await _frames(2)
+	check(net_gs.actions_box.get_child_count() == 0 and not net_gs.end_turn_btn.visible and net_gs.turn_label.text.contains("attendez votre tour"), "partie en réseau : pas d'action pendant le tour d'un autre joueur")
+	nh.owner_peer = 1
+	net_gs._refresh()
+	await _frames(2)
+	check(net_gs.actions_box.get_child_count() > 0, "partie en réseau : actions pendant le tour de son héros")
+	net_gs._open_pause()
+	await _frames(2)
+	var pause_texts: Array = net_gs._modal.find_children("*", "Button", true, false).map(func(b): return b.text)
+	check(pause_texts.has("Retour au salon (pour tous les joueurs)"), "partie en réseau : la pause ramène au salon")
+	net_gs._close_modal()
+	net_gs._to_menu()
+	await _frames(3)
+	lob = main._screen
+	check(lob.get_script().resource_path.ends_with("lobby_screen.gd") and session.net_role == "host" and not session.playing, "partie en réseau : retour au salon de l'hôte")
+	lob.controls["leave"].pressed.emit()
+	await _frames(2)
+	check(session.net_role == "" and main._screen.controls.has("host"), "salon : partie fermée")
+	main._screen.controls["back"].pressed.emit()
+	await _frames(2)
+	check(main._screen.get_script().resource_path.ends_with("menu_screen.gd"), "salon : retour au menu")
 
 	for slot in session.SLOTS:
 		session.delete_save(slot)

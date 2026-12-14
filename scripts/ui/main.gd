@@ -15,6 +15,7 @@ const GuildScreen := preload("res://scripts/ui/guild_screen.gd")
 const SettingsScreen := preload("res://scripts/ui/settings_screen.gd")
 const EpilogueScreen := preload("res://scripts/ui/epilogue_screen.gd")
 const CampaignScreen := preload("res://scripts/ui/campaign_screen.gd")
+const LobbyScreen := preload("res://scripts/ui/lobby_screen.gd")
 const Updater := preload("res://scripts/ui/updater.gd")
 const News := preload("res://scripts/ui/news.gd")
 
@@ -31,6 +32,10 @@ func _ready() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	_args = OS.get_cmdline_user_args()
+	# Multijoueur, côté joueur qui a rejoint : l'hôte lance l'expédition ou ramène tout le monde au salon.
+	Session.state_reset.connect(_on_net_state_reset)
+	Session.lobby_opened.connect(func(): show_lobby())
+	Session.net_closed.connect(_on_net_closed)
 	if _args.has("--demo"):
 		_start_demo()
 	else:
@@ -130,6 +135,7 @@ func show_menu() -> void:
 	s.new_game_pressed.connect(show_party)
 	s.campaigns_pressed.connect(show_campaigns)
 	s.guild_pressed.connect(show_guild)
+	s.multiplayer_pressed.connect(func(): show_lobby())
 	s.settings_pressed.connect(show_settings)
 	s.news_pressed.connect(func(): show_news(News.load_notes(), "", true))
 	s.continue_pressed.connect(_on_continue)
@@ -195,14 +201,72 @@ func _go(screen: String) -> void:
 			show_party(true)
 		"guild":
 			show_guild()
+		"lobby_party":
+			show_lobby_party()
 		_:
 			show_menu()
+
+
+## Salon multijoueur (status : message à afficher, par exemple la raison d'une fin de partie).
+func show_lobby(status: String = "") -> void:
+	var s := LobbyScreen.new()
+	s.status = status
+	s.back_requested.connect(show_menu)
+	s.party_requested.connect(show_lobby_party)
+	s.start_requested.connect(_on_lobby_start)
+	_switch(s)
+
+
+## Choix du groupe de l'expédition multijoueur, puis retour au salon.
+func show_lobby_party() -> void:
+	var s := PartyScreen.new()
+	s.for_lobby = true
+	s.start_requested.connect(_on_lobby_party)
+	s.recruit_requested.connect(func(): show_creation("lobby_party"))
+	s.back_requested.connect(func(): show_lobby())
+	s.reload_requested.connect(show_lobby_party)
+	_switch(s)
+
+
+func _on_lobby_party(uids: Array, difficulty: String, contract_index: int) -> void:
+	Session.set_lobby_party(uids, difficulty, contract_index)
+	show_lobby()
+
+
+func _on_lobby_start(resume: bool) -> void:
+	var ok: bool = Session.resume_net_expedition() if resume else Session.start_net_expedition()
+	if ok:
+		show_game()
+
+
+## Expédition reçue de l'hôte (nouvelle ou reprise) : l'écran de partie s'ouvre s'il ne l'est pas.
+func _on_net_state_reset() -> void:
+	if Session.net_role == "client" and not _screen is GameScreen:
+		show_game()
+
+
+## L'hôte a fermé la partie (ou a refusé ce joueur) : retour au salon, avec la raison.
+func _on_net_closed() -> void:
+	if _screen is GameScreen:
+		show_lobby(LobbyScreen.closed_message())
+
+
+## Fin de l'expédition ou retour demandé depuis la partie : au salon pour l'hôte (les autres y
+## reviennent avec lui), au menu pour un joueur qui avait rejoint (il quitte la partie) ou en solo.
+func _after_game() -> void:
+	if Session.net_role == "host":
+		Session.back_to_lobby()
+		show_lobby()
+		return
+	if Session.net_role == "client":
+		Session.leave_game()
+	show_menu()
 
 
 func show_game(autoplay: bool = false) -> void:
 	var s := GameScreen.new()
 	s.autoplay = autoplay
-	s.menu_requested.connect(show_menu)
+	s.menu_requested.connect(_after_game)
 	s.epilogue_requested.connect(show_epilogue)
 	s.load_slot_requested.connect(_on_load_slot)
 	_switch(s)
