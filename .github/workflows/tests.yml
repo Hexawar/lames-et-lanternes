@@ -54,5 +54,8 @@ jobs:
       - name: Test de l'interface
         run: bash tests/ci_run.sh tests/ui_smoke.gd "==== INTERFACE OK ====" 600
 
+      - name: Test du réseau (hôte et joueur sur la machine)
+        run: bash tests/ci_run.sh tests/net_test.gd "==== RÉSEAU OK ====" 300
+
       - name: Tests des règles et parties simulées
         run: bash tests/ci_run.sh tests/run_tests.gd "==== TOUS LES TESTS PASSENT ====" 2700

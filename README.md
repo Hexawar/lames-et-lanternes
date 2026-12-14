@@ -273,7 +273,7 @@ scripts/
   core/game_state.gd    authoritative state: apply_action(), combat, monster AI, saving
   core/auto_player.gd   automatic player (tests and demo)
   core/lang.gd          game language: Lang.t() / Lang.f(), language setting
-  net/game_session.gd   "Session" autoload: the interface's single entry point to the state
+  net/game_session.gd   "Session" autoload: the interface's single entry point to the state; multiplayer network (ENet)
   ui/sons.gd            "Sons" autoload: sound effects, cross-faded music, volumes
   ui/                   menu, character creation, game screen, map rendering
   ui/tutorial.gd        first-expedition tutorial: in-game tips, recommended party
@@ -296,12 +296,15 @@ tools/traductions.py    extraction and checking of the translations
 
 All the logic is **separate from the display**: the interface only sends actions (`{"type": "attack", "target": 12}`) to `Session.submit()`, which has them validated and applied by `GameState`.
 
-### Toward multiplayer
+### Multiplayer
 
-The foundations are in place:
-- each hero has an owner (`Creature.owner_peer`) and `GameState` rejects an action sent by any player other than the one whose turn it is;
-- the complete state can be serialized (`to_dict()` / `from_dict()`) and the dice are seeded: the same sequence of actions gives exactly the same game again (checked by the tests);
-- next step: in `game_session.gd`, the host (ENet) runs `apply_action()` and the monster AI; clients send their actions by RPC and receive the state or the log lines.
+The network layer is in `game_session.gd` (`Session` autoload); there is no screen yet to host or join a game (next step: the game lobby).
+- One player hosts (`Session.host_game(port)`, ENet, default port 24660, up to 4 players); the others join (`Session.join_game(address, port)`, then the `net_connected` or `net_failed` signal).
+- Only the host runs `GameState.apply_action()` and the monster AI. A player who joined sends their actions to the host (`submit()` → RPC); the host applies them on behalf of the sender (never the player id the sender announces) after filtering the values (no objects, a move direction must be a `Vector2i`).
+- Each hero has an owner (`Creature.owner_peer`); the host hands a hero to a connected player with `Session.assign_hero(id, peer)`. In combat, `GameState` rejects an action from anyone but the player whose hero's turn it is; outside combat, every player moves the group together.
+- After every change, the host sends everyone the complete state (`GameState.net_dict()`: the save plus the pending event, alerts and log counter; about 20 KB, under 3 KB compressed with zstd) with the new log lines, sound effects and visual effects. On the other players' side, `Session` emits the same signals as in single player (`state_changed`, `log_added`, `sounds_played`, `fx_played`, plus `state_reset` for a new expedition): the game screen does not see the difference. A player joining mid-game receives the current state and log at once.
+- The expedition, the guild and the saves stay the host's: elsewhere, `save_game()` and the return to the guild are refused (`Session.remote_state`). When a player leaves, the host takes over their heroes so the game is not stuck on their turn; when the host closes the game, the others receive `net_closed`.
+- Full state rather than replaying actions on each side (the seeded dice would allow it): no desynchronization is possible, at the cost of a few KB per action.
 
 ## Miniatures
 
@@ -344,10 +347,11 @@ This README has a French version, [README.fr.md](README.fr.md): a change to one 
 ```
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # rules, levels 1 to 20, difficulties, conditions, opportunity attacks, barbarian / paladin / ranger, druid / bard / sorcerer / monk / warlock, campaign, saving, English version (12 games played in English), 5 × 40 simulated games (one series per difficulty, plus two with the new classes) + 3 × 24 at high level + 5 × 16 campaign chapters
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, creation, game, resume, campaign, tutorial, language choice, release notes
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/net_test.gd    # multiplayer: a host and a player linked by ENet on this machine
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/diag.gd -- 3 4 # log of one game (seed, number of heroes)
 ```
 
-**On GitHub** (`.github/workflows/tests.yml`): on every pull request to `main`, on every merge and on demand (Actions tab), Godot 4.7.2 for Linux (SHA-256 hash checked) runs the interface test, then the full rules suite. `tests/ci_run.sh` fails the run on an "ÉCHEC" line, a script error, a missing success line or a stuck test (maximum duration). The result is shown in the pull request before it is merged.
+**On GitHub** (`.github/workflows/tests.yml`): on every pull request to `main`, on every merge and on demand (Actions tab), Godot 4.7.2 for Linux (SHA-256 hash checked) runs the interface test, the network test, then the full rules suite. `tests/ci_run.sh` fails the run on an "ÉCHEC" line, a script error, a missing success line or a stuck test (maximum duration). The result is shown in the pull request before it is merged.
 
 ## Rules license
 

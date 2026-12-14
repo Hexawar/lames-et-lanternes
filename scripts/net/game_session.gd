@@ -2,16 +2,18 @@ extends Node
 ## Autoload « Session » : point de passage unique entre l'interface et l'état du jeu.
 ##
 ## Solo : les actions sont appliquées directement sur l'état local.
-## Multijoueur (étape suivante) : chaque joueur aura un identifiant réseau (peer) et
-## contrôlera ses propres héros (Creature.owner_peer). Les clients enverront leurs
-## actions à l'hôte via RPC ; seul l'hôte exécutera GameState.apply_action() et l'IA
-## des monstres, puis diffusera l'état (GameState.to_dict()) ou les lignes de journal.
+## Multijoueur (voir « réseau » plus bas) : un joueur héberge la partie (ENet), les autres la
+## rejoignent. Chaque joueur a un identifiant réseau (peer) et contrôle ses propres héros
+## (Creature.owner_peer). Seul l'hôte exécute GameState.apply_action() et l'IA des monstres ; les
+## autres envoient leurs actions par RPC et reçoivent l'état complet après chaque changement.
 
 signal state_changed
 signal log_added(lines: Array)
 signal sounds_played(ids: Array)
 ## Effets visuels de la dernière action (chiffres de dégâts, chemins des monstres...).
 signal fx_played(events: Array)
+## Nouvelle expédition ou partie rechargée reçue de l'hôte : le journal affiché repart de zéro.
+signal state_reset
 
 ## Dossier des sauvegardes (les tests en utilisent un autre pour ne jamais toucher à celles du joueur).
 var save_dir := "user://sauvegardes/"
@@ -41,6 +43,8 @@ func new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, diffic
 	if guild != null:
 		state.owned_uniques = guild.unique_ids()
 	_seen_log = state.log_total
+	remote_state = false
+	_sync_all(state.log_lines.duplicate(), [], [], true)
 
 
 # ---------------------------------------------------------------- guilde
@@ -127,6 +131,8 @@ func contract_prime(contract: Dictionary, party: Array, difficulty: String) -> i
 func finish_expedition() -> String:
 	if state == null or state.settled or not (state.victory or state.game_over):
 		return ""
+	if remote_state:
+		return Lang.t("Expédition de l'hôte : c'est sa guilde qui accueille les héros à leur retour.")
 	if guild == null:
 		load_guild()
 	state.settled = true
@@ -216,35 +222,225 @@ func finish_expedition() -> String:
 	return "\n".join(lines)
 
 
+## Envoie une action du joueur local. Chez un joueur qui a rejoint une partie, l'action part vers
+## l'hôte et le résultat arrive plus tard avec l'état (vrai veut seulement dire « envoyée »).
 func submit(action: Dictionary) -> bool:
 	if state == null:
 		return false
+	if net_role == "client":
+		_rpc_action.rpc_id(1, action)
+		return true
 	action["peer"] = local_peer
 	var ok := state.apply_action(action)
 	_flush()
 	return ok
 
 
+## Fait jouer le monstre dont c'est le tour. En réseau, seul l'hôte fait jouer les monstres.
 func step_ai() -> void:
-	if state == null or not state.is_ai_turn():
+	if state == null or net_role == "client" or not state.is_ai_turn():
 		return
 	state.run_ai_turn()
 	_flush()
 
 
 func _flush() -> void:
+	var lines: Array = []
 	var new_count := state.log_total - _seen_log
 	if new_count > 0:
 		var n := mini(new_count, state.log_lines.size())
-		log_added.emit(state.log_lines.slice(state.log_lines.size() - n))
+		lines = state.log_lines.slice(state.log_lines.size() - n)
 		_seen_log = state.log_total
-	if not state.sounds.is_empty():
-		sounds_played.emit(state.sounds.duplicate())
-		state.sounds.clear()
-	if not state.fx.is_empty():
-		fx_played.emit(state.fx.duplicate())
-		state.fx.clear()
+	var snd: Array = state.sounds.duplicate()
+	state.sounds.clear()
+	var fx: Array = state.fx.duplicate()
+	state.fx.clear()
+	_emit(lines, snd, fx)
+	_sync_all(lines, snd, fx)
+
+
+func _emit(lines: Array, snd: Array, fx: Array) -> void:
+	if not lines.is_empty():
+		log_added.emit(lines)
+	if not snd.is_empty():
+		sounds_played.emit(snd)
+	if not fx.is_empty():
+		fx_played.emit(fx)
 	state_changed.emit()
+
+
+# ---------------------------------------------------------------- réseau
+# Un joueur héberge (host_game) : son Session fait autorité. Les autres rejoignent (join_game) :
+# submit() envoie leurs actions à l'hôte (_rpc_action), qui les applique au nom de l'expéditeur
+# (GameState refuse un héros qui n'est pas le sien) puis envoie à tous, après chaque changement,
+# l'état complet compressé avec les nouvelles lignes du journal, les bruitages et les effets
+# (_rpc_sync). Chez eux, Session émet les mêmes signaux qu'en solo : l'écran ne voit pas la
+# différence. L'expédition, la guilde et les sauvegardes restent celles de l'hôte.
+
+## Un joueur a rejoint la partie hébergée (hôte seulement).
+signal peer_joined(peer: int)
+## Un joueur a quitté la partie hébergée ; ses héros reviennent à l'hôte (hôte seulement).
+signal peer_left(peer: int)
+## Connexion à l'hôte établie : local_peer est connu (joueur qui rejoint).
+signal net_connected
+## Connexion à l'hôte impossible (joueur qui rejoint).
+signal net_failed
+## L'hôte a fermé la partie ou la connexion est perdue (joueur qui rejoint).
+signal net_closed
+
+const NET_PORT := 24660
+const NET_MAX_PLAYERS := 4
+## Types de valeur acceptés dans une action reçue (ni objet, ni tableau, ni dictionnaire).
+const _NET_VALUE_TYPES := [TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING_NAME, TYPE_VECTOR2I]
+
+## "" : partie solo ; "host" : ce joueur héberge ; "client" : ce joueur a rejoint une partie.
+var net_role := ""
+## Joueurs de la partie en réseau (identifiants), hôte (1) compris.
+var peers: Array = []
+## Vrai quand l'état affiché est celui d'une partie hébergée par un autre joueur : ni sauvegarde
+## ni retour à la guilde ici, c'est l'hôte qui s'en charge.
+var remote_state := false
+
+
+## Héberge une partie : les autres joueurs peuvent la rejoindre sur ce port.
+func host_game(port: int = NET_PORT) -> Error:
+	leave_game()
+	var p := ENetMultiplayerPeer.new()
+	var err := p.create_server(port, NET_MAX_PLAYERS - 1)
+	if err != OK:
+		return err
+	multiplayer.multiplayer_peer = p
+	net_role = "host"
+	local_peer = 1
+	peers = [1]
+	return OK
+
+
+## Rejoint la partie hébergée à cette adresse. Résultat : signal net_connected ou net_failed.
+func join_game(address: String, port: int = NET_PORT) -> Error:
+	leave_game()
+	var p := ENetMultiplayerPeer.new()
+	var err := p.create_client(address, port)
+	if err != OK:
+		return err
+	multiplayer.multiplayer_peer = p
+	net_role = "client"
+	return OK
+
+
+## Quitte la partie en réseau (ou la ferme pour tous, chez l'hôte). L'état affiché est gardé.
+func leave_game() -> void:
+	if net_role == "":
+		return
+	net_role = ""
+	peers = []
+	if multiplayer.multiplayer_peer != null:
+		multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	local_peer = 1
+
+
+## (Hôte) Confie un héros de l'expédition à un joueur connecté (1 : l'hôte le reprend).
+func assign_hero(creature_id: int, peer: int) -> bool:
+	if net_role != "host" or state == null or not peer in peers:
+		return false
+	var c := state.get_creature(creature_id)
+	if c == null or not c.is_hero:
+		return false
+	c.owner_peer = peer
+	_flush()
+	return true
+
+
+func _on_peer_connected(id: int) -> void:
+	if net_role != "host":
+		return
+	if not id in peers:
+		peers.append(id)
+	peer_joined.emit(id)
+	if state != null:
+		_send_sync(id, state.log_lines.duplicate(), [], [], true)
+
+
+func _on_peer_disconnected(id: int) -> void:
+	if net_role != "host":
+		return
+	peers.erase(id)
+	if state != null:
+		# Ses héros reviennent à l'hôte : la partie ne reste pas bloquée sur son tour.
+		var n := 0
+		for h in state.heroes():
+			if h.owner_peer == id:
+				h.owner_peer = 1
+				n += 1
+		if n > 0:
+			state.say(Lang.f("Un joueur a quitté la partie : l'hôte reprend ses héros (%d).", [n]))
+			_flush()
+	peer_left.emit(id)
+
+
+func _on_connected() -> void:
+	local_peer = multiplayer.get_unique_id()
+	net_connected.emit()
+
+
+func _on_connection_failed() -> void:
+	leave_game()
+	net_failed.emit()
+
+
+func _on_server_disconnected() -> void:
+	leave_game()
+	net_closed.emit()
+
+
+## (Hôte) Envoie l'état à tous les autres joueurs. full : nouvelle expédition ou partie rechargée
+## (le journal reçu remplace l'ancien).
+func _sync_all(lines: Array, snd: Array, fx: Array, full := false) -> void:
+	if net_role != "host" or state == null:
+		return
+	for id in peers:
+		if id != 1:
+			_send_sync(id, lines, snd, fx, full)
+
+
+func _send_sync(id: int, lines: Array, snd: Array, fx: Array, full: bool) -> void:
+	var data := {"state": state.net_dict(), "lines": lines, "sounds": snd, "fx": fx, "full": full, "peers": peers.duplicate()}
+	var raw := var_to_bytes(data)
+	_rpc_sync.rpc_id(id, raw.compress(FileAccess.COMPRESSION_ZSTD), raw.size())
+
+
+## Reçu par l'hôte : action d'un autre joueur, appliquée en son nom.
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_action(action: Dictionary) -> void:
+	if net_role != "host" or state == null:
+		return
+	var clean := {}
+	for k in action:
+		if typeof(k) == TYPE_STRING and typeof(action[k]) in _NET_VALUE_TYPES:
+			clean[k] = action[k]
+	if typeof(clean.get("type")) != TYPE_STRING or (clean.has("dir") and typeof(clean["dir"]) != TYPE_VECTOR2I):
+		return
+	clean["peer"] = multiplayer.get_remote_sender_id()   # jamais celui annoncé par l'expéditeur
+	state.apply_action(clean)
+	_flush()
+
+
+## Reçu de l'hôte : nouvel état de la partie, avec ce qui s'est passé depuis le précédent.
+@rpc("authority", "call_remote", "reliable")
+func _rpc_sync(packed: PackedByteArray, size: int) -> void:
+	if net_role != "client":
+		return
+	var data = bytes_to_var(packed.decompress(size, FileAccess.COMPRESSION_ZSTD))
+	if typeof(data) != TYPE_DICTIONARY or typeof(data.get("state")) != TYPE_DICTIONARY:
+		return
+	state = GameState.from_net(data["state"])
+	remote_state = true
+	peers = data.get("peers", [])
+	_seen_log = state.log_total
+	if data.get("full", false):
+		state_reset.emit()
+	_emit(data.get("lines", []), data.get("sounds", []), data.get("fx", []))
 
 
 # ---------------------------------------------------------------- sauvegardes
@@ -368,13 +564,18 @@ func _save_uids(data: Dictionary) -> Array:
 
 
 func save_game(slot: String = "auto") -> bool:
-	if state == null:
+	if state == null or remote_state:
 		return false
 	return _write(slot_path(slot), {"meta": _meta_for(state), "state": state.to_dict()})
 
 
 func _ready() -> void:
 	load_guild()
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	multiplayer.connected_to_server.connect(_on_connected)
+	multiplayer.connection_failed.connect(_on_connection_failed)
+	multiplayer.server_disconnected.connect(_on_server_disconnected)
 
 
 ## Reprend une sauvegarde ("" : l'expédition en cours la plus récente). Refusé pour une expédition
@@ -387,6 +588,8 @@ func load_game(slot: String = "") -> bool:
 		return false
 	state = GameState.from_dict(data["state"])
 	_seen_log = state.log_total
+	remote_state = false
+	_sync_all(state.log_lines.duplicate(), [], [], true)
 	return true
 
 

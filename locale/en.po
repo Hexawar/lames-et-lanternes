@@ -4029,65 +4029,65 @@ msgstr " New %s save (DC %d) at the end of each of its turns; %d round(s) at mos
 msgid " Encore %d round(s)."
 msgstr " %d round(s) left."
 
-#: scripts/net/game_session.gd:150
+#: scripts/net/game_session.gd:156
 msgid "%s : %s, niveau %d"
 msgstr "%s: %s, level %d"
 
-#: scripts/net/game_session.gd:150
+#: scripts/net/game_session.gd:156
 msgid "mort"
 msgstr "dead"
 
-#: scripts/net/game_session.gd:150
+#: scripts/net/game_session.gd:156
 msgid "de retour"
 msgstr "back"
 
-#: scripts/net/game_session.gd:156
+#: scripts/net/game_session.gd:162
 msgid "Rapporté au coffre : %d po, %d objet(s), %d potion(s)."
 msgstr "Brought back to the Vault: %d gp, %d item(s), %d potion(s)."
 
-#: scripts/net/game_session.gd:158
+#: scripts/net/game_session.gd:164
 msgid "L'or, le butin et l'équipement du groupe sont perdus dans le donjon."
 msgstr "The party's gold, loot and equipment are lost in the dungeon."
 
-#: scripts/net/game_session.gd:180
+#: scripts/net/game_session.gd:186
 msgid "%s réussi : prime de %d po"
 msgstr "%s completed: bounty of %d gp"
 
-#: scripts/net/game_session.gd:183
-#: scripts/net/game_session.gd:201
+#: scripts/net/game_session.gd:189
+#: scripts/net/game_session.gd:207
 msgid ", renommée de la guilde %d."
 msgstr ", guild renown %d."
 
-#: scripts/net/game_session.gd:185
-#: scripts/net/game_session.gd:203
+#: scripts/net/game_session.gd:191
+#: scripts/net/game_session.gd:209
 msgid " (pas de renommée en difficulté facile)."
 msgstr " (no renown on Easy difficulty)."
 
-#: scripts/net/game_session.gd:189
+#: scripts/net/game_session.gd:195
 msgid "La campagne « %s » est terminée !"
 msgstr "The campaign “%s” is complete!"
 
-#: scripts/net/game_session.gd:192
+#: scripts/net/game_session.gd:198
 msgid "%s non réussi : il reste à faire, vous pourrez le retenter."
 msgstr "%s not completed: it still awaits you, and you can try it again."
 
-#: scripts/net/game_session.gd:198
+#: scripts/net/game_session.gd:204
 msgid "Contrat rempli : prime de %d po"
 msgstr "Contract fulfilled: bounty of %d gp"
 
-#: scripts/net/game_session.gd:208
+#: scripts/net/game_session.gd:214
 msgid " Objet unique en récompense : %s."
 msgstr " Unique item as a reward: %s."
 
-#: scripts/net/game_session.gd:211
+#: scripts/net/game_session.gd:217
 msgid "Contrat non rempli : pas de prime."
 msgstr "Contract not fulfilled: no bounty."
 
-#: scripts/net/game_session.gd:310
+#: scripts/net/game_session.gd:506
 msgid "Sauvegarde automatique"
 msgstr "Autosave"
 
-#: scripts/net/game_session.gd:310
+#: scripts/net/game_session.gd:506
 msgid "Emplacement %s"
 msgstr "Slot %s"
 
@@ -6546,3 +6546,11 @@ msgstr "The lord is defeated: the party returns to the guild with its gold and l
 #: scripts/ui/inventory_panel.gd:219
 msgid "Ranger au sac"
 msgstr "Stow"
+
+#: scripts/net/game_session.gd:135
+msgid "Expédition de l'hôte : c'est sa guilde qui accueille les héros à leur retour."
+msgstr "The host's expedition: the heroes return to the host's guild."
+
+#: scripts/net/game_session.gd:377
+msgid "Un joueur a quitté la partie : l'hôte reprend ses héros (%d)."
+msgstr "A player left the game: the host takes over their heroes (%d)."

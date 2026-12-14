@@ -273,7 +273,7 @@ scripts/
   core/game_state.gd    état autoritaire : apply_action(), combat, IA des monstres, sauvegarde
   core/auto_player.gd   joueur automatique (tests et démo)
   core/lang.gd          langue du jeu : Lang.t() / Lang.f(), réglage de la langue
-  net/game_session.gd   autoload « Session » : seul point d'entrée de l'interface vers l'état
+  net/game_session.gd   autoload « Session » : seul point d'entrée de l'interface vers l'état ; réseau multijoueur (ENet)
   ui/sons.gd            autoload « Sons » : bruitages, musiques en fondu enchaîné, volumes
   ui/                   menu, création de personnages, écran de jeu, rendu de la carte
   ui/tutorial.gd        tutoriel de la première expédition : conseils en jeu, groupe conseillé
@@ -296,12 +296,15 @@ tools/traductions.py    extraction et vérification des traductions
 
 Toute la logique est **séparée de l'affichage** : l'interface n'envoie que des actions (`{"type": "attack", "target": 12}`) à `Session.submit()`, qui les fait valider et appliquer par `GameState`.
 
-### Vers le multijoueur
+### Multijoueur
 
-Les fondations sont prêtes :
-- chaque héros a un propriétaire (`Creature.owner_peer`) et `GameState` refuse une action envoyée par un autre joueur que celui dont c'est le tour ;
-- l'état complet se sérialise (`to_dict()` / `from_dict()`) et les dés sont à graine : une même suite d'actions redonne exactement la même partie (vérifié par les tests) ;
-- prochaine étape : dans `game_session.gd`, l'hôte (ENet) exécute `apply_action()` et l'IA des monstres ; les clients envoient leurs actions par RPC et reçoivent l'état ou les lignes du journal.
+La couche réseau est dans `game_session.gd` (autoload `Session`) ; il n'y a pas encore d'écran pour héberger ou rejoindre une partie (étape suivante : le salon de partie).
+- Un joueur héberge (`Session.host_game(port)`, ENet, port 24660 par défaut, jusqu'à 4 joueurs) ; les autres rejoignent (`Session.join_game(adresse, port)`, puis signal `net_connected` ou `net_failed`).
+- Seul l'hôte exécute `GameState.apply_action()` et l'IA des monstres. Un joueur qui a rejoint envoie ses actions à l'hôte (`submit()` → RPC) ; l'hôte les applique au nom de l'expéditeur (jamais l'identifiant que l'expéditeur annonce) après en avoir filtré les valeurs (pas d'objet, une direction de déplacement doit être un `Vector2i`).
+- Chaque héros a un propriétaire (`Creature.owner_peer`) ; l'hôte confie un héros à un joueur connecté avec `Session.assign_hero(id, peer)`. En combat, `GameState` refuse l'action d'un autre joueur que celui dont le héros a le tour ; hors combat, chaque joueur déplace le groupe ensemble.
+- Après chaque changement, l'hôte envoie à tous l'état complet (`GameState.net_dict()` : la sauvegarde, plus l'événement en attente, les alertes et le compteur du journal ; environ 20 Ko, moins de 3 Ko compressé en zstd) avec les nouvelles lignes du journal, les bruitages et les effets. Chez les autres joueurs, `Session` émet les mêmes signaux qu'en solo (`state_changed`, `log_added`, `sounds_played`, `fx_played`, plus `state_reset` pour une nouvelle expédition) : l'écran de partie ne voit pas la différence. Un joueur qui arrive en cours de partie reçoit aussitôt l'état et le journal.
+- L'expédition, la guilde et les sauvegardes restent celles de l'hôte : ailleurs, `save_game()` et le retour à la guilde sont refusés (`Session.remote_state`). Quand un joueur part, l'hôte reprend ses héros pour que la partie ne reste pas bloquée sur son tour ; quand l'hôte ferme la partie, les autres reçoivent `net_closed`.
+- L'état complet plutôt que de rejouer les actions de chaque côté (les dés à graine le permettraient) : aucune désynchronisation possible, pour quelques Ko par action.
 
 ## Figurines
 
@@ -344,10 +347,11 @@ Ce README est la version française de [README.md](README.md), en anglais, que G
 ```
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/run_tests.gd   # règles, niveaux 1 à 20, difficultés, états, attaques d'opportunité, barbare / paladin / rôdeur, druide / barde / ensorceleur / moine / occultiste, campagne, sauvegarde, version anglaise (12 parties jouées en anglais), 5 × 40 parties simulées (une série par difficulté, plus deux avec les nouvelles classes) + 3 × 24 à haut niveau + 5 × 16 chapitres de campagne
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/ui_smoke.gd    # menu, création, jeu, reprise, campagne, tutoriel, choix de la langue, notes de version
+Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/net_test.gd    # multijoueur : un hôte et un joueur reliés en ENet sur cette machine
 Godot_v4.7.2-stable_win64_console.exe --headless --path . -s tests/diag.gd -- 3 4 # journal d'une partie (graine, nb de héros)
 ```
 
-**Sur GitHub** (`.github/workflows/tests.yml`) : à chaque pull request vers `main`, à chaque fusion et à la demande (onglet Actions), Godot 4.7.2 pour Linux (empreinte SHA-256 vérifiée) lance le test de l'interface puis la suite complète des règles. `tests/ci_run.sh` fait échouer la série sur une ligne « ÉCHEC », une erreur de script, une ligne de succès absente ou un test bloqué (durée maximale). Le résultat s'affiche dans la pull request avant sa fusion.
+**Sur GitHub** (`.github/workflows/tests.yml`) : à chaque pull request vers `main`, à chaque fusion et à la demande (onglet Actions), Godot 4.7.2 pour Linux (empreinte SHA-256 vérifiée) lance le test de l'interface, le test réseau, puis la suite complète des règles. `tests/ci_run.sh` fait échouer la série sur une ligne « ÉCHEC », une erreur de script, une ligne de succès absente ou un test bloqué (durée maximale). Le résultat s'affiche dans la pull request avant sa fusion.
 
 ## Licence des règles
 

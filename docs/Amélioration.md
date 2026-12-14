@@ -73,7 +73,7 @@ Pour suivre une amélioration, mettre à jour sa colonne **Statut** et noter dan
 
 | N° | Amélioration | Priorité | Statut | Notes |
 |---|---|---|---|---|
-| M1 | **Couche réseau** : un joueur héberge (ENet), les autres envoient leurs actions | 3 | ⬜ À faire | Fondations prêtes : propriétaire des héros, état sérialisable, dés reproductibles |
+| M1 | **Couche réseau** : un joueur héberge (ENet), les autres envoient leurs actions | 3 | 🔨 Fait | Dans `Session` : héberger / rejoindre (port 24660, 4 joueurs), actions des autres joueurs envoyées à l'hôte et appliquées en leur nom, l'hôte seul fait jouer les monstres et renvoie l'état complet compressé avec journal, sons et effets ; héros confiés à un joueur, repris par l'hôte à son départ ; ni sauvegarde ni retour à la guilde hors de chez l'hôte. Test `tests/net_test.gd` (hôte et joueur sur la même machine). Pas encore jouable : il manque l'écran pour héberger ou rejoindre (M2) |
 | M2 | **Salon de partie** : créer / rejoindre, choix des héros de chaque joueur | 3 | ⬜ À faire | Dépend de M1 |
 
 ## Déjà réalisé

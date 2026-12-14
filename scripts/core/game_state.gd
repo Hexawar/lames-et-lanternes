@@ -3928,3 +3928,21 @@ static func from_dict(d: Dictionary) -> GameState:
 		s.theme = "donjon"
 	s.update_visibility()
 	return s
+
+
+## État envoyé par l'hôte aux autres joueurs : la sauvegarde, plus ce qu'elle ne garde pas mais
+## que l'écran d'un joueur doit voir (événement en attente de choix, alertes, compteur du journal).
+func net_dict() -> Dictionary:
+	var d := to_dict()
+	d["pending_event"] = pending_event.duplicate(true)
+	d["alerts"] = alerts
+	d["log_total"] = log_total
+	return d
+
+
+static func from_net(d: Dictionary) -> GameState:
+	var s := from_dict(d)
+	s.pending_event = (d.get("pending_event", {}) as Dictionary).duplicate(true)
+	s.alerts = int(d.get("alerts", 0))
+	s.log_total = int(d.get("log_total", s.log_total))
+	return s
