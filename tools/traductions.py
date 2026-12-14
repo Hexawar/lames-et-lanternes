@@ -23,7 +23,8 @@ SOURCES = ["scripts"]
 # Chaînes du code qui ne sont pas des textes à traduire (thème, polices, bus audio, HTTP).
 IGNORES = {"Segoe UI", "Noto Sans", "DejaVu Sans", "Arial", "RichTextLabel", "Button", "TooltipPanel",
            "TooltipLabel", "CheckBox", "Master", "Windows", "User-Agent: LamesEtLanternes-maj",
-           "Accept: application/vnd.github+json", "[img=18x18]res://assets/decor/escalier.png[/img]"}
+           "Accept: application/vnd.github+json", "[img=18x18]res://assets/decor/escalier.png[/img]",
+           "enCours", "%02d/%02d/%d %02dh%02d"}
 # Mots isolés en minuscules qui sont des textes affichés (pris sinon pour des identifiants).
 TEXTES = {"rompu", "avantage", "marque", "mort", "aucun", "vide"}
 
@@ -36,7 +37,7 @@ def is_text(s: str) -> bool:
         return True
     if s in IGNORES or not re.search(r"[A-Za-zÀ-ÿ]", s):
         return False
-    if s.startswith(("res://", "user://", "#", "ui_", "http")):
+    if s.startswith(("res://", "user://", "/root/", "#", "ui_", "http", "ws://", "wss://")):
         return False
     # Balise BBCode ou format seuls ("[color=%s]%s[/color]").
     if re.fullmatch(r"(\[[^\]]*\]|%[-+0-9.]*[sdf%]|[\s:,.()+\-—/|·•])*", s):

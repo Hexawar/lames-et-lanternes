@@ -81,6 +81,9 @@ func _run() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Tut.path))
 	Tut.set_mode("non")
 	var session = root.get_node("Session")
+	var enligne = root.get_node("EnLigne")
+	enligne.settings_path = "user://test_en_ligne.cfg"
+	enligne.url = ""   # pas de relais pendant le test (les écrans en ligne sont vérifiés à part)
 	session.save_dir = "user://sauvegardes_test/"
 	session.guild_path = "user://guilde_test.txt"
 	for slot in session.SLOTS:
@@ -1184,6 +1187,10 @@ func _run() -> void:
 	check(net_gs.get_script().resource_path.ends_with("game_screen.gd") and session.playing, "salon : expédition lancée en réseau")
 	var party_text: String = " ".join(net_gs.party_box.find_children("*", "RichTextLabel", true, false).map(func(l): return l.text))
 	check(party_text.contains("· vous"), "partie en réseau : joueur de chaque héros affiché")
+	check(net_gs.chat_input != null and net_gs.chat_input.visible, "partie en réseau : champ du chat sous le journal")
+	net_gs._send_chat("Bonjour [b]à tous[/b]")
+	await _frames(2)
+	check(net_gs.log_box.get_parsed_text().contains("Alice : Bonjour [b]à tous[/b]") and net_gs.chat_input.text == "", "partie en réseau : message du chat dans le journal, sans mise en forme")
 	# Tour d'un héros confié à un autre joueur : rien à faire ici, on attend.
 	var nst: GameState = session.state
 	var nh: Creature = nst.heroes()[0]
@@ -1215,11 +1222,60 @@ func _run() -> void:
 	main._screen.controls["back"].pressed.emit()
 	await _frames(2)
 	check(main._screen.get_script().resource_path.ends_with("menu_screen.gd"), "salon : retour au menu")
+	check(main._screen.chat_panel == null, "menu : pas de chat sans relais configuré")
+
+	# --- en ligne : liste des parties et chat du menu (données injectées, sans connexion)
+	enligne.url = "ws://127.0.0.1:9/ws"
+	main.show_lobby()
+	await _frames(3)
+	enligne.disconnect_hall()
+	enligne.status = "on"
+	enligne.games = [
+		{"code": "ABCDE", "nom": "Zoé", "version": enligne.version(), "joueurs": 2, "max": 4, "enCours": false, "titre": "facile"},
+		{"code": "FGHIJ", "nom": "Max", "version": "0.0.0", "joueurs": 1, "max": 4, "enCours": true, "titre": ""},
+		{"code": "KLMNP", "nom": "Léa", "version": enligne.version(), "joueurs": 4, "max": 4, "enCours": false, "titre": ""}]
+	enligne.changed.emit()
+	await _frames(2)
+	lob = main._screen
+	var row_texts: Array = lob._games_box.find_children("*", "Label", true, false).map(func(l): return l.text)
+	check(lob.controls.has("host_online") and lob.controls.has("local") and not lob.controls.has("host"), "en ligne : héberger en ligne, réseau local replié")
+	check(not lob.controls["game_ABCDE"].disabled and lob.controls["game_FGHIJ"].disabled and lob.controls["game_KLMNP"].disabled, "en ligne : partie à rejoindre, autre version et partie complète grisées")
+	check(row_texts.has("Partie de Zoé") and row_texts.any(func(t): return t.contains("2/4 joueurs") and t.contains("au salon") and t.contains("Facile")) and row_texts.any(func(t): return t.contains("version 0.0.0")), "en ligne : nom, joueurs, état et version de chaque partie")
+	lob.controls["local"].pressed.emit()
+	await _frames(2)
+	check(main._screen.controls.has("host") and main._screen.controls.has("join"), "en ligne : réseau local déplié")
+	main._screen.controls["local"].pressed.emit()
+	await _frames(2)
+	main.show_menu()
+	await _frames(3)
+	var mchat = main._screen.chat_panel
+	check(mchat != null and mchat.join_btn.is_visible_in_tree() and not mchat.input.is_visible_in_tree(), "menu : chat en ligne proposé, pas encore rejoint")
+	enligne.chat_enabled = true
+	enligne.disconnect_hall()
+	enligne.status = "on"
+	enligne.chat = [{"nom": "Zoé", "texte": "Bonjour [b]tous[/b]", "heure": 0.0}, {"nom": "Max", "texte": "Salut", "heure": 0.0}]
+	enligne.changed.emit()
+	await _frames(2)
+	var chat_text: String = mchat.log_box.get_parsed_text()
+	check(mchat.input.is_visible_in_tree() and chat_text.contains("Zoé : Bonjour [b]tous[/b]") and chat_text.contains("Max : Salut"), "menu : messages du chat affichés tels quels")
+	mchat._on_meta("Zoé".uri_encode())
+	await _frames(2)
+	check(enligne.is_muted("Zoé") and not mchat.log_box.get_parsed_text().contains("Bonjour") and mchat.unmute_btn.visible, "menu : joueur masqué d'un clic sur son nom")
+	mchat.unmute_btn.pressed.emit()
+	await _frames(2)
+	check(not enligne.is_muted("Zoé") and mchat.log_box.get_parsed_text().contains("Bonjour"), "menu : joueurs masqués affichés à nouveau")
+	enligne.chat_enabled = false
+	enligne.disconnect_hall()
+	enligne.chat = []
+	enligne.url = ""
+	main.show_menu()
+	await _frames(2)
 
 	for slot in session.SLOTS:
 		session.delete_save(slot)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(session.save_dir))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(session.guild_path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Lang.path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(enligne.settings_path))
 	print("==== %s ====" % ("INTERFACE OK" if fails == 0 else "%d ÉCHEC(S)" % fails))
 	quit(1 if fails > 0 else 0)

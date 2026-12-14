@@ -1,0 +1,12 @@
+{
+  "name": "lames-relais",
+  "private": true,
+  "description": "Relais en ligne de Lames & Lanternes : liste des parties, chat du menu, transport des parties en réseau.",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}

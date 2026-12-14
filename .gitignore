@@ -10,3 +10,6 @@ export/
 .DS_Store
 Thumbs.db
 .claude/
+# Serveur relais (Cloudflare) : dépendances et fichiers locaux de wrangler
+serveur/relais/node_modules/
+serveur/relais/.wrangler/

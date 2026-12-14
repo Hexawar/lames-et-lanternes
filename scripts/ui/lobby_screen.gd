@@ -2,8 +2,11 @@ extends Control
 ## Salon multijoueur : héberger une partie ou rejoindre celle d'un autre joueur, puis préparer
 ## l'expédition ensemble. L'hôte choisit le groupe (héros de sa guilde, difficulté, contrat) et
 ## qui contrôle chaque héros ; un joueur peut prendre un héros encore à l'hôte, ou le lui rendre.
+## Deux façons de jouer : en ligne, par le relais (liste des parties ouvertes, aucun réglage), ou
+## en réseau local / par adresse IP (connexion directe, port à ouvrir chez l'hôte pour Internet).
 ## Le réseau est dans Session (voir « salon » dans game_session.gd) ; cet écran se reconstruit à
-## chaque changement (lobby_changed, connexion, refus).
+## chaque changement (lobby_changed, connexion, refus) ; la liste des parties en ligne (EnLigne) et
+## le chat de la partie se mettent à jour à part, sans effacer ce que le joueur est en train d'écrire.
 
 signal back_requested
 ## (Hôte) Ouvrir l'écran de choix du groupe.
@@ -17,13 +20,19 @@ const BLUE := Color("#8fd3ff")
 
 ## Message affiché en haut de l'écran (connexion en cours, refus, partie fermée...).
 var status := ""
-## Éléments utiles aux tests : "name", "address", "port", "host", "join", "party", "start",
-## "resume", "leave", "back", et "owner_<uid>" / "claim_<uid>" pour chaque héros du groupe.
+## Éléments utiles aux tests : "name", "address", "port", "host", "join", "host_online",
+## "local", "party", "start", "resume", "leave", "back", "game_<code>" pour chaque partie en ligne,
+## et "owner_<uid>" / "claim_<uid>" pour chaque héros du groupe.
 var controls: Dictionary = {}
+## Chat de la partie (salon), gardé d'une reconstruction à l'autre.
+var chat: ChatPanel
 var _box: VBoxContainer
+var _games_box: VBoxContainer
 var _connecting := false
 ## Dernière adresse saisie pour rejoindre (proposée à nouveau).
 static var _last_address := ""
+## Section « réseau local ou adresse IP » dépliée.
+static var _show_local := false
 
 
 func _ready() -> void:
@@ -36,9 +45,20 @@ func _ready() -> void:
 	panel.custom_minimum_size = Vector2(760, 0)
 	panel.add_theme_stylebox_override("panel", UiAssets.panel_box())
 	center.add_child(panel)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 10)
+	panel.add_child(outer)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 10)
-	panel.add_child(_box)
+	outer.add_child(_box)
+	chat = ChatPanel.new()
+	chat.game = true
+	chat.log_height = 120
+	outer.add_child(chat)
+	EnLigne.load_settings()
+	if EnLigne.available():
+		EnLigne.connect_hall()
+	EnLigne.changed.connect(_fill_games)
 	Session.lobby_changed.connect(_rebuild)
 	Session.net_connected.connect(_on_connected)
 	Session.net_failed.connect(_on_failed)
@@ -54,7 +74,7 @@ func _on_connected() -> void:
 
 func _on_failed() -> void:
 	_connecting = false
-	status = Lang.t("Connexion impossible : vérifiez l'adresse, le port, et que l'hôte a bien lancé sa partie.")
+	status = Session.refused_reason if Session.refused_reason != "" else Lang.t("Connexion impossible : vérifiez l'adresse, le port, et que l'hôte a bien lancé sa partie.")
 	_rebuild()
 
 
@@ -76,6 +96,9 @@ func _rebuild() -> void:
 		_box.remove_child(ch)
 		ch.queue_free()
 	controls.clear()
+	_games_box = null
+	chat.visible = Session.net_role != "" and not _connecting
+	chat.refill()
 	_box.add_child(UiAssets.title(Lang.t("Multijoueur"), 30))
 	if status != "":
 		var st := _label(status, 15, Color("#ff9a50"))
@@ -89,7 +112,7 @@ func _rebuild() -> void:
 # ---------------------------------------------------------------- héberger ou rejoindre
 
 func _build_start() -> void:
-	_box.add_child(_label(Lang.t("Jouez à plusieurs sur le même réseau (ou par Internet si le port de l'hôte est ouvert) : un joueur héberge la partie avec les héros de sa guilde, les autres la rejoignent et contrôlent les héros qu'il leur confie."), 15, MUTED))
+	_box.add_child(_label(Lang.t("Un joueur héberge la partie avec les héros de sa guilde ; les autres la rejoignent et contrôlent les héros qu'il leur confie."), 15, MUTED))
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 10)
 	_box.add_child(name_row)
@@ -100,8 +123,33 @@ func _build_start() -> void:
 	name_edit.max_length = Session.NAME_MAX
 	name_edit.custom_minimum_size = Vector2(260, 0)
 	name_row.add_child(name_edit)
+	name_edit.text_changed.connect(_on_name_changed)
 	controls["name"] = name_edit
 
+	if EnLigne.available():
+		var online := _section(_box, Lang.t("Parties en ligne"))
+		online.add_child(_label(Lang.t("Par Internet, sans aucun réglage : les parties ouvertes par les autres joueurs apparaissent ici."), 14, MUTED, true, 680))
+		_games_box = VBoxContainer.new()
+		_games_box.add_theme_constant_override("separation", 6)
+		online.add_child(_games_box)
+		_fill_games()
+		controls["host_online"] = _button(online, Lang.t("Héberger une partie en ligne"), func(): _host_online(name_edit.text), true)
+		var fold := Button.new()
+		fold.flat = true
+		fold.text = (Lang.t("▾ Réseau local ou adresse IP") if _show_local else Lang.t("▸ Réseau local ou adresse IP"))
+		fold.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		fold.add_theme_color_override("font_color", MUTED)
+		fold.pressed.connect(_toggle_local)
+		_box.add_child(fold)
+		controls["local"] = fold
+	if _show_local or not EnLigne.available():
+		_build_local(name_edit)
+	var back := _button(_box, Lang.t("Retour"), func(): back_requested.emit())
+	controls["back"] = back
+
+
+## Connexion directe : héberger sur un port de cet ordinateur, ou rejoindre une adresse IP.
+func _build_local(name_edit: LineEdit) -> void:
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 16)
 	_box.add_child(cols)
@@ -123,13 +171,97 @@ func _build_start() -> void:
 	var join_port := _port_edit(join_box)
 	var join_btn := _button(join_box, Lang.t("Rejoindre"), func(): _join(name_edit.text, addr.text, join_port.value), true)
 	controls["join"] = join_btn
-	var back := _button(_box, Lang.t("Retour"), func(): back_requested.emit())
-	controls["back"] = back
+
+
+func _on_name_changed(text: String) -> void:
+	Session.player_name = text.strip_edges()
+
+
+func _toggle_local() -> void:
+	_show_local = not _show_local
+	_rebuild()
+
+
+## Liste des parties en ligne (mise à jour à chaque changement reçu du relais).
+func _fill_games() -> void:
+	if _games_box == null or not is_instance_valid(_games_box):
+		return
+	for ch in _games_box.get_children():
+		_games_box.remove_child(ch)
+		ch.queue_free()
+	for k in controls.keys():
+		if str(k).begins_with("game_"):
+			controls.erase(k)
+	match EnLigne.status:
+		"connecting", "off":
+			_games_box.add_child(_label(Lang.t("Connexion au serveur en ligne..."), 15, BLUE))
+			return
+		"error":
+			_games_box.add_child(_label(Lang.t("Serveur en ligne injoignable : nouvel essai dans quelques secondes."), 15, Color("#ff9a50")))
+			return
+		"banni":
+			_games_box.add_child(_label(Lang.f("Accès au serveur en ligne suspendu jusqu'au %s.", [RelayPeer.local_time(EnLigne.banned_until)]), 15, Color("#ff9a50")))
+			return
+	if EnLigne.games.is_empty():
+		_games_box.add_child(_label(Lang.t("Aucune partie en attente pour l'instant : hébergez-en une, ou attendez qu'un autre joueur ouvre la sienne."), 15, MUTED, true, 680))
+		return
+	for g in EnLigne.games:
+		_game_row(g)
+
+
+func _game_row(g: Dictionary) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_games_box.add_child(row)
+	var lbl := _label(Lang.f("Partie de %s", [str(g.get("nom", "?"))]), 16, Color.WHITE, false)
+	row.add_child(lbl)
+	var details: Array = [Lang.f("%d/%d joueurs", [int(g.get("joueurs", 1)), int(g.get("max", Session.NET_MAX_PLAYERS))])]
+	details.append(Lang.t("en expédition") if g.get("enCours", false) else Lang.t("au salon"))
+	var diff := str(g.get("titre", ""))
+	if GameData.DIFFICULTIES.has(diff):
+		details.append(Lang.t(GameData.DIFFICULTIES[diff]["name"]))
+	var same_version := str(g.get("version", "")) == EnLigne.version()
+	if not same_version:
+		details.append(Lang.f("version %s", [str(g.get("version", "?"))]))
+	var d := _label(" · ".join(details), 14, MUTED if same_version else Color("#ff9a50"), false)
+	d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(d)
+	var full := int(g.get("joueurs", 1)) >= int(g.get("max", Session.NET_MAX_PLAYERS))
+	var code := str(g.get("code", ""))
+	var b := _button(row, Lang.t("Rejoindre"), func(): _join_online(code))
+	b.custom_minimum_size = Vector2(130, 38)
+	b.disabled = full or not same_version
+	if not same_version:
+		b.tooltip_text = Lang.f("L'hôte joue la version %s, vous la version %s : il faut la même version des deux côtés.", [str(g.get("version", "?")), EnLigne.version()])
+	elif full:
+		b.tooltip_text = Lang.t("Cette partie est complète.")
+	controls["game_" + code] = b
+
+
+func _host_online(player: String) -> void:
+	Session.player_name = player.strip_edges()
+	EnLigne.save_settings()
+	var err: Error = Session.host_online()
+	status = "" if err == OK else Session.relay_message("")
+	_rebuild()
+
+
+func _join_online(code: String) -> void:
+	EnLigne.save_settings()
+	var err: Error = Session.join_online(code)
+	if err != OK:
+		status = Session.relay_message("")
+		Session.leave_game()
+	else:
+		status = ""
+		_connecting = true
+	_rebuild()
 
 
 
 func _host(player: String, port: float) -> void:
 	Session.player_name = player.strip_edges()
+	EnLigne.save_settings()
 	var err: Error = Session.host_game(int(port))
 	status = "" if err == OK else Lang.f("Impossible d'héberger sur le port %d : il est peut-être déjà utilisé (erreur %d).", [int(port), err])
 	_rebuild()
@@ -137,6 +269,7 @@ func _host(player: String, port: float) -> void:
 
 func _join(player: String, address: String, port: float) -> void:
 	Session.player_name = player.strip_edges()
+	EnLigne.save_settings()
 	address = address.strip_edges()
 	if address == "":
 		status = Lang.t("Indiquez l'adresse de l'ordinateur de l'hôte.")
@@ -162,7 +295,12 @@ func _build_lobby() -> void:
 		_box.add_child(_label(Lang.t("Connexion à l'hôte..."), 16, BLUE))
 		_button(_box, Lang.t("Annuler"), _leave)
 		return
-	if host:
+	if host and Session.net_online:
+		if Session.net_code == "":
+			_box.add_child(_label(Lang.t("Ouverture de la partie en ligne..."), 16, BLUE))
+		else:
+			_box.add_child(_label(Lang.f("Partie en ligne ouverte : les autres joueurs la trouvent dans la liste des parties en ligne (code %s).", [Session.net_code]), 16, BLUE))
+	elif host:
 		var addrs := local_addresses()
 		var where := ", ".join(addrs) if not addrs.is_empty() else Lang.t("adresse inconnue")
 		_box.add_child(_label(Lang.f("Partie hébergée sur le port %d. Adresse de cet ordinateur : %s", [Session.net_port, where]), 16, BLUE))

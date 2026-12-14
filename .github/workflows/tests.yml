@@ -1,6 +1,7 @@
 # Tests automatiques : à chaque pull request vers main, à chaque fusion dans main,
-# et à la demande (onglet Actions). Lance le test de l'interface puis la suite complète
-# des règles (simulations de parties comprises) avec Godot sans affichage.
+# et à la demande (onglet Actions). Lance le test de l'interface, les tests du multijoueur
+# (réseau local, puis jeu en ligne avec le relais lancé sur la machine), puis la suite
+# complète des règles (simulations de parties comprises) avec Godot sans affichage.
 name: Tests
 
 on:
@@ -56,6 +57,18 @@ jobs:
 
       - name: Test du réseau (hôte et joueur sur la machine)
         run: bash tests/ci_run.sh tests/net_test.gd "==== RÉSEAU OK ====" 300
+
+      - name: Installer le relais en ligne (wrangler, pour l'essai local)
+        working-directory: serveur/relais
+        run: npm ci --no-fund --no-audit
+
+      - name: Test du jeu en ligne (relais lancé sur la machine)
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          (cd serveur/relais && npx wrangler dev --port 8787 --ip 127.0.0.1 --var ADMIN_KEY:cle-de-test-locale > "$RUNNER_TEMP/wrangler.log" 2>&1 &)
+          for i in $(seq 1 90); do curl -fs http://127.0.0.1:8787/ > /dev/null && break; sleep 1; done
+          bash tests/ci_run.sh tests/relay_test.gd "==== RELAIS OK ====" 300 || { tail -n 40 "$RUNNER_TEMP/wrangler.log"; exit 1; }
 
       - name: Tests des règles et parties simulées
         run: bash tests/ci_run.sh tests/run_tests.gd "==== TOUS LES TESTS PASSENT ====" 2700

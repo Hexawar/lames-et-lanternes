@@ -64,6 +64,8 @@ var _spell_menu: PopupMenu
 var _spell_menu_ids: Array = []
 var _spell_menu_caster: Creature = null
 var _help_dialog: AcceptDialog
+## Champ du chat de la partie, sous le journal (partie en réseau seulement).
+var chat_input: LineEdit
 ## Bandeau « Combat — round N », en haut au milieu de la carte, semi-transparent.
 var round_banner: Label
 const BANNER_BG := Color(0.06, 0.06, 0.08, 0.35)
@@ -190,6 +192,13 @@ func _ready() -> void:
 	log_box.add_theme_font_size_override("normal_font_size", 14)
 	log_box.add_theme_font_size_override("bold_font_size", 14)
 	v.add_child(log_box)
+	if Session.net_role != "":
+		chat_input = LineEdit.new()
+		chat_input.max_length = RelayPeer.CHAT_MAX
+		chat_input.placeholder_text = Lang.t("Message aux autres joueurs (Entrée pour envoyer)")
+		chat_input.add_theme_font_size_override("font_size", 14)
+		chat_input.text_submitted.connect(_send_chat)
+		v.add_child(chat_input)
 	var help := Label.new()
 	help.add_theme_font_size_override("font_size", 12)
 	help.add_theme_color_override("font_color", Color(0.6, 0.6, 0.66))
@@ -222,6 +231,7 @@ func _ready() -> void:
 	Session.log_added.connect(_on_log)
 	Session.fx_played.connect(map_view.play_fx)
 	Session.state_reset.connect(_on_state_reset)
+	Session.chat_received.connect(_on_chat)
 	for line in Session.state.log_lines.slice(-60):
 		log_box.append_text(_fmt_log(str(line)) + "\n")
 	_refresh()
@@ -452,6 +462,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var k := event as InputEventKey
 	var s: GameState = Session.state
+	if chat_input != null and chat_input.has_focus():
+		if k.keycode == KEY_ESCAPE:
+			chat_input.release_focus()
+		get_viewport().set_input_as_handled()
+		return
 	if k.keycode == KEY_ESCAPE and not _aim.is_empty():
 		_cancel_aim()
 		get_viewport().set_input_as_handled()
@@ -1134,6 +1149,8 @@ func _to_menu() -> void:
 
 func _on_tile_clicked(tile: Vector2i, button: int) -> void:
 	var s: GameState = Session.state
+	if chat_input != null:
+		chat_input.release_focus()
 	if not _my_turn(s) and not (s.game_over or s.victory or s.is_ai_turn()):
 		_note(_wait_text(s))
 		return
@@ -2324,3 +2341,16 @@ func _on_state_reset() -> void:
 	_aim = {}
 	overlay.visible = false
 	_close_modal()
+
+
+## Message du chat de la partie, envoyé à tous ; le clavier revient au jeu.
+func _send_chat(text: String) -> void:
+	Session.send_chat(text)
+	chat_input.clear()
+	chat_input.release_focus()
+
+
+## Message du chat de la partie, affiché dans le journal (en doré pour les siens).
+func _on_chat(line: Dictionary) -> void:
+	var color := "#ffd75e" if int(line.get("peer", 0)) == Session.local_peer else "#8fd3ff"
+	log_box.append_text("[color=%s][b]%s[/b] :[/color] %s\n" % [color, RelayPeer.escape(str(line.get("nom", ""))), RelayPeer.escape(str(line.get("texte", "")))])

@@ -20,6 +20,8 @@ const MUTED := Color(0.62, 0.62, 0.68)
 ## Boutons principaux, pour les tests : "continue", "campaigns", "expedition", "guild",
 ## "multiplayer", "load", "settings", "news", "quit".
 var buttons: Dictionary = {}
+## Chat en ligne, en bas à droite (null sans relais configuré).
+var chat_panel: ChatPanel
 
 
 func _ready() -> void:
@@ -28,6 +30,7 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
+	_add_chat()
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(440, 0)
 	box.add_theme_constant_override("separation", 10)
@@ -154,3 +157,24 @@ func _open_load() -> void:
 	p.mode = "load"
 	p.load_requested.connect(func(slot): load_slot_requested.emit(slot))
 	add_child(p)
+
+
+## Chat en ligne en bas à droite : proposé tant que le joueur ne l'a pas activé, puis ouvert à
+## chaque passage au menu (connexion au relais).
+func _add_chat() -> void:
+	EnLigne.load_settings()
+	if not EnLigne.available():
+		return
+	if EnLigne.chat_enabled:
+		EnLigne.connect_hall()
+	chat_panel = ChatPanel.new()
+	chat_panel.log_height = 220
+	chat_panel.anchor_left = 1.0
+	chat_panel.anchor_top = 1.0
+	chat_panel.anchor_right = 1.0
+	chat_panel.anchor_bottom = 1.0
+	chat_panel.offset_left = -400
+	chat_panel.offset_right = -20
+	chat_panel.offset_bottom = -20
+	chat_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(chat_panel)
