@@ -40,6 +40,8 @@ func new_game(heroes: Array, seed_value: int = 0, start_potions: int = 3, diffic
 		h.owner_peer = _owner_for(h)
 	state = GameState.new()
 	state.setup_new_game(heroes, seed_value, start_potions, difficulty, "", contract)
+	state.guests = _pending_guests
+	_pending_guests = {}
 	if guild != null:
 		state.owned_uniques = guild.unique_ids()
 	_seen_log = state.log_total
@@ -86,17 +88,22 @@ func save_guild() -> bool:
 ## Part en expédition avec les héros choisis (copies : la guilde n'est mise à jour qu'au retour).
 ## Toutes les potions de la guilde partent avec le groupe. contract_index : contrat du tableau de
 ## la guilde accepté pour cette expédition (-1 : expédition libre, CAMPAIGN : prochain chapitre
-## de la campagne) ; sa prime est fixée au départ.
-func start_expedition(uids: Array, seed_value: int = 0, difficulty: String = "normal", contract_index: int = -1) -> void:
+## de la campagne) ; sa prime est fixée au départ. guests (partie en réseau) : héros amenés par les
+## autres joueurs, [{"peer", "name", "hero": dictionnaire du héros}] ; ils suivent ceux de l'hôte.
+func start_expedition(uids: Array, seed_value: int = 0, difficulty: String = "normal", contract_index: int = -1, guests: Array = []) -> void:
 	var party: Array = []
 	for uid in uids:
 		var h := guild.hero(uid)
 		if h == null or h.dead:
 			continue
-		var c := Creature.from_dict(h.to_dict())
-		c.hp = c.max_hp
-		c.slots = c.slots_max
-		c.restore_features()
+		party.append(_fresh(h))
+	_pending_guests = {}
+	for g in guests:
+		var c := _fresh(Creature.from_dict(g["hero"]))
+		var orig := c.uid
+		c.uid = -(_pending_guests.size() + 1)
+		_pending_guests[c.uid] = {"name": str(g["name"]), "uid": orig}
+		_net_owners[c.uid] = int(g["peer"])
 		party.append(c)
 	var pots := guild.potions
 	guild.potions = 0
@@ -116,6 +123,15 @@ func start_expedition(uids: Array, seed_value: int = 0, difficulty: String = "no
 	state.scrolls = scrolls
 
 
+## Copie d'un héros prête à partir (PV, sorts et capacités au maximum).
+func _fresh(h: Creature) -> Creature:
+	var c := Creature.from_dict(h.to_dict())
+	c.hp = c.max_hp
+	c.slots = c.slots_max
+	c.restore_features()
+	return c
+
+
 ## Prime d'un contrat pour ce groupe (créatures) et cette difficulté.
 func contract_prime(contract: Dictionary, party: Array, difficulty: String) -> int:
 	var st := GameState.new()
@@ -129,37 +145,46 @@ func contract_prime(contract: Dictionary, party: Array, difficulty: String) -> i
 ## Victoire : les héros gardent PX, niveaux et équipement ; l'or, le butin et les potions restantes
 ## vont au coffre. Défaite : tout le groupe meurt et son équipement reste dans le donjon.
 func finish_expedition() -> String:
+	if state != null and remote_state:   # avant le test « déjà réglé » : l'hôte a pu le régler
+		if guest_summary != "":
+			return guest_summary
+		return Lang.t("Expédition de l'hôte : votre héros rentre dans votre guilde, avec votre part de l'or, quand l'hôte termine l'expédition.")
 	if state == null or state.settled or not (state.victory or state.game_over):
 		return ""
-	if remote_state:
-		return Lang.t("Expédition de l'hôte : c'est sa guilde qui accueille les héros à leur retour.")
 	if guild == null:
 		load_guild()
 	state.settled = true
 	var lines: Array = []
 	var now := Time.get_unix_time_from_system()
+	# Héros des autres joueurs : chacun rentre dans la guilde de son joueur s'il est encore là
+	# (sinon il est perdu pour lui) ; l'or est partagé entre l'hôte et ces joueurs.
+	var back: Array = []
 	for c in state.heroes():
+		if c.uid < 0:
+			if net_role == "host" and c.owner_peer != 1 and c.owner_peer in peers:
+				back.append(c)
+			continue
 		var h := guild.hero(c.uid)
 		if h == null:
 			# héros d'une partie lancée avant la guilde : il rejoint la guilde
 			h = Creature.from_dict(c.to_dict())
 			guild.recruit(h)
-		for prop in ["level", "xp", "max_hp", "abilities", "slots_max", "equipment"]:
-			var v = c.get(prop)
-			h.set(prop, v.duplicate(true) if v is Dictionary else v)
-		h.dead = c.dead or state.game_over
-		guild.returned[h.uid] = now   # les sauvegardes de cette expédition sont périmées
-		h.hp = h.max_hp
-		h.slots = h.slots_max
-		if state.game_over:
-			h.equipment = {}
+		_bring_back(h, c, state.game_over, now)
 		lines.append(Lang.f("%s : %s, niveau %d", [h.name, Lang.t("mort") if h.dead else Lang.t("de retour"), h.level]))
+	var share := state.gold / (back.size() + 1) if state.victory else 0
+	for c in back:
+		var g: Dictionary = state.guests.get(c.uid, {})
+		_rpc_hero_back.rpc_id(c.owner_peer, c.to_dict(), int(g.get("uid", 0)), share, state.game_over)
+		lines.append(Lang.f("%s : %s, niveau %d (guilde de %s)", [c.name, Lang.t("mort") if c.dead or state.game_over else Lang.t("de retour"), c.level, player_label(c.owner_peer)]))
 	if state.victory:
-		guild.gold += state.gold
+		var mine: int = state.gold - share * back.size()
+		guild.gold += mine
 		guild.potions += state.potions
 		Guild.add_scrolls(guild.scrolls, state.scrolls)
 		guild.stash.append_array(state.loot)
-		lines.append(Lang.f("Rapporté au coffre : %d po, %d objet(s), %d potion(s).", [state.gold, state.loot.size(), state.potions]))
+		lines.append(Lang.f("Rapporté au coffre : %d po, %d objet(s), %d potion(s).", [mine, state.loot.size(), state.potions]))
+		if not back.is_empty():
+			lines.append(Lang.f("Or partagé : %d po pour chacun des %d autre(s) joueur(s).", [share, back.size()]))
 	else:
 		lines.append(Lang.t("L'or, le butin et l'équipement du groupe sont perdus dans le donjon."))
 	var prime := 0
@@ -220,6 +245,19 @@ func finish_expedition() -> String:
 	save_guild()
 	delete_save("auto")
 	return "\n".join(lines)
+
+
+## Reporte dans la guilde un héros rentré d'expédition (c : son état à la fin).
+func _bring_back(h: Creature, c: Creature, lost: bool, now: float) -> void:
+	for prop in ["level", "xp", "max_hp", "abilities", "slots_max", "equipment"]:
+		var v = c.get(prop)
+		h.set(prop, v.duplicate(true) if v is Dictionary else v)
+	h.dead = c.dead or lost
+	guild.returned[h.uid] = now   # les sauvegardes de cette expédition sont périmées
+	h.hp = h.max_hp
+	h.slots = h.slots_max
+	if lost:
+		h.equipment = {}
 
 
 ## Envoie une action du joueur local. Chez un joueur qui a rejoint une partie, l'action part vers
@@ -330,8 +368,15 @@ var lobby_owners: Dictionary = {}
 var lobby: Dictionary = {}
 ## Raison donnée par l'hôte qui a refusé ce joueur (version différente...), "" sinon.
 var refused_reason := ""
-## Propriétaires à appliquer à la prochaine expédition lancée ou reprise (uid -> joueur).
+## Propriétaires à appliquer à la prochaine expédition lancée (uid -> joueur).
 var _net_owners: Dictionary = {}
+## (Hôte) Héros amenés au salon par les autres joueurs : joueur -> dictionnaire du héros.
+var lobby_guests: Dictionary = {}
+## (Joueur qui a rejoint) Héros de sa guilde qu'il amène (uid), 0 si aucun.
+var my_hero_uid := 0
+## (Joueur qui a rejoint) Bilan du retour de son héros, reçu de l'hôte à la fin de l'expédition.
+var guest_summary := ""
+var _pending_guests: Dictionary = {}
 
 
 ## Héberge une partie : les autres joueurs peuvent la rejoindre sur ce port.
@@ -380,6 +425,9 @@ func leave_game() -> void:
 	_relay = null
 	chat_lines = []
 	_chat_tokens = {}
+	lobby_guests = {}
+	my_hero_uid = 0
+	guest_summary = ""
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -415,9 +463,7 @@ func _on_peer_disconnected(id: int) -> void:
 		return
 	peers.erase(id)
 	player_names.erase(id)
-	for uid in lobby_owners.keys():
-		if lobby_owners[uid] == id:
-			lobby_owners[uid] = 1
+	lobby_guests.erase(id)
 	if playing and state != null:
 		# Ses héros reviennent à l'hôte : la partie ne reste pas bloquée sur son tour.
 		var n := 0
@@ -498,6 +544,7 @@ func _rpc_sync(packed: PackedByteArray, size: int) -> void:
 	_seen_log = state.log_total
 	if data.get("full", false):
 		# Nouvelle expédition ou partie rechargée : l'écran reprend le journal depuis l'état reçu.
+		guest_summary = ""
 		state_reset.emit()
 		_emit([], data.get("sounds", []), data.get("fx", []))
 	else:
@@ -505,9 +552,9 @@ func _rpc_sync(packed: PackedByteArray, size: int) -> void:
 
 
 # ---------------------------------------------------------------- salon
-# Avant l'expédition, les joueurs se retrouvent au salon : chacun donne son nom, l'hôte choisit
-# le groupe (héros de sa guilde, difficulté, contrat) et qui contrôle chaque héros ; un joueur
-# peut aussi prendre un héros encore à l'hôte, ou le lui rendre. L'hôte lance l'expédition
+# Avant l'expédition, les joueurs se retrouvent au salon : chacun donne son nom et amène un héros
+# de sa propre guilde (l'hôte aussi, qui choisit en plus la difficulté et le contrat) ; à la fin,
+# chaque héros rentre dans la guilde de son joueur avec sa part de l'or. L'hôte lance l'expédition
 # (start_net_expedition) ou reprend celle qu'il a en cours ; à la fin, back_to_lobby ramène
 # tout le monde au salon pour la suivante.
 
@@ -531,12 +578,24 @@ func _clean_name(text: String, peer: int) -> String:
 	return n
 
 
-## Propriétaire d'un héros au début d'une expédition ou d'une partie rechargée : choix du salon
-## (aussi pour une partie chargée par l'hôte en cours d'expédition), sinon le joueur local.
+## Propriétaire d'un héros au début d'une expédition ou d'une partie rechargée. En solo : le
+## joueur local (tous les héros). Chez l'hôte : les siens pour lui, celui d'un autre joueur pour ce
+## joueur (au départ, celui qui l'a amené ; à la reprise, celui qui porte le même nom), sinon l'hôte.
 func _owner_for(h: Creature) -> int:
-	var src := _net_owners if not _net_owners.is_empty() or net_role != "host" or not playing else lobby_owners
-	var p := int(src.get(h.uid, local_peer))
-	return p if net_role != "host" or p in peers else 1
+	if net_role != "host":
+		return local_peer
+	var p := int(_net_owners.get(h.uid, 1))
+	if h.uid < 0 and not _net_owners.has(h.uid) and state != null:
+		p = _peer_named(str(state.guests.get(h.uid, {}).get("name", "")))
+	return p if p in peers else 1
+
+
+## (Hôte) Joueur connecté qui porte ce nom (pas l'hôte), 1 sinon.
+func _peer_named(text: String) -> int:
+	for id in peers:
+		if id != 1 and text != "" and str(player_names.get(id, "")) == text:
+			return id
+	return 1
 
 
 ## État du salon, tel que les joueurs le voient. Chez l'hôte, calculé ; ailleurs, le dernier reçu.
@@ -548,7 +607,11 @@ func lobby_view() -> Dictionary:
 		var h := guild.hero(uid) if guild != null else null
 		if h == null or h.dead:
 			continue
-		party.append({"uid": uid, "name": h.name, "cls": h.cls, "level": h.level, "owner": int(lobby_owners.get(uid, 1))})
+		party.append({"uid": uid, "name": h.name, "cls": h.cls, "level": h.level, "owner": 1})
+	for id in peers:
+		if lobby_guests.has(id):
+			var g: Dictionary = lobby_guests[id]
+			party.append({"uid": -id, "name": str(g.get("name", "")), "cls": str(g.get("cls", "")), "level": int(g.get("level", 1)), "owner": id})
 	var players: Array = []
 	for id in peers:
 		players.append([id, player_label(id)])
@@ -575,38 +638,33 @@ func _broadcast_lobby() -> void:
 func set_lobby_party(uids: Array, difficulty: String = "normal", contract_index: int = -1) -> void:
 	if net_role != "host":
 		return
-	lobby_uids = uids.duplicate()
+	lobby_uids = uids.slice(0, 1)   # en multijoueur, chacun amène un seul héros, l'hôte aussi
 	lobby_difficulty = difficulty
 	lobby_contract = contract_index
-	for uid in lobby_owners.keys():
-		if not uid in lobby_uids:
-			lobby_owners.erase(uid)
 	_broadcast_lobby()
 
 
-## (Hôte) Confie un héros du groupe à un joueur (1 : l'hôte le garde). Un joueur qui a rejoint ne
-## joue qu'un héros : celui qu'il avait revient à l'hôte. L'hôte garde tous les héros non confiés.
-func set_lobby_owner(uid: int, peer: int) -> bool:
-	if net_role != "host" or not uid in lobby_uids or not peer in peers:
-		return false
-	_give_hero(uid, peer)
-	_broadcast_lobby()
-	return true
+## (Joueur qui a rejoint) Amène ce héros de sa propre guilde dans la partie (0 : n'en amène plus).
+## Il est renvoyé à l'hôte, qui le garde pour la prochaine expédition.
+func bring_hero(uid: int) -> void:
+	if net_role != "client":
+		return
+	var h := guild.hero(uid) if guild != null and uid > 0 else null
+	if h != null and h.dead:
+		h = null
+	my_hero_uid = h.uid if h != null else 0
+	_rpc_bring.rpc_id(1, h.to_dict() if h != null else {})
 
 
-func _give_hero(uid: int, peer: int) -> void:
-	if peer != 1:
-		for other in lobby_owners.keys():
-			if other != uid and int(lobby_owners[other]) == peer:
-				lobby_owners[other] = 1
-	lobby_owners[uid] = peer
-
-
-## (Joueur qui a rejoint) Demande à prendre un héros encore à l'hôte (à la place de celui qu'il
-## avait : un héros par joueur), ou à le lui rendre.
-func claim_hero(uid: int, take: bool) -> void:
-	if net_role == "client":
-		_rpc_claim.rpc_id(1, uid, take)
+## Héros reçu d'un joueur, s'il est plausible ; null sinon.
+static func guest_hero(data: Dictionary) -> Creature:
+	if not GameData.CLASSES.has(str(data.get("cls", ""))) or not GameData.RACES.has(str(data.get("race", ""))):
+		return null
+	var lvl := int(data.get("level", 0))
+	if lvl < 1 or lvl > GameData.MAX_LEVEL or bool(data.get("dead", false)) or str(data.get("name", "")).strip_edges() == "":
+		return null
+	var c := Creature.from_dict(data)
+	return c if c != null and c.max_hp > 0 else null
 
 
 ## (Hôte) Lance l'expédition préparée au salon, pour tous les joueurs.
@@ -614,25 +672,28 @@ func start_net_expedition() -> bool:
 	if net_role != "host" or lobby_view()["party"].is_empty():
 		return false
 	var uids: Array = []
+	var guests: Array = []
 	for p in lobby_view()["party"]:
-		uids.append(p["uid"])
+		if int(p["owner"]) == 1:
+			uids.append(p["uid"])
+		else:
+			guests.append({"peer": int(p["owner"]), "name": player_label(int(p["owner"])), "hero": lobby_guests[int(p["owner"])]})
 	playing = true
-	_net_owners = lobby_owners.duplicate()
-	start_expedition(uids, 0, lobby_difficulty, lobby_contract)
+	_net_owners = {}
+	start_expedition(uids, 0, lobby_difficulty, lobby_contract, guests)
 	_net_owners = {}
 	_broadcast_lobby()
 	return true
 
 
-## (Hôte) Reprend pour tous l'expédition en cours de l'hôte (sauvegarde la plus récente) ; les
-## héros du groupe du salon gardent le joueur choisi, les autres reviennent à l'hôte.
+## (Hôte) Reprend pour tous l'expédition en cours de l'hôte (sauvegarde la plus récente) ; chaque
+## joueur retrouve le héros qu'il avait amené (d'après son nom), les autres reviennent à l'hôte.
 func resume_net_expedition() -> bool:
 	if net_role != "host":
 		return false
 	playing = true
-	_net_owners = lobby_owners.duplicate()
-	var ok := load_game()
 	_net_owners = {}
+	var ok := load_game()
 	if not ok:
 		playing = false
 	_broadcast_lobby()
@@ -664,7 +725,12 @@ func _rpc_hello(name_text: String, version: String) -> void:
 	for line in chat_lines.slice(-20):
 		_rpc_chat_line.rpc_id(id, line)
 	if playing and state != null:
-		_sync_all([], [], [])   # les autres voient son nom à côté de ses héros
+		# Un joueur qui revient (même nom) retrouve le héros qu'il avait amené.
+		for h in state.heroes():
+			if h.uid < 0 and h.owner_peer == 1 and str(state.guests.get(h.uid, {}).get("name", "")) == player_names[id]:
+				h.owner_peer = id
+				state.say(Lang.f("%s est de retour et reprend %s.", [player_names[id], h.name]))
+		_flush()   # les autres voient son nom à côté de ses héros
 	_broadcast_lobby()
 
 
@@ -674,16 +740,42 @@ func _kick(id: int) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_claim(uid: int, take: bool) -> void:
-	if net_role != "host" or playing or not uid in lobby_uids:
+func _rpc_bring(data: Dictionary) -> void:
+	if net_role != "host":
 		return
 	var id := multiplayer.get_remote_sender_id()
-	var cur := int(lobby_owners.get(uid, 1))
-	if take and cur == 1:
-		_give_hero(uid, id)
-	elif not take and cur == id:
-		lobby_owners[uid] = 1
+	if data.is_empty() or guest_hero(data) == null:
+		lobby_guests.erase(id)
+	else:
+		lobby_guests[id] = data.duplicate(true)
 	_broadcast_lobby()
+
+
+## (Joueur qui a rejoint) Fin de l'expédition : son héros rentre dans sa guilde, avec sa part de l'or.
+@rpc("authority", "call_remote", "reliable")
+func _rpc_hero_back(data: Dictionary, uid: int, gold: int, lost: bool) -> void:
+	if net_role != "client":
+		return
+	if guild == null:
+		load_guild()
+	var c := Creature.from_dict(data)
+	var h := guild.hero(uid)
+	if h == null:
+		h = Creature.from_dict(data)   # renvoyé de la guilde entre-temps : il y revient
+		guild.recruit(h)
+	_bring_back(h, c, lost, Time.get_unix_time_from_system())
+	guild.gold += gold
+	save_guild()
+	var lines: Array = [Lang.f("%s est mort (le temple de votre guilde peut le ramener à la vie).", [h.name]) if h.dead else Lang.f("%s est de retour dans votre guilde, niveau %d.", [h.name, h.level])]
+	if gold > 0:
+		lines.append(Lang.f("Votre part de l'or : %d po.", [gold]))
+	if lost:
+		lines.append(Lang.t("Son équipement est perdu dans le donjon."))
+	guest_summary = "\n".join(lines)
+	# Prêt pour la suite : le héros, mis à jour, reste amené (ou n'est plus amené s'il est mort).
+	if my_hero_uid == h.uid or my_hero_uid == uid:
+		bring_hero(0 if h.dead else h.uid)
+	state_changed.emit()
 
 
 @rpc("authority", "call_remote", "reliable")

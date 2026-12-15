@@ -121,9 +121,9 @@ func _run() -> void:
 	var host := _make("Hote", GUILD_FILES[0], "Alice")
 	var cli := _make("Client", GUILD_FILES[1], "Bob")
 	var uids: Array = []
-	for sp in [["Brak", "nain", "guerrier"], ["Lia", "elfe", "magicien"]]:
+	for sp in [["Brak", "nain", "guerrier", host], ["Lia", "elfe", "magicien", cli]]:
 		var hero := Creature.make_hero(sp[0], sp[1], sp[2], GameData.assign_scores(sp[2], GameData.STANDARD_ARRAY))
-		host.guild.recruit(hero)
+		sp[3].guild.recruit(hero)
 		uids.append(hero.uid)
 	check(host.host_online() == OK, "l'hôte ouvre une partie en ligne")
 	ok = await _until(func(): return host.net_code != "")
@@ -138,10 +138,10 @@ func _run() -> void:
 	ok = await _until(func(): return int(_game(h2, code).get("joueurs", 0)) == 2)
 	check(ok, "liste du menu à jour : 2 joueurs")
 
-	host.set_lobby_party(uids, "facile", -1)
+	host.set_lobby_party([uids[0]], "facile", -1)
+	cli.bring_hero(uids[1])
 	ok = await _until(func(): return cli.lobby.get("party", []).size() == 2)
-	check(ok, "le joueur voit le groupe choisi")
-	check(host.set_lobby_owner(uids[1], cli.local_peer), "l'hôte confie Lia au joueur")
+	check(ok, "le joueur voit le groupe : le héros de l'hôte et celui qu'il amène")
 	ok = await _until(func(): return _game(h2, code).get("titre", "") == "facile")
 	check(ok, "difficulté affichée dans la liste")
 

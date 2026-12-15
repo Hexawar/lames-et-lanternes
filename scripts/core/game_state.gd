@@ -82,6 +82,10 @@ var difficulty: String = "normal"
 var theme: String = "donjon"
 ## Contrat de la guilde accepté pour cette expédition ({} : expédition libre). Voir Contracts.
 var contract: Dictionary = {}
+## Héros amenés par les autres joueurs d'une partie en réseau (uid négatif dans l'expédition) :
+## uid -> {"name": nom du joueur, "uid": uid du héros dans sa propre guilde}. Ils ne rentrent pas
+## dans la guilde de l'hôte : chacun revient dans celle de son joueur.
+var guests: Dictionary = {}
 ## Nombre d'étages de l'expédition (le dernier abrite le seigneur) : GameData.FLOORS, ou celui
 ## du chapitre de campagne.
 var floors: int = GameData.FLOORS
@@ -3880,7 +3884,7 @@ func to_dict() -> Dictionary:
 		"victory": victory, "boss_killed": boss_killed, "boss_looted": boss_looted,
 		"loot": loot.duplicate(true), "depth": depth, "settled": settled, "difficulty": difficulty,
 		"theme": theme, "owned_uniques": owned_uniques.duplicate(), "contract": contract.duplicate(true), "stats": stats.duplicate(),
-		"floors": floors,
+		"floors": floors, "guests": guests.duplicate(true),
 	}
 
 
@@ -3918,6 +3922,9 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.loot = (d.get("loot", []) as Array).duplicate(true)
 	s.owned_uniques = (d.get("owned_uniques", []) as Array).duplicate()
 	s.contract = (d.get("contract", {}) as Dictionary).duplicate(true)
+	var g: Dictionary = d.get("guests", {})
+	for k in g:
+		s.guests[int(k)] = (g[k] as Dictionary).duplicate(true)
 	s.floors = int(d.get("floors", GameData.FLOORS))
 	s.stats = (d.get("stats", {}) as Dictionary).duplicate()
 	s.depth = d.get("depth", s.floor_num)

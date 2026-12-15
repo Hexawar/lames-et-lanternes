@@ -80,8 +80,8 @@ func _ready() -> void:
 		_build_tutorial(v, living.is_empty())
 
 	_build_gallery(v, living)
-	# par défaut, les 4 premiers sont choisis
-	for h in living.slice(0, MAX_PARTY):
+	# par défaut, les 4 premiers sont choisis (le premier seulement pour le multijoueur)
+	for h in living.slice(0, max_party()):
 		_checks[h.uid].button_pressed = true
 	if not living.is_empty():
 		focus_uid = living[0].uid
@@ -357,6 +357,11 @@ func _make_tile(h: Creature) -> Button:
 	b.toggled.connect(func(on: bool):
 		_order.erase(uid)
 		if on:
+			if for_lobby:   # multijoueur : un seul héros, choisir un autre remplace le premier
+				for other in _checks:
+					if other != uid and _checks[other].button_pressed:
+						_checks[other].set_pressed_no_signal(false)
+						_order.erase(other)
 			_order.append(uid)
 		focus_uid = uid
 		_update())
@@ -386,6 +391,8 @@ func show_sheet(uid: int) -> void:
 		sheet_status.text = "[color=#ffd75e]N° 1 du groupe : il mène la marche.[/color] [color=#9a9aa8]Cliquez sa figurine pour le retirer.[/color]"
 	elif pos > 0:
 		sheet_status.text = Lang.f("[color=#ffd75e]N° %d du groupe.[/color] [color=#9a9aa8]Cliquez sa figurine pour le retirer.[/color]", [(pos + 1)])
+	elif for_lobby:
+		sheet_status.text = Lang.t("[color=#9a9aa8]Cliquez sa figurine pour l'amener à la place de votre héros actuel.[/color]") if not selected().is_empty() else "[color=#9a9aa8]Cliquez sa figurine pour l'ajouter au groupe.[/color]"
 	elif selected().size() >= MAX_PARTY:
 		sheet_status.text = Lang.f("[color=#ff8a6a]Le groupe est complet (%d héros) : retirez-en un pour lui faire de la place.[/color]", [MAX_PARTY])
 	else:
@@ -454,6 +461,11 @@ func recruit_starter_party() -> void:
 	reload_requested.emit()
 
 
+## Nombre de héros qu'on peut choisir : 4, ou 1 pour le multijoueur (chaque joueur amène le sien).
+func max_party() -> int:
+	return 1 if for_lobby else MAX_PARTY
+
+
 ## Héros choisis, dans l'ordre de marche.
 func selected() -> Array:
 	return _order.filter(func(uid): return _checks.has(uid) and _checks[uid].button_pressed)
@@ -465,18 +477,20 @@ func _update() -> void:
 	var sel := selected()
 	for uid in _checks:
 		var cb: Button = _checks[uid]
-		cb.disabled = not cb.button_pressed and sel.size() >= MAX_PARTY
+		cb.disabled = not cb.button_pressed and sel.size() >= MAX_PARTY and not for_lobby
 		cb.modulate = Color(1, 1, 1, 0.5) if cb.disabled else Color.WHITE
 		var pos := sel.find(uid)
 		_badges[uid].text = str(pos + 1) if pos >= 0 else ""
-	_count_label.text = Lang.f("Groupe : %d / %d", [sel.size(), MAX_PARTY])
+	_count_label.text = Lang.f("Votre héros : %d / %d", [sel.size(), 1]) if for_lobby else Lang.f("Groupe : %d / %d", [sel.size(), MAX_PARTY])
 	show_sheet(focus_uid)
 	start_btn.disabled = sel.is_empty()
-	start_btn.text = Lang.f("Choisir ce groupe (%d héros)", [sel.size()]) if for_lobby else Lang.f("Partir à l'aventure ! (%d héros)", [sel.size()])
+	start_btn.text = Lang.t("Amener ce héros") if for_lobby else Lang.f("Partir à l'aventure ! (%d héros)", [sel.size()])
 	_depth_label.text = Lang.f("Profondeur au 1er étage : %d", [start_depth(sel)]) if not sel.is_empty() else ""
 	_depth_label.tooltip_text = "Profondeur du donjon au premier étage avec ce groupe et cette difficulté : elle fixe les monstres rencontrés, l'or et le niveau des objets trouvés."
 	_update_contract(sel)
 	info.text = Lang.f("Partez avec 1 à 4 héros. Le donjon s'adapte à leur niveau selon la difficulté. Les %d potion(s) de la guilde partent avec le groupe. Butin et or ne sont rapportés qu'en cas de victoire ; un groupe vaincu est perdu.", [Session.guild.potions])
+	if for_lobby:
+		info.text = Lang.f("Multijoueur : chaque joueur amène un seul héros de sa guilde. Choisissez le vôtre, la difficulté et le contrat. Les %d potion(s) de votre guilde partent avec le groupe ; l'or rapporté est partagé entre les joueurs, le butin revient à votre guilde.", [Session.guild.potions])
 
 
 ## Description du contrat choisi, avec la prime pour ce groupe et cette difficulté.

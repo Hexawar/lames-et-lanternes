@@ -562,1380 +562,1380 @@ msgstr "%s (%d-square cone, %s, %s save DC %d for half, recharge 5-6)%s"
 msgid " — à recharger"
 msgstr " — recharging"
 
-#: scripts/core/game_state.gd:134
+#: scripts/core/game_state.gd:138
 msgid "Maëlle vous guide : l'escalier de chaque étage est repéré sur la carte dès votre arrivée."
 msgstr "Maëlle guides you: the stairs of every floor are marked on the map as soon as you arrive."
 
-#: scripts/core/game_state.gd:137
+#: scripts/core/game_state.gd:141
 msgid "La guilde vous confie %d potions de soins pour l'assaut."
 msgstr "The guild entrusts you with %d potions of healing for the assault."
 
-#: scripts/core/game_state.gd:139
+#: scripts/core/game_state.gd:143
 msgid "La Lanterne d'aube brille à votre côté : sa lumière tiendra la nuit en respect."
 msgstr "The Dawn Lantern shines at your side: its light will hold the night at bay."
 
-#: scripts/core/game_state.gd:140
+#: scripts/core/game_state.gd:144
 msgid "[b]%s[/b] Trouvez l'escalier (>) de chaque étage et terrassez le seigneur du donjon au niveau %d."
 msgstr "[b]%s[/b] Find the stairs (>) on each floor and defeat the dungeon lord on floor %d."
 
-#: scripts/core/game_state.gd:142
+#: scripts/core/game_state.gd:146
 msgid "[color=%s][b]%s (%s)[/b] : %s Prime : %d po.[/color]"
 msgstr "[color=%s][b]%s (%s)[/b]: %s Bounty: %d gp.[/color]"
 
-#: scripts/core/game_state.gd:142
+#: scripts/core/game_state.gd:146
 msgid "Objectif"
 msgstr "Goal"
 
-#: scripts/core/game_state.gd:142
+#: scripts/core/game_state.gd:146
 msgid "Contrat"
 msgstr "Contract"
 
-#: scripts/core/game_state.gd:180
+#: scripts/core/game_state.gd:184
 msgid "Contrat %s : "
 msgstr "%s contract: "
 
-#: scripts/core/game_state.gd:182
+#: scripts/core/game_state.gd:186
 msgid "Chapitre %d : "
 msgstr "Chapter %d: "
 
-#: scripts/core/game_state.gd:184
+#: scripts/core/game_state.gd:188
 msgid "manqué, à retenter"
 msgstr "failed, to be retried"
 
-#: scripts/core/game_state.gd:184
+#: scripts/core/game_state.gd:188
 msgid "rompu"
 msgstr "broken"
 
-#: scripts/core/game_state.gd:188
+#: scripts/core/game_state.gd:192
 msgid "aucun héros mort"
 msgstr "no hero dead"
 
-#: scripts/core/game_state.gd:188
+#: scripts/core/game_state.gd:192
 msgid "%s mort, à ramener à la vie"
 msgstr "%s dead, to be brought back to life"
 
-#: scripts/core/game_state.gd:192
+#: scripts/core/game_state.gd:196
 msgid "prisonnier libéré"
 msgstr "prisoner freed"
 
-#: scripts/core/game_state.gd:192
+#: scripts/core/game_state.gd:196
 msgid "prisonnier à libérer à l'étage %d"
 msgstr "prisoner to free on floor %d"
 
-#: scripts/core/game_state.gd:194
+#: scripts/core/game_state.gd:198
 msgid "relique trouvée"
 msgstr "relic found"
 
-#: scripts/core/game_state.gd:194
+#: scripts/core/game_state.gd:198
 msgid "relique cachée à l'étage %d"
 msgstr "relic hidden on floor %d"
 
-#: scripts/core/game_state.gd:196
+#: scripts/core/game_state.gd:200
 msgid "aucun repos"
 msgstr "no rest"
 
-#: scripts/core/game_state.gd:198
+#: scripts/core/game_state.gd:202
 msgid "seigneur vaincu"
 msgstr "lord defeated"
 
-#: scripts/core/game_state.gd:198
+#: scripts/core/game_state.gd:202
 msgid "vaincre %s"
 msgstr "defeat %s"
 
-#: scripts/core/game_state.gd:198
-#: scripts/core/game_state.gd:295
+#: scripts/core/game_state.gd:202
+#: scripts/core/game_state.gd:299
 msgid "le seigneur du donjon"
 msgstr "the dungeon lord"
 
-#: scripts/core/game_state.gd:207
+#: scripts/core/game_state.gd:211
 msgid "[color=%s][b]Chapitre manqué[/b] : %s Il faudra le retenter.[/color]"
 msgstr "[color=%s][b]Chapter failed[/b]: %s You will have to try it again.[/color]"
 
-#: scripts/core/game_state.gd:209
+#: scripts/core/game_state.gd:213
 msgid "[color=%s][b]Contrat rompu[/b] : %s Pas de prime pour cette expédition.[/color]"
 msgstr "[color=%s][b]Contract broken[/b]: %s No bounty for this expedition.[/color]"
 
-#: scripts/core/game_state.gd:264
+#: scripts/core/game_state.gd:268
 msgid "[color=%s][b]Objectif du contrat rempli[/b] : %s Il reste à revenir victorieux pour toucher la prime.[/color]"
 msgstr "[color=%s][b]Contract goal achieved[/b]: %s Now return victorious to collect the bounty.[/color]"
 
-#: scripts/core/game_state.gd:295
+#: scripts/core/game_state.gd:299
 msgid "[color=%s][b]Étage %d[/b] — Un grondement résonne : %s vous attend quelque part ici.[/color]"
 msgstr "[color=%s][b]Floor %d[/b] — A rumble echoes: %s awaits you somewhere here.[/color]"
 
-#: scripts/core/game_state.gd:297
+#: scripts/core/game_state.gd:301
 msgid "[color=%s][b]Étage %d[/b][/color] — %s"
 msgstr "[color=%s][b]Floor %d[/b][/color] — %s"
 
-#: scripts/core/game_state.gd:361
+#: scripts/core/game_state.gd:365
 msgid "seigneur du donjon"
 msgstr "dungeon lord"
 
-#: scripts/core/game_state.gd:818
+#: scripts/core/game_state.gd:822
 msgid "%s repère un piège"
 msgstr "%s spots a trap"
 
-#: scripts/core/game_state.gd:825
+#: scripts/core/game_state.gd:829
 msgid "%s remarque"
 msgstr "%s notices"
 
-#: scripts/core/game_state.gd:842
+#: scripts/core/game_state.gd:846
 msgid "[color=%s]%s : %s ![/color] Contournez-le, ou désamorcez-le [b][N][/b]."
 msgstr "[color=%s]%s: %s![/color] Go around it, or disarm it [b][N][/b]."
 
-#: scripts/core/game_state.gd:849
+#: scripts/core/game_state.gd:853
 msgid "[color=%s]%s une porte secrète dans le mur ![/color]"
 msgstr "[color=%s]%s a secret door in the wall![/color]"
 
-#: scripts/core/game_state.gd:856
+#: scripts/core/game_state.gd:860
 msgid "Pas le temps de fouiller en plein combat !"
 msgstr "No time to search in the middle of a fight!"
 
-#: scripts/core/game_state.gd:861
+#: scripts/core/game_state.gd:865
 msgid "Le groupe fouille les environs..."
 msgstr "The party searches the surroundings..."
 
-#: scripts/core/game_state.gd:873
+#: scripts/core/game_state.gd:877
 msgid "%s découvre un piège"
 msgstr "%s discovers a trap"
 
-#: scripts/core/game_state.gd:884
+#: scripts/core/game_state.gd:888
 msgid "%s découvre"
 msgstr "%s discovers"
 
-#: scripts/core/game_state.gd:886
+#: scripts/core/game_state.gd:890
 msgid "Rien de suspect."
 msgstr "Nothing suspicious."
 
-#: scripts/core/game_state.gd:911
+#: scripts/core/game_state.gd:915
 msgid "Impossible de désamorcer un piège en plein combat."
 msgstr "You can't disarm a trap in the middle of a fight."
 
-#: scripts/core/game_state.gd:924
+#: scripts/core/game_state.gd:928
 msgid "Aucun piège repéré au contact du groupe."
 msgstr "No spotted trap next to the party."
 
-#: scripts/core/game_state.gd:936
+#: scripts/core/game_state.gd:940
 msgid "%s bénéficie de l'assistance : +%d."
 msgstr "%s gets help: +%d."
 
-#: scripts/core/game_state.gd:942
+#: scripts/core/game_state.gd:946
 msgid "[color=%s]%s désamorce le piège (%s) : %d contre DD %d. Chaque héros gagne %d PX.[/color]"
 msgstr "[color=%s]%s disarms the trap (%s): %d vs DC %d. Each hero gains %d XP.[/color]"
 
-#: scripts/core/game_state.gd:946
+#: scripts/core/game_state.gd:950
 msgid "[color=%s]%s rate son coup (%d contre DD %d) et déclenche le piège ![/color]"
 msgstr "[color=%s]%s fumbles (%d vs DC %d) and sets off the trap![/color]"
 
-#: scripts/core/game_state.gd:949
+#: scripts/core/game_state.gd:953
 msgid "%s n'arrive pas à désamorcer le piège (%s) : %d contre DD %d. Vous pouvez réessayer."
 msgstr "%s fails to disarm the trap (%s): %d vs DC %d. You can try again."
 
-#: scripts/core/game_state.gd:968
+#: scripts/core/game_state.gd:972
 msgid "[color=%s][b]Piège ![/b] %s : %s (%s).[/color]"
 msgstr "[color=%s][b]Trap![/b] %s: %s (%s).[/color]"
 
-#: scripts/core/game_state.gd:990
+#: scripts/core/game_state.gd:994
 msgid "  Les fléchettes manquent %s (%d contre CA %d)."
 msgstr "  The darts miss %s (%d vs AC %d)."
 
-#: scripts/core/game_state.gd:997
+#: scripts/core/game_state.gd:1001
 msgid "  %s : %s contre DD %d — esquive tout (dérobade) !"
 msgstr "  %s: %s vs DC %d — dodges it all (Evasion)!"
 
-#: scripts/core/game_state.gd:1003
+#: scripts/core/game_state.gd:1007
 msgid "  %s : %s contre DD %d — se rattrape de justesse !"
 msgstr "  %s: %s vs DC %d — narrowly avoids it!"
 
-#: scripts/core/game_state.gd:1006
+#: scripts/core/game_state.gd:1010
 msgid "  [color=%s]%s : %s contre DD %d — %d dégâts %s.[/color]"
 msgstr "  [color=%s]%s: %s vs DC %d — %d %s damage.[/color]"
 
-#: scripts/core/game_state.gd:1018
+#: scripts/core/game_state.gd:1022
 msgid "[color=%s]Personne n'est plus debout pour secourir les blessés...[/color]"
 msgstr "[color=%s]No one is left standing to help the wounded...[/color]"
 
-#: scripts/core/game_state.gd:1027
+#: scripts/core/game_state.gd:1031
 msgid "%s est relevé par ses compagnons avec 1 PV."
 msgstr "%s is helped up by their companions with 1 HP."
 
-#: scripts/core/game_state.gd:1127
+#: scripts/core/game_state.gd:1131
 msgid "%s (%s, %s %s, DD %d)"
 msgstr "%s (%s, %s %s, DC %d)"
 
-#: scripts/core/game_state.gd:1128
+#: scripts/core/game_state.gd:1132
 msgid "Déjà tenté."
 msgstr "Already tried."
 
-#: scripts/core/game_state.gd:1131
+#: scripts/core/game_state.gd:1135
 msgid "Boire à la fontaine"
 msgstr "Drink from the fountain"
 
-#: scripts/core/game_state.gd:1132
+#: scripts/core/game_state.gd:1136
 msgid "Tout le groupe boit. Effet au hasard : eau croupie (poison), soins, ou eau miraculeuse (PV et sorts restaurés, parfois des PX)."
 msgstr "The whole party drinks. Random effect: stagnant water (poison), healing, or miraculous water (HP and spells restored, sometimes XP)."
 
-#: scripts/core/game_state.gd:1133
+#: scripts/core/game_state.gd:1137
 msgid "Remplir une fiole"
 msgstr "Fill a vial"
 
-#: scripts/core/game_state.gd:1134
+#: scripts/core/game_state.gd:1138
 msgid "Une potion de soins de plus. La fontaine se tarit ensuite."
 msgstr "One more potion of healing. The fountain then runs dry."
 
-#: scripts/core/game_state.gd:1136
+#: scripts/core/game_state.gd:1140
 msgid "Prier"
 msgstr "Pray"
 
-#: scripts/core/game_state.gd:1136
+#: scripts/core/game_state.gd:1140
 #: scripts/data/game_data.gd:10
 msgid "Sagesse"
 msgstr "Wisdom"
 
-#: scripts/core/game_state.gd:1136
+#: scripts/core/game_state.gd:1140
 msgid "Réussite : bénédiction jusqu'à la fin de l'étage (+1d4 aux attaques avec une arme et aux jets de sauvegarde). Le clerc et le paladin ajoutent leur maîtrise."
 msgstr "Success: blessing until the end of the floor (+1d4 to weapon attacks and saving throws). The Cleric and the Paladin add their proficiency."
 
-#: scripts/core/game_state.gd:1138
+#: scripts/core/game_state.gd:1142
 msgid "Faire une offrande (%d po)"
 msgstr "Make an offering (%d gp)"
 
-#: scripts/core/game_state.gd:1139
+#: scripts/core/game_state.gd:1143
 msgid "Pas assez d'or (%d po)."
 msgstr "Not enough gold (%d gp)."
 
-#: scripts/core/game_state.gd:1139
+#: scripts/core/game_state.gd:1143
 msgid "Bénédiction assurée jusqu'à la fin de l'étage."
 msgstr "Guaranteed blessing until the end of the floor."
 
-#: scripts/core/game_state.gd:1140
+#: scripts/core/game_state.gd:1144
 msgid "Piller l'autel"
 msgstr "Loot the altar"
 
-#: scripts/core/game_state.gd:1141
+#: scripts/core/game_state.gd:1145
 msgid "De l'or... mais les gardiens de l'autel se réveillent : combat !"
 msgstr "Gold... but the altar's guardians awaken: fight!"
 
-#: scripts/core/game_state.gd:1143
+#: scripts/core/game_state.gd:1147
 msgid "Briser les chaînes"
 msgstr "Break the chains"
 
-#: scripts/core/game_state.gd:1143
+#: scripts/core/game_state.gd:1147
 #: scripts/data/game_data.gd:9
 msgid "Force"
 msgstr "Strength"
 
-#: scripts/core/game_state.gd:1143
+#: scripts/core/game_state.gd:1147
 msgid "Réussite : le prisonnier, libéré, vous révèle les pièges et passages secrets de l'étage et vous donne sa bourse. Échec : le vacarme attire des monstres."
 msgstr "Success: the freed prisoner reveals the floor's traps and secret passages and gives you their purse. Failure: the racket attracts monsters."
 
-#: scripts/core/game_state.gd:1144
+#: scripts/core/game_state.gd:1148
 msgid "Crocheter les fers"
 msgstr "Pick the shackles"
 
-#: scripts/core/game_state.gd:1144
+#: scripts/core/game_state.gd:1148
 #: scripts/data/game_data.gd:9
 msgid "Dextérité"
 msgstr "Dexterity"
 
-#: scripts/core/game_state.gd:1144
+#: scripts/core/game_state.gd:1148
 msgid "Même récompense. Échec : le crochet se brise, sans autre danger."
 msgstr "Same reward. Failure: the lockpick breaks, with no other danger."
 
-#: scripts/core/game_state.gd:1146
+#: scripts/core/game_state.gd:1150
 msgid "Déchiffrer"
 msgstr "Decipher"
 
-#: scripts/core/game_state.gd:1146
+#: scripts/core/game_state.gd:1150
 #: scripts/data/game_data.gd:10
 msgid "Intelligence"
 msgstr "Intelligence"
 
-#: scripts/core/game_state.gd:1146
+#: scripts/core/game_state.gd:1150
 msgid "Réussite : PX pour tout le groupe et un parchemin. Échec : le lecteur subit des dégâts psychiques. Le magicien ajoute sa maîtrise."
 msgstr "Success: XP for the whole party and a scroll. Failure: the reader takes psychic damage. The Wizard adds their proficiency."
 
-#: scripts/core/game_state.gd:1147
+#: scripts/core/game_state.gd:1151
 msgid "Emporter le grimoire (%d po)"
 msgstr "Take the grimoire (%d gp)"
 
-#: scripts/core/game_state.gd:1148
+#: scripts/core/game_state.gd:1152
 msgid "Revendu au poids de l'or, sans le lire."
 msgstr "Sold for its weight in gold, unread."
 
-#: scripts/core/game_state.gd:1149
+#: scripts/core/game_state.gd:1153
 msgid "Partir"
 msgstr "Leave"
 
-#: scripts/core/game_state.gd:1149
+#: scripts/core/game_state.gd:1153
 msgid "Laisser l'événement tel quel : vous pourrez revenir plus tard."
 msgstr "Leave the event as it is: you can come back later."
 
-#: scripts/core/game_state.gd:1182
+#: scripts/core/game_state.gd:1186
 msgid "[color=%s]Vous remplissez une fiole d'eau scintillante : +1 potion de soins. La fontaine se tarit.[/color]"
 msgstr "[color=%s]You fill a vial with sparkling water: +1 potion of healing. The fountain runs dry.[/color]"
 
-#: scripts/core/game_state.gd:1188
+#: scripts/core/game_state.gd:1192
 msgid "%s prie devant l'autel (%s)."
 msgstr "%s prays before the altar (%s)."
 
-#: scripts/core/game_state.gd:1190
+#: scripts/core/game_state.gd:1194
 msgid "%s prie devant l'autel (%s), mais l'autel reste muet."
 msgstr "%s prays before the altar (%s), but the altar stays silent."
 
-#: scripts/core/game_state.gd:1194
+#: scripts/core/game_state.gd:1198
 msgid "Vous déposez %d pièces d'or dans la coupe d'offrande."
 msgstr "You place %d gold pieces in the offering bowl."
 
-#: scripts/core/game_state.gd:1200
+#: scripts/core/game_state.gd:1204
 msgid "[color=%s]Vous raflez les offrandes de l'autel : %d pièces d'or.[/color]"
 msgstr "[color=%s]You grab the altar's offerings: %d gold pieces.[/color]"
 
-#: scripts/core/game_state.gd:1201
+#: scripts/core/game_state.gd:1205
 msgid "[color=%s]Un grondement sacré ! Les gardiens de l'autel surgissent de l'ombre ![/color]"
 msgstr "[color=%s]A holy rumble! The altar's guardians burst from the shadows![/color]"
 
-#: scripts/core/game_state.gd:1209
+#: scripts/core/game_state.gd:1213
 msgid "[color=%s]%s tire sur les chaînes (%s), en vain : le vacarme attire des monstres ![/color]"
 msgstr "[color=%s]%s pulls at the chains (%s), in vain: the racket attracts monsters![/color]"
 
-#: scripts/core/game_state.gd:1210
+#: scripts/core/game_state.gd:1214
 msgid "[color=%s]Des monstres accourent ![/color]"
 msgstr "[color=%s]Monsters come running![/color]"
 
-#: scripts/core/game_state.gd:1212
+#: scripts/core/game_state.gd:1216
 msgid "%s s'acharne sur la serrure (%s) : le crochet se brise."
 msgstr "%s works at the lock (%s): the lockpick breaks."
 
-#: scripts/core/game_state.gd:1215
+#: scripts/core/game_state.gd:1219
 msgid "Impossible de libérer le prisonnier : vous devez l'abandonner à son sort."
 msgstr "Unable to free the prisoner: you must leave them to their fate."
 
-#: scripts/core/game_state.gd:1217
+#: scripts/core/game_state.gd:1221
 msgid "le prisonnier du contrat est abandonné."
 msgstr "the contract's prisoner has been abandoned."
 
-#: scripts/core/game_state.gd:1226
+#: scripts/core/game_state.gd:1230
 msgid "[color=%s]%s déchiffre le grimoire (%s) : chaque héros gagne %d PX, et une page se détache : %s (%s).[/color]"
 msgstr "[color=%s]%s deciphers the grimoire (%s): each hero gains %d XP, and a page comes loose: %s (%s).[/color]"
 
-#: scripts/core/game_state.gd:1232
+#: scripts/core/game_state.gd:1236
 msgid "[color=%s]Les runes se tordent sous les yeux de %s (%s) : %d dégâts psychiques ! Le grimoire tombe en cendres.[/color]"
 msgstr "[color=%s]The runes writhe before the eyes of %s (%s): %d psychic damage! The grimoire crumbles to ashes.[/color]"
 
-#: scripts/core/game_state.gd:1240
+#: scripts/core/game_state.gd:1244
 msgid "[color=%s]Vous emportez le grimoire : %d pièces d'or.[/color]"
 msgstr "[color=%s]You take the grimoire: %d gold pieces.[/color]"
 
-#: scripts/core/game_state.gd:1254
+#: scripts/core/game_state.gd:1258
 msgid " + %d (assistance)"
 msgstr " + %d (help)"
 
-#: scripts/core/game_state.gd:1255
+#: scripts/core/game_state.gd:1259
 msgid "%s%s%s = %d contre DD %d"
 msgstr "%s%s%s = %d vs DC %d"
 
-#: scripts/core/game_state.gd:1261
+#: scripts/core/game_state.gd:1265
 msgid "[color=%s]%s Une lumière dorée enveloppe le groupe : béni jusqu'à la fin de l'étage (+1d4 aux attaques avec une arme et aux jets de sauvegarde).[/color]"
 msgstr "[color=%s]%s A golden light envelops the party: blessed until the end of the floor (+1d4 to weapon attacks and saving throws).[/color]"
 
-#: scripts/core/game_state.gd:1271
+#: scripts/core/game_state.gd:1275
 msgid "[color=%s]L'eau est croupie ![/color]"
 msgstr "[color=%s]The water is stagnant![/color]"
 
-#: scripts/core/game_state.gd:1279
+#: scripts/core/game_state.gd:1283
 msgid "  [color=%s]%s : %s contre DD %d — %d dégâts de poison.[/color]"
 msgstr "  [color=%s]%s: %s vs DC %d — %d poison damage.[/color]"
 
-#: scripts/core/game_state.gd:1285
+#: scripts/core/game_state.gd:1289
 msgid "[color=%s]L'eau fraîche ravive le groupe.[/color]"
 msgstr "[color=%s]The fresh water revives the party.[/color]"
 
-#: scripts/core/game_state.gd:1292
+#: scripts/core/game_state.gd:1296
 msgid "[color=%s]Une eau miraculeuse ! PV et réserves de sorts restaurés%s.[/color]"
 msgstr "[color=%s]Miraculous water! HP and spell pools restored%s.[/color]"
 
-#: scripts/core/game_state.gd:1292
+#: scripts/core/game_state.gd:1296
 msgid ", et chaque héros gagne %d PX"
 msgstr ", and each hero gains %d XP"
 
-#: scripts/core/game_state.gd:1307
+#: scripts/core/game_state.gd:1311
 msgid "le prisonnier est libre."
 msgstr "the prisoner is free."
 
-#: scripts/core/game_state.gd:1325
+#: scripts/core/game_state.gd:1329
 msgid "[color=%s]%s %s ! Libéré, l'aventurier vous donne sa bourse (%d po) et vous indique %d piège%s et %d passage%s secret%s de l'étage. Chaque héros gagne %d PX.[/color]"
 msgstr "[color=%s]%s %s! Freed, the adventurer gives you their purse (%d gp) and points out %d trap%s and %d secret passage%s (hidden door%s) on this floor. Each hero gains %d XP.[/color]"
 
-#: scripts/core/game_state.gd:1326
+#: scripts/core/game_state.gd:1330
 msgid "brise les chaînes"
 msgstr "breaks the chains"
 
-#: scripts/core/game_state.gd:1326
+#: scripts/core/game_state.gd:1330
 msgid "crochète les fers"
 msgstr "picks the shackles"
 
-#: scripts/core/game_state.gd:1350
+#: scripts/core/game_state.gd:1354
 msgid "[color=%s]%s rejoint le combat ![/color]"
 msgstr "[color=%s]%s joins the fight![/color]"
 
-#: scripts/core/game_state.gd:1381
+#: scripts/core/game_state.gd:1385
 msgid "%s retrouve une inspiration (Inspiration supérieure)."
 msgstr "%s regains a Bardic Inspiration (Superior Inspiration)."
 
-#: scripts/core/game_state.gd:1384
+#: scripts/core/game_state.gd:1388
 msgid "%s retrouve 4 points de ki (Perfection de l'être)."
 msgstr "%s regains 4 ki points (Perfect Self)."
 
-#: scripts/core/game_state.gd:1398
+#: scripts/core/game_state.gd:1402
 msgid " (assistance)"
 msgstr " (help)"
 
-#: scripts/core/game_state.gd:1399
+#: scripts/core/game_state.gd:1403
 msgid "[color=%s][b]Combat ![/b][/color] Initiative (d20 + DEX) : %s"
 msgstr "[color=%s][b]Combat![/b][/color] Initiative (d20 + DEX): %s"
 
-#: scripts/core/game_state.gd:1462
+#: scripts/core/game_state.gd:1466
 msgid "%s se relève (%d case(s) de déplacement)."
 msgstr "%s stands up (%d square(s) of movement)."
 
-#: scripts/core/game_state.gd:1465
+#: scripts/core/game_state.gd:1469
 msgid "[color=%s]%s régénère 10 PV (%d/%d).[/color]"
 msgstr "[color=%s]%s regenerates 10 HP (%d/%d).[/color]"
 
-#: scripts/core/game_state.gd:1467
+#: scripts/core/game_state.gd:1471
 msgid "%s (Survivant)"
 msgstr "%s (Survivor)"
 
-#: scripts/core/game_state.gd:1472
+#: scripts/core/game_state.gd:1476
 msgid "%s (anneau de régénération) : %s"
 msgstr "%s (ring of regeneration): %s"
 
-#: scripts/core/game_state.gd:1477
+#: scripts/core/game_state.gd:1481
 msgid "[color=%s]— Round %d : tour de %s —[/color]"
 msgstr "[color=%s]— Round %d: %s's turn —[/color]"
 
-#: scripts/core/game_state.gd:1501
+#: scripts/core/game_state.gd:1505
 msgid "[color=%s]%s fuit, terrifié par la puissance divine.[/color]"
 msgstr "[color=%s]%s flees, terrified by divine power.[/color]"
 
-#: scripts/core/game_state.gd:1504
+#: scripts/core/game_state.gd:1508
 msgid "[color=%s]%s est %s et ne peut pas agir.[/color]"
 msgstr "[color=%s]%s is %s and cannot act.[/color]"
 
-#: scripts/core/game_state.gd:1509
+#: scripts/core/game_state.gd:1513
 msgid "[color=%s]%s obéit à l'injonction : il reste face contre terre et perd son tour.[/color]"
 msgstr "[color=%s]%s obeys the command: stays face down and loses their turn.[/color]"
 
-#: scripts/core/game_state.gd:1543
+#: scripts/core/game_state.gd:1547
 msgid "[color=%s][b]Plus aucun héros ne tient debout... L'aventure s'achève ici.[/b][/color]"
 msgstr "[color=%s][b]No hero is left standing... The adventure ends here.[/b][/color]"
 
-#: scripts/core/game_state.gd:1550
+#: scripts/core/game_state.gd:1554
 msgid "[color=%s]Le combat est terminé.[/color]"
 msgstr "[color=%s]The fight is over.[/color]"
 
-#: scripts/core/game_state.gd:1554
+#: scripts/core/game_state.gd:1558
 msgid "Les héros se remettent de leurs états (%s)."
 msgstr "The heroes recover from their conditions (%s)."
 
-#: scripts/core/game_state.gd:1570
+#: scripts/core/game_state.gd:1574
 msgid "%s récupère %d point(s) de réserve de sorts (magie de pacte)."
 msgstr "%s recovers %d spell pool point(s) (Pact Magic)."
 
-#: scripts/core/game_state.gd:1577
+#: scripts/core/game_state.gd:1581
 msgid "%s reprend connaissance avec 1 PV."
 msgstr "%s regains consciousness with 1 HP."
 
-#: scripts/core/game_state.gd:1582
+#: scripts/core/game_state.gd:1586
 msgid "[color=%s]Chaque héros gagne %d PX.[/color]"
 msgstr "[color=%s]Each hero gains %d XP.[/color]"
 
-#: scripts/core/game_state.gd:1591
+#: scripts/core/game_state.gd:1595
 msgid "[color=%s][b]Dans le trésor du seigneur du donjon : un objet unique, %s ![/b] (%s)[/color]"
 msgstr "[color=%s][b]In the dungeon lord's hoard: a unique item, %s![/b] (%s)[/color]"
 
-#: scripts/core/game_state.gd:239
+#: scripts/core/game_state.gd:243
 msgid "[color=%s][b]Le seigneur du donjon est vaincu ! Victoire ![/b] Vous repartez avec %d pièces d'or et %d objet(s).[/color]"
 msgstr "[color=%s][b]The dungeon lord is defeated! Victory![/b] You leave with %d gold pieces and %d item(s).[/color]"
 
-#: scripts/core/game_state.gd:1611
-#: scripts/core/game_state.gd:1871
+#: scripts/core/game_state.gd:1615
+#: scripts/core/game_state.gd:1875
 msgid "[color=%s]%s est stabilisé par son amulette de cicatrisation.[/color]"
 msgstr "[color=%s]%s is stabilized by their Amulet of Mending.[/color]"
 
-#: scripts/core/game_state.gd:1618
+#: scripts/core/game_state.gd:1622
 msgid "[color=%s]%s : jet contre la mort 20 ! Se relève avec 1 PV.[/color]"
 msgstr "[color=%s]%s: death saving throw 20! Gets back up with 1 HP.[/color]"
 
-#: scripts/core/game_state.gd:1622
+#: scripts/core/game_state.gd:1626
 msgid "%s : jet contre la mort d20(%d) — réussite (%d/3)."
 msgstr "%s: death saving throw d20(%d) — success (%d/3)."
 
-#: scripts/core/game_state.gd:1625
+#: scripts/core/game_state.gd:1629
 msgid "%s est stabilisé."
 msgstr "%s is stabilized."
 
-#: scripts/core/game_state.gd:1628
+#: scripts/core/game_state.gd:1632
 msgid "[color=%s]%s : jet contre la mort d20(%d) — échec (%d/3).[/color]"
 msgstr "[color=%s]%s: death saving throw d20(%d) — failure (%d/3).[/color]"
 
-#: scripts/core/game_state.gd:1637
+#: scripts/core/game_state.gd:1641
 msgid "[color=%s][b]%s est mort.[/b][/color]"
 msgstr "[color=%s][b]%s is dead.[/b][/color]"
 
-#: scripts/core/game_state.gd:1647
+#: scripts/core/game_state.gd:1651
 msgid "[color=%s]%s est vaincu ! (+%d PX pour le groupe)[/color]"
 msgstr "[color=%s]%s is defeated! (+%d XP for the party)[/color]"
 
-#: scripts/core/game_state.gd:1654
+#: scripts/core/game_state.gd:1658
 msgid "[color=%s]%s puise dans son pacte : %d PV temporaires.[/color]"
 msgstr "[color=%s]%s draws on their pact: %d temporary HP.[/color]"
 
-#: scripts/core/game_state.gd:1664
+#: scripts/core/game_state.gd:1668
 msgid "%d %s abattus."
 msgstr "%d %s slain."
 
-#: scripts/core/game_state.gd:1669
+#: scripts/core/game_state.gd:1673
 msgid "%s n'est plus effrayé."
 msgstr "%s is no longer frightened."
 
-#: scripts/core/game_state.gd:1681
+#: scripts/core/game_state.gd:1685
 msgid "d20(%s %d|%d)"
 msgstr "d20(%s %d|%d)"
 
-#: scripts/core/game_state.gd:1681
+#: scripts/core/game_state.gd:1685
 msgid "avantage"
 msgstr "advantage"
 
-#: scripts/core/game_state.gd:1681
+#: scripts/core/game_state.gd:1685
 msgid "désavantage"
 msgstr "disadvantage"
 
-#: scripts/core/game_state.gd:1701
+#: scripts/core/game_state.gd:1705
 #: scripts/ui/game_screen.gd:1651
 msgid "%s a déjà utilisé son action ce tour-ci."
 msgstr "%s has already used their action this turn."
 
-#: scripts/core/game_state.gd:1733
+#: scripts/core/game_state.gd:1737
 msgid " +%d (béni)"
 msgstr " +%d (blessed)"
 
-#: scripts/core/game_state.gd:1737
-#: scripts/core/game_state.gd:3253
+#: scripts/core/game_state.gd:1741
+#: scripts/core/game_state.gd:3257
 msgid " +%d (inspiration)"
 msgstr " +%d (inspiration)"
 
-#: scripts/core/game_state.gd:1751
+#: scripts/core/game_state.gd:1755
 msgid "%s attaque %s (%s) : %s%s%s = %d contre CA %d"
 msgstr "%s attacks %s (%s): %s%s%s = %d vs AC %d"
 
-#: scripts/core/game_state.gd:1755
+#: scripts/core/game_state.gd:1759
 msgid " — [color=%s]Coup de chance ![/color]"
 msgstr " — [color=%s]Lucky![/color]"
 
-#: scripts/core/game_state.gd:1759
+#: scripts/core/game_state.gd:1763
 msgid " — [color=%s]raté%s[/color]"
 msgstr " — [color=%s]miss%s[/color]"
 
-#: scripts/core/game_state.gd:1759
+#: scripts/core/game_state.gd:1763
 msgid " (échec critique)"
 msgstr " (critical miss)"
 
-#: scripts/core/game_state.gd:1764
+#: scripts/core/game_state.gd:1768
 msgid " — [color=%s]son armure d'adamantium annule le critique[/color]"
 msgstr " — [color=%s]their adamantine armor negates the critical hit[/color]"
 
-#: scripts/core/game_state.gd:1767
+#: scripts/core/game_state.gd:1771
 msgid " — [color=%s]l'illusion de sa cape se dissipe[/color]"
 msgstr " — [color=%s]their cloak's illusion fades[/color]"
 
-#: scripts/core/game_state.gd:1787
+#: scripts/core/game_state.gd:1791
 msgid " + frappe divine %s"
 msgstr " + Divine Strike %s"
 
-#: scripts/core/game_state.gd:1793
+#: scripts/core/game_state.gd:1797
 msgid " + sournoise %s"
 msgstr " + Sneak Attack %s"
 
-#: scripts/core/game_state.gd:1794
-#: scripts/core/game_state.gd:3266
+#: scripts/core/game_state.gd:1798
+#: scripts/core/game_state.gd:3270
 msgid " — [color=%s]%s ![/color] Dégâts %s = %d"
 msgstr " — [color=%s]%s![/color] Damage %s = %d"
 
-#: scripts/core/game_state.gd:1794
-#: scripts/core/game_state.gd:3266
+#: scripts/core/game_state.gd:1798
+#: scripts/core/game_state.gd:3270
 msgid "CRITIQUE"
 msgstr "CRITICAL"
 
-#: scripts/core/game_state.gd:1794
-#: scripts/core/game_state.gd:3266
+#: scripts/core/game_state.gd:1798
+#: scripts/core/game_state.gd:3270
 msgid "touché"
 msgstr "hit"
 
-#: scripts/core/game_state.gd:1800
+#: scripts/core/game_state.gd:1804
 msgid " — parade de projectiles (-%d) : %d"
 msgstr " — Deflect Missiles (-%d): %d"
 
-#: scripts/core/game_state.gd:1807
+#: scripts/core/game_state.gd:1811
 msgid " — esquive instinctive : %d"
 msgstr " — Uncanny Dodge: %d"
 
-#: scripts/core/game_state.gd:1810
+#: scripts/core/game_state.gd:1814
 msgid " — rage : %d"
 msgstr " — Rage: %d"
 
-#: scripts/core/game_state.gd:1814
+#: scripts/core/game_state.gd:1818
 msgid "  %s frappe un point vital : frappe étourdissante !"
 msgstr "  %s strikes a vital point: Stunning Strike!"
 
-#: scripts/core/game_state.gd:1825
+#: scripts/core/game_state.gd:1829
 msgid "  [color=%s]La cape de %s s'embrase : %s subit %s = %d dégâts de feu.[/color]"
 msgstr "  [color=%s]%s's cloak bursts into flames: %s takes %s = %d fire damage.[/color]"
 
-#: scripts/core/game_state.gd:1836
+#: scripts/core/game_state.gd:1840
 msgid "[color=%s]%s, inconscient, encaisse le coup : échec contre la mort (%d/3).[/color]"
 msgstr "[color=%s]%s, unconscious, takes the hit: death saving throw failure (%d/3).[/color]"
 
-#: scripts/core/game_state.gd:1846
+#: scripts/core/game_state.gd:1850
 msgid "[color=%s]%s perd ses PV temporaires et reprend sa forme.[/color]"
 msgstr "[color=%s]%s loses their temporary HP and reverts to their normal form.[/color]"
 
-#: scripts/core/game_state.gd:1855
+#: scripts/core/game_state.gd:1859
 msgid "[color=%s]Le coup est si violent que %s meurt sur le coup ![/color]"
 msgstr "[color=%s]The blow is so violent that %s dies instantly![/color]"
 
-#: scripts/core/game_state.gd:1868
+#: scripts/core/game_state.gd:1872
 msgid "[color=%s][b]%s tombe inconscient ![/b][/color]"
 msgstr "[color=%s][b]%s falls unconscious![/b][/color]"
 
-#: scripts/core/game_state.gd:1878
+#: scripts/core/game_state.gd:1882
 msgid "[color=%s]%s se réveille ![/color]"
 msgstr "[color=%s]%s wakes up![/color]"
 
-#: scripts/core/game_state.gd:1894
+#: scripts/core/game_state.gd:1898
 msgid "maléfice"
 msgstr "Hex"
 
-#: scripts/core/game_state.gd:1894
+#: scripts/core/game_state.gd:1898
 msgid "marque"
 msgstr "Hunter's Mark"
 
-#: scripts/core/game_state.gd:1900
+#: scripts/core/game_state.gd:1904
 msgid " + rage %d"
 msgstr " + Rage %d"
 
-#: scripts/core/game_state.gd:1905
+#: scripts/core/game_state.gd:1909
 msgid " + critique brutal %s"
 msgstr " + Brutal Critical %s"
 
-#: scripts/core/game_state.gd:1913
+#: scripts/core/game_state.gd:1917
 msgid " + châtiment divin %s"
 msgstr " + Divine Smite %s"
 
-#: scripts/core/game_state.gd:1917
+#: scripts/core/game_state.gd:1921
 msgid " + radiant %s"
 msgstr " + radiant %s"
 
-#: scripts/core/game_state.gd:1928
+#: scripts/core/game_state.gd:1932
 msgid " + tueur de colosses %s"
 msgstr " + Colossus Slayer %s"
 
-#: scripts/core/game_state.gd:1940
+#: scripts/core/game_state.gd:1944
 msgid "  %s : rage implacable, %s contre DD %d — raté."
 msgstr "  %s: Relentless Rage, %s vs DC %d — failed."
 
-#: scripts/core/game_state.gd:1943
+#: scripts/core/game_state.gd:1947
 msgid "[color=%s]%s : rage implacable, %s contre DD %d — reste debout à 1 PV ![/color]"
 msgstr "[color=%s]%s: Relentless Rage, %s vs DC %d — stays standing at 1 HP![/color]"
 
-#: scripts/core/game_state.gd:1993
+#: scripts/core/game_state.gd:1997
 msgid "[color=%s]%s entre en rage ! (+%d dégâts au contact, dégâts subis divisés par deux)[/color]"
 msgstr "[color=%s]%s enters a Rage! (+%d melee damage, damage taken halved)[/color]"
 
-#: scripts/core/game_state.gd:2002
+#: scripts/core/game_state.gd:2006
 msgid "%s attaque avec témérité : avantage au contact ce tour-ci, mais les ennemis l'attaquent avec l'avantage."
 msgstr "%s attacks recklessly: advantage on melee attacks this turn, but enemies attack them with advantage."
 
-#: scripts/core/game_state.gd:2011
+#: scripts/core/game_state.gd:2015
 msgid "%s n'a plus de réserve de sorts pour le châtiment divin."
 msgstr "%s has no spell pool left for Divine Smite."
 
-#: scripts/core/game_state.gd:2014
+#: scripts/core/game_state.gd:2018
 msgid "%s appelle le châtiment divin sur son prochain coup au contact."
 msgstr "%s calls down Divine Smite on their next melee hit."
 
-#: scripts/core/game_state.gd:2029
+#: scripts/core/game_state.gd:2033
 msgid "%s doit être au contact de %s."
 msgstr "%s must be adjacent to %s."
 
-#: scripts/core/game_state.gd:2034
-#: scripts/core/game_state.gd:2959
-#: scripts/core/game_state.gd:3343
+#: scripts/core/game_state.gd:2038
+#: scripts/core/game_state.gd:2963
+#: scripts/core/game_state.gd:3347
 msgid "%s est déjà en pleine forme."
 msgstr "%s is already at full health."
 
-#: scripts/core/game_state.gd:2037
+#: scripts/core/game_state.gd:2041
 msgid "%s a épuisé son imposition des mains (reposez-vous)."
 msgstr "%s has used up their Lay on Hands (take a rest)."
 
-#: scripts/core/game_state.gd:2043
+#: scripts/core/game_state.gd:2047
 msgid "%s impose les mains à %s (réserve %d)"
 msgstr "%s lays hands on %s (pool %d)"
 
-#: scripts/core/game_state.gd:2078
+#: scripts/core/game_state.gd:2082
 msgid "[color=%s]%s quitte le contact de %s : attaque d'opportunité ![/color]"
 msgstr "[color=%s]%s leaves %s's reach: opportunity attack![/color]"
 
-#: scripts/core/game_state.gd:2091
+#: scripts/core/game_state.gd:2095
 msgid "%s est immunisé contre le poison (pureté du corps)."
 msgstr "%s is immune to poison (Purity of Body)."
 
-#: scripts/core/game_state.gd:2094
+#: scripts/core/game_state.gd:2098
 msgid "%s est protégé par son %s."
 msgstr "%s is protected by their %s."
 
-#: scripts/core/game_state.gd:2098
+#: scripts/core/game_state.gd:2102
 msgid "%s est protégé de la peur par l'aura de courage de %s."
 msgstr "%s is protected from fear by %s's Aura of Courage."
 
-#: scripts/core/game_state.gd:2100
+#: scripts/core/game_state.gd:2104
 msgid "%s, mort-vivant, est insensible au poison."
 msgstr "%s, being undead, is immune to poison."
 
-#: scripts/core/game_state.gd:2102
+#: scripts/core/game_state.gd:2106
 msgid "%s, créature artificielle, est insensible à cet effet."
 msgstr "%s, being a construct, is immune to this effect."
 
-#: scripts/core/game_state.gd:2104
+#: scripts/core/game_state.gd:2108
 msgid "%s, mort-vivant, ne dort jamais."
 msgstr "%s, being undead, never sleeps."
 
-#: scripts/core/game_state.gd:2113
+#: scripts/core/game_state.gd:2117
 msgid "%s ne vise que les humanoïdes (kobold, gobelin, orc, gobelours) : %s n'en est pas un."
 msgstr "%s only affects humanoids (kobold, goblin, orc, bugbear): %s is not one."
 
-#: scripts/core/game_state.gd:2116
+#: scripts/core/game_state.gd:2120
 msgid "%s est sans effet sur les morts-vivants."
 msgstr "%s has no effect on undead."
 
-#: scripts/core/game_state.gd:2118
+#: scripts/core/game_state.gd:2122
 msgid "%s est sans effet sur une créature qui a plus de %d PV : %s en a %d."
 msgstr "%s has no effect on a creature with more than %d HP: %s has %d."
 
-#: scripts/core/game_state.gd:2130
+#: scripts/core/game_state.gd:2134
 msgid "JS %s raté d'office (%s)"
 msgstr "%s save automatically failed (%s)"
 
-#: scripts/core/game_state.gd:2149
+#: scripts/core/game_state.gd:2153
 msgid " (avantage)"
 msgstr " (advantage)"
 
-#: scripts/core/game_state.gd:2149
+#: scripts/core/game_state.gd:2153
 msgid " (désavantage)"
 msgstr " (disadvantage)"
 
-#: scripts/core/game_state.gd:2153
+#: scripts/core/game_state.gd:2157
 msgid " (béni)"
 msgstr " (blessed)"
 
-#: scripts/core/game_state.gd:2157
+#: scripts/core/game_state.gd:2161
 msgid " (inspiration +%d)"
 msgstr " (inspiration +%d)"
 
-#: scripts/core/game_state.gd:2163
+#: scripts/core/game_state.gd:2167
 msgid " (résistance +%d)"
 msgstr " (Resistance +%d)"
 
-#: scripts/core/game_state.gd:2164
+#: scripts/core/game_state.gd:2168
 msgid "JS %s %d%s"
 msgstr "%s save %d%s"
 
-#: scripts/core/game_state.gd:2175
+#: scripts/core/game_state.gd:2179
 msgid "  %s, %s, est insensible à cet effet."
 msgstr "  %s (%s) is immune to this effect."
 
-#: scripts/core/game_state.gd:2183
+#: scripts/core/game_state.gd:2187
 msgid "  %s : %s contre DD %d — résiste (%s évité)."
 msgstr "  %s: %s vs DC %d — resists (%s avoided)."
 
-#: scripts/core/game_state.gd:2185
+#: scripts/core/game_state.gd:2189
 msgid "  [color=%s]%s : %s contre DD %d — %s ![/color]"
 msgstr "  [color=%s]%s: %s vs DC %d — %s![/color]"
 
-#: scripts/core/game_state.gd:2219
+#: scripts/core/game_state.gd:2223
 msgid "[color=%s]%s : %s contre DD %d — n'est plus %s.[/color]"
 msgstr "[color=%s]%s: %s vs DC %d — no longer %s.[/color]"
 
-#: scripts/core/game_state.gd:2221
+#: scripts/core/game_state.gd:2225
 msgid "%s : %s contre DD %d — reste %s."
 msgstr "%s: %s vs DC %d — still %s."
 
-#: scripts/core/game_state.gd:2226
+#: scripts/core/game_state.gd:2230
 msgid "%s : l'effet de %s prend fin."
 msgstr "%s: %s wears off."
 
-#: scripts/core/game_state.gd:2228
+#: scripts/core/game_state.gd:2232
 msgid "%s n'est plus %s."
 msgstr "%s is no longer %s."
 
-#: scripts/core/game_state.gd:2281
+#: scripts/core/game_state.gd:2285
 msgid "[color=%s]%s fuit, terrifié par %s.[/color]"
 msgstr "[color=%s]%s flees, terrified by %s.[/color]"
 
-#: scripts/core/game_state.gd:2324
+#: scripts/core/game_state.gd:2328
 msgid "Aucun ennemi à %d cases de %s ne peut être endormi (morts-vivants, créatures artificielles et dormeurs ne comptent pas)."
 msgstr "No enemy within %d squares of %s can be put to sleep (undead, constructs and sleepers do not count)."
 
-#: scripts/core/game_state.gd:2328
+#: scripts/core/game_state.gd:2332
 msgid "%s autour de %s : %s = %d PV endormis au plus."
 msgstr "%s around %s: %s = up to %d HP put to sleep."
 
-#: scripts/core/game_state.gd:2336
+#: scripts/core/game_state.gd:2340
 msgid "  [color=%s]%s (%d PV) s'endort ![/color]"
 msgstr "  [color=%s]%s (%d HP) falls asleep![/color]"
 
-#: scripts/core/game_state.gd:2338
+#: scripts/core/game_state.gd:2342
 msgid "  [color=%s]Sans effet : %s a trop de PV (%d).[/color]"
 msgstr "  [color=%s]No effect: %s has too many HP (%d).[/color]"
 
-#: scripts/core/game_state.gd:2359
+#: scripts/core/game_state.gd:2363
 msgid "[color=%s]%s pousse un rugissement terrifiant ![/color]"
 msgstr "[color=%s]%s lets out a terrifying roar![/color]"
 
-#: scripts/core/game_state.gd:2420
+#: scripts/core/game_state.gd:2424
 msgid "[color=%s][b]%s crache son %s ![/b][/color] %s = %d dégâts (JS %s DD %d pour moitié)"
 msgstr "[color=%s][b]%s breathes its %s![/b][/color] %s = %d damage (%s save DC %d for half)"
 
-#: scripts/core/game_state.gd:2424
+#: scripts/core/game_state.gd:2428
 msgid "  %s, à terre, est pris dans le souffle."
 msgstr "  %s, already down, is caught in the breath."
 
-#: scripts/core/game_state.gd:2429
+#: scripts/core/game_state.gd:2433
 msgid "  %s : %s — %d dégâts%s"
 msgstr "  %s: %s — %d damage%s"
 
-#: scripts/core/game_state.gd:2429
+#: scripts/core/game_state.gd:2433
 msgid " (dérobade)"
 msgstr " (Evasion)"
 
-#: scripts/core/game_state.gd:2443
+#: scripts/core/game_state.gd:2447
 msgid "[color=%s]%s reprend son souffle (d6 : %d) ![/color]"
 msgstr "[color=%s]%s recharges its breath (d6: %d)![/color]"
 
-#: scripts/core/game_state.gd:2454
+#: scripts/core/game_state.gd:2458
 msgid "[color=%s]%s : +%d PV (%d/%d)%s[/color]"
 msgstr "[color=%s]%s: +%d HP (%d/%d)%s[/color]"
 
-#: scripts/core/game_state.gd:2454
+#: scripts/core/game_state.gd:2458
 msgid " — se relève !"
 msgstr " — back on their feet!"
 
-#: scripts/core/game_state.gd:2475
+#: scripts/core/game_state.gd:2479
 msgid " Emplacements de sorts : %d."
 msgstr " Spell slots: %d."
 
-#: scripts/core/game_state.gd:2481
+#: scripts/core/game_state.gd:2485
 msgid " %s +2."
 msgstr " %s +2."
 
-#: scripts/core/game_state.gd:2489
+#: scripts/core/game_state.gd:2493
 msgid " Sorts de la bête."
 msgstr " Beast Spells."
 
-#: scripts/core/game_state.gd:2493
+#: scripts/core/game_state.gd:2497
 msgid " Force et Constitution +4."
 msgstr " Strength and Constitution +4."
 
-#: scripts/core/game_state.gd:2495
+#: scripts/core/game_state.gd:2499
 msgid " Tours de magie renforcés !"
 msgstr " Cantrips empowered!"
 
-#: scripts/core/game_state.gd:2497
+#: scripts/core/game_state.gd:2501
 msgid " Attaque sournoise : %dd6."
 msgstr " Sneak Attack: %dd6."
 
-#: scripts/core/game_state.gd:2506
+#: scripts/core/game_state.gd:2510
 msgid " Nouveau(x) sort(s) : %s."
 msgstr " New spell(s): %s."
 
-#: scripts/core/game_state.gd:2508
+#: scripts/core/game_state.gd:2512
 msgid "[color=%s][b]%s passe au niveau %d ![/b] +%d PV max.%s[/color]"
 msgstr "[color=%s][b]%s reaches level %d![/b] +%d max HP.%s[/color]"
 
-#: scripts/core/game_state.gd:2666
+#: scripts/core/game_state.gd:2670
 msgid "Un piège est repéré ici (%s) : contournez-le, ou désamorcez-le [b][N][/b]."
 msgstr "A trap has been spotted here (%s): go around it, or disarm it [b][N][/b]."
 
-#: scripts/core/game_state.gd:2670
+#: scripts/core/game_state.gd:2674
 msgid "[color=%s]%s tombe nez à nez avec %s ![/color]"
 msgstr "[color=%s]%s comes face to face with %s![/color]"
 
-#: scripts/core/game_state.gd:2699
+#: scripts/core/game_state.gd:2703
 msgid "%s est entravé et ne peut pas se déplacer."
 msgstr "%s is restrained and cannot move."
 
-#: scripts/core/game_state.gd:2702
+#: scripts/core/game_state.gd:2706
 msgid "%s est effrayé par %s et ne peut pas s'en approcher."
 msgstr "%s is frightened of %s and cannot move closer."
 
-#: scripts/core/game_state.gd:2707
+#: scripts/core/game_state.gd:2711
 msgid "Un piège est repéré ici (%s) : %s refuse d'y marcher."
 msgstr "A trap has been spotted here (%s): %s refuses to step on it."
 
-#: scripts/core/game_state.gd:2769
+#: scripts/core/game_state.gd:2773
 msgid "%s trouve la relique au fond du coffre."
 msgstr "%s finds the relic at the bottom of the chest."
 
-#: scripts/core/game_state.gd:2771
+#: scripts/core/game_state.gd:2775
 msgid "Un escalier s'enfonce vers l'étage suivant. [b][Entrée][/b] pour descendre."
 msgstr "Stairs lead down to the next floor. [b][Enter][/b] to descend."
 
-#: scripts/core/game_state.gd:2782
+#: scripts/core/game_state.gd:2786
 msgid "%s ouvre un coffre%s : %d pièces d'or"
 msgstr "%s opens a%s chest: %d gold pieces"
 
-#: scripts/core/game_state.gd:2782
+#: scripts/core/game_state.gd:2786
 msgid " caché"
 msgstr " hidden"
 
-#: scripts/core/game_state.gd:2786
+#: scripts/core/game_state.gd:2790
 msgid " et un objet unique"
 msgstr " and a unique item"
 
-#: scripts/core/game_state.gd:2791
-#: scripts/core/game_state.gd:2805
+#: scripts/core/game_state.gd:2795
+#: scripts/core/game_state.gd:2809
 msgid " et : %s (%s) — [I] pour l'équiper"
 msgstr " and: %s (%s) — [I] to equip it"
 
-#: scripts/core/game_state.gd:2797
+#: scripts/core/game_state.gd:2801
 msgid " et une potion de soins"
 msgstr " and a potion of healing"
 
-#: scripts/core/game_state.gd:2801
+#: scripts/core/game_state.gd:2805
 msgid " et un %s (%s)"
 msgstr " and a %s (%s)"
 
-#: scripts/core/game_state.gd:2874
+#: scripts/core/game_state.gd:2878
 msgid "%s est hors de portée de %s."
 msgstr "%s is out of range of %s."
 
-#: scripts/core/game_state.gd:2887
+#: scripts/core/game_state.gd:2891
 msgid "Choisissez d'abord une cible visible (clic sur un monstre ou [Tab])."
 msgstr "First choose a visible target (click a monster or [Tab])."
 
-#: scripts/core/game_state.gd:2890
+#: scripts/core/game_state.gd:2894
 msgid "%s est hors de portée."
 msgstr "%s is out of range."
 
-#: scripts/core/game_state.gd:2906
+#: scripts/core/game_state.gd:2910
 #: scripts/ui/game_screen.gd:1665
 msgid "%s, sous forme de bête, ne peut pas lancer de sort."
 msgstr "%s, in beast form, cannot cast spells."
 
-#: scripts/core/game_state.gd:2910
+#: scripts/core/game_state.gd:2914
 msgid "Aucun ennemi en vue."
 msgstr "No enemy in sight."
 
-#: scripts/core/game_state.gd:2913
+#: scripts/core/game_state.gd:2917
 msgid "%s demande trop de temps pour être lancé en plein combat."
 msgstr "%s takes too long to cast in the middle of a fight."
 
-#: scripts/core/game_state.gd:2918
+#: scripts/core/game_state.gd:2922
 msgid "%s a déjà lancé %s depuis le dernier repos."
 msgstr "%s has already cast %s since the last rest."
 
-#: scripts/core/game_state.gd:2921
+#: scripts/core/game_state.gd:2925
 msgid "%s n'a plus assez de réserve de sorts (coût %d ; reposez-vous)."
 msgstr "%s doesn't have enough spell pool left (cost %d; take a rest)."
 
-#: scripts/core/game_state.gd:2928
+#: scripts/core/game_state.gd:2932
 msgid "%s a déjà utilisé son action bonus."
 msgstr "%s has already used their bonus action."
 
-#: scripts/core/game_state.gd:2931
-#: scripts/core/game_state.gd:3332
+#: scripts/core/game_state.gd:2935
+#: scripts/core/game_state.gd:3336
 msgid "%s a déjà utilisé son action."
 msgstr "%s has already used their action."
 
-#: scripts/core/game_state.gd:2946
+#: scripts/core/game_state.gd:2950
 msgid "%s lance [b]%s[/b]%s"
 msgstr "%s casts [b]%s[/b]%s"
 
-#: scripts/core/game_state.gd:2946
+#: scripts/core/game_state.gd:2950
 msgid " (accéléré)"
 msgstr " (quickened)"
 
-#: scripts/core/game_state.gd:2948
+#: scripts/core/game_state.gd:2952
 msgid "%s lit un parchemin : [b]%s[/b]"
 msgstr "%s reads a scroll: [b]%s[/b]"
 
-#: scripts/core/game_state.gd:2950
+#: scripts/core/game_state.gd:2954
 msgid "%s brandit sa baguette : [b]%s[/b]"
 msgstr "%s brandishes their wand: [b]%s[/b]"
 
-#: scripts/core/game_state.gd:2956
+#: scripts/core/game_state.gd:2960
 msgid "%s est trop loin pour %s."
 msgstr "%s is too far away for %s."
 
-#: scripts/core/game_state.gd:2962
+#: scripts/core/game_state.gd:2966
 msgid "%s sur %s : %s"
 msgstr "%s on %s: %s"
 
-#: scripts/core/game_state.gd:2969
+#: scripts/core/game_state.gd:2973
 msgid "Personne n'a besoin de soins à %d cases ou moins."
 msgstr "No one within %d squares needs healing."
 
-#: scripts/core/game_state.gd:2977
+#: scripts/core/game_state.gd:2981
 msgid "Choisissez un héros mort à ramener à la vie."
 msgstr "Choose a dead hero to bring back to life."
 
-#: scripts/core/game_state.gd:2980
+#: scripts/core/game_state.gd:2984
 msgid "[color=%s]%s sur %s : il revient à la vie avec 1 PV ![/color]"
 msgstr "[color=%s]%s on %s: they return to life with 1 HP![/color]"
 
-#: scripts/core/game_state.gd:2983
+#: scripts/core/game_state.gd:2987
 msgid "Choisissez un allié à soigner."
 msgstr "Choose an ally to heal."
 
-#: scripts/core/game_state.gd:2986
-#: scripts/core/game_state.gd:3002
-#: scripts/core/game_state.gd:3014
+#: scripts/core/game_state.gd:2990
+#: scripts/core/game_state.gd:3006
+#: scripts/core/game_state.gd:3018
 msgid "%s doit être au contact de %s pour %s."
 msgstr "%s must be adjacent to %s to cast %s."
 
-#: scripts/core/game_state.gd:2994
+#: scripts/core/game_state.gd:2998
 msgid "%s n'est ni empoisonné, ni paralysé, ni aveuglé."
 msgstr "%s is not poisoned, paralyzed or blinded."
 
-#: scripts/core/game_state.gd:2996
+#: scripts/core/game_state.gd:3000
 msgid "[color=%s]%s sur %s : n'est plus %s ![/color]"
 msgstr "[color=%s]%s on %s: no longer %s![/color]"
 
-#: scripts/core/game_state.gd:2999
+#: scripts/core/game_state.gd:3003
 msgid "Choisissez un allié inconscient (0 PV) à stabiliser."
 msgstr "Choose an unconscious ally (0 HP) to stabilize."
 
-#: scripts/core/game_state.gd:3005
+#: scripts/core/game_state.gd:3009
 msgid "%s est déjà stabilisé."
 msgstr "%s is already stabilized."
 
-#: scripts/core/game_state.gd:3008
+#: scripts/core/game_state.gd:3012
 msgid "[color=%s]%s sur %s : stabilisé, il ne fait plus de jets contre la mort.[/color]"
 msgstr "[color=%s]%s on %s: stabilized, no more death saving throws.[/color]"
 
-#: scripts/core/game_state.gd:3011
+#: scripts/core/game_state.gd:3015
 msgid "Choisissez un allié conscient."
 msgstr "Choose a conscious ally."
 
-#: scripts/core/game_state.gd:3018
+#: scripts/core/game_state.gd:3022
 msgid "%s bénéficie déjà de %s."
 msgstr "%s already benefits from %s."
 
-#: scripts/core/game_state.gd:3025
+#: scripts/core/game_state.gd:3029
 msgid "[color=%s]%s sur %s : %s[/color]"
 msgstr "[color=%s]%s on %s: %s[/color]"
 
-#: scripts/core/game_state.gd:3049
+#: scripts/core/game_state.gd:3053
 msgid "%s sur %s : %s = [color=%s]%d dégâts[/color]"
 msgstr "%s on %s: %s = [color=%s]%d damage[/color]"
 
-#: scripts/core/game_state.gd:3062
+#: scripts/core/game_state.gd:3066
 msgid "%s sur %s — [color=%s]%s ![/color]"
 msgstr "%s on %s — [color=%s]%s![/color]"
 
-#: scripts/core/game_state.gd:3067
-#: scripts/core/game_state.gd:3170
+#: scripts/core/game_state.gd:3071
+#: scripts/core/game_state.gd:3174
 msgid "%s sur %s : %s contre DD %d"
 msgstr "%s on %s: %s vs DC %d"
 
-#: scripts/core/game_state.gd:3069
-#: scripts/core/game_state.gd:3177
+#: scripts/core/game_state.gd:3073
+#: scripts/core/game_state.gd:3181
 msgid "%s — [color=%s]réussi, aucun effet[/color]"
 msgstr "%s — [color=%s]success, no effect[/color]"
 
-#: scripts/core/game_state.gd:3071
+#: scripts/core/game_state.gd:3075
 msgid "%s — [color=%s]raté : %s ![/color]"
 msgstr "%s — [color=%s]failed: %s![/color]"
 
-#: scripts/core/game_state.gd:3085
+#: scripts/core/game_state.gd:3089
 msgid "%s est déjà marqué."
 msgstr "%s is already marked."
 
-#: scripts/core/game_state.gd:3089
+#: scripts/core/game_state.gd:3093
 msgid "%s sur %s : chaque coup de %s (arme ou sort) lui inflige 1d6 dégâts nécrotiques de plus jusqu'à la fin du combat."
 msgstr "%s on %s: each hit from %s (weapon or spell) deals 1d6 extra necrotic damage to them until the end of the fight."
 
-#: scripts/core/game_state.gd:3091
+#: scripts/core/game_state.gd:3095
 msgid "%s sur %s : chaque coup d'arme de %s lui inflige 1d6 dégâts de plus jusqu'à la fin du combat."
 msgstr "%s on %s: each weapon hit from %s deals 1d6 extra damage to them until the end of the fight."
 
-#: scripts/core/game_state.gd:3099
+#: scripts/core/game_state.gd:3103
 msgid "[color=%s]%s sur %s : il s'effondre, mort ![/color]"
 msgstr "[color=%s]%s on %s: they collapse, dead![/color]"
 
-#: scripts/core/game_state.gd:3130
+#: scripts/core/game_state.gd:3134
 msgid "Le groupe n'a plus de %s."
 msgstr "The party has no %s left."
 
-#: scripts/core/game_state.gd:3133
+#: scripts/core/game_state.gd:3137
 msgid "Seul un %s peut lire ce parchemin."
 msgstr "Only a %s can read this scroll."
 
-#: scripts/core/game_state.gd:3133
+#: scripts/core/game_state.gd:3137
 msgid " ou un "
 msgstr " or a "
 
-#: scripts/core/game_state.gd:3150
+#: scripts/core/game_state.gd:3154
 msgid "%s n'a pas de baguette."
 msgstr "%s has no wand."
 
-#: scripts/core/game_state.gd:3154
+#: scripts/core/game_state.gd:3158
 msgid "La %s de %s n'a plus de charge (reposez-vous)."
 msgstr "The %s carried by %s has no charges left (take a rest)."
 
-#: scripts/core/game_state.gd:3173
+#: scripts/core/game_state.gd:3177
 msgid "%s — [color=%s]réussi, moitié des dégâts[/color] : %d"
 msgstr "%s — [color=%s]success, half damage[/color]: %d"
 
-#: scripts/core/game_state.gd:3179
+#: scripts/core/game_state.gd:3183
 msgid "%s — [color=%s]raté ![/color] Dégâts %s = %d"
 msgstr "%s — [color=%s]failed![/color] Damage %s = %d"
 
-#: scripts/core/game_state.gd:3201
+#: scripts/core/game_state.gd:3205
 msgid "Aucun ennemi à %d cases ou moins pour %s."
 msgstr "No enemy within %d squares for %s."
 
-#: scripts/core/game_state.gd:3215
+#: scripts/core/game_state.gd:3219
 msgid "%s : %s = %d dégâts (JS %s DD %d pour moitié)"
 msgstr "%s: %s = %d damage (%s save DC %d for half)"
 
-#: scripts/core/game_state.gd:3217
+#: scripts/core/game_state.gd:3221
 msgid "%s : JS %s DD %d ou %s"
 msgstr "%s: %s save DC %d or %s"
 
-#: scripts/core/game_state.gd:3224
+#: scripts/core/game_state.gd:3228
 msgid " — %d dégâts"
 msgstr " — %d damage"
 
-#: scripts/core/game_state.gd:3229
+#: scripts/core/game_state.gd:3233
 msgid " — résiste"
 msgstr " — resists"
 
-#: scripts/core/game_state.gd:3229
+#: scripts/core/game_state.gd:3233
 msgid " — [color=%s]%s ![/color]"
 msgstr " — [color=%s]%s![/color]"
 
-#: scripts/core/game_state.gd:3236
+#: scripts/core/game_state.gd:3240
 msgid "  [color=%s]%s : %s ![/color]"
 msgstr "  [color=%s]%s: %s![/color]"
 
-#: scripts/core/game_state.gd:3253
+#: scripts/core/game_state.gd:3257
 msgid "%s sur %s : %s%s%s = %d contre CA %d"
 msgstr "%s on %s: %s%s%s = %d vs AC %d"
 
-#: scripts/core/game_state.gd:3255
+#: scripts/core/game_state.gd:3259
 msgid " — [color=%s]raté[/color]"
 msgstr " — [color=%s]miss[/color]"
 
-#: scripts/core/game_state.gd:3265
+#: scripts/core/game_state.gd:3269
 msgid " + maléfice %s"
 msgstr " + Hex %s"
 
-#: scripts/core/game_state.gd:3273
+#: scripts/core/game_state.gd:3277
 msgid "  %s ne peut plus réagir jusqu'à son prochain tour."
 msgstr "  %s can't take reactions until their next turn."
 
-#: scripts/core/game_state.gd:3276
+#: scripts/core/game_state.gd:3280
 msgid "  %s est transi : %d cases de déplacement en moins à son prochain tour."
 msgstr "  %s is chilled: %d fewer squares of movement on their next turn."
 
-#: scripts/core/game_state.gd:3301
+#: scripts/core/game_state.gd:3305
 msgid "%s au maximum = %d"
 msgstr "%s maximized = %d"
 
-#: scripts/core/game_state.gd:3326
+#: scripts/core/game_state.gd:3330
 msgid "Le groupe n'a plus de potion de soins."
 msgstr "The party has no potions of healing left."
 
-#: scripts/core/game_state.gd:3340
+#: scripts/core/game_state.gd:3344
 msgid "%s doit être au contact de %s pour lui faire boire une potion."
 msgstr "%s must be adjacent to %s to give them a potion."
 
-#: scripts/core/game_state.gd:3349
+#: scripts/core/game_state.gd:3353
 msgid "%s boit une potion de soins"
 msgstr "%s drinks a potion of healing"
 
-#: scripts/core/game_state.gd:3349
+#: scripts/core/game_state.gd:3353
 msgid "%s fait boire une potion à %s"
 msgstr "%s gives a potion to %s"
 
-#: scripts/core/game_state.gd:3376
+#: scripts/core/game_state.gd:3380
 msgid "%s se met sur la défensive (les attaques contre lui ont le désavantage)."
 msgstr "%s takes the Dodge action (attacks against them have disadvantage)."
 
-#: scripts/core/game_state.gd:3385
+#: scripts/core/game_state.gd:3389
 msgid "%s est entravé : foncer ne lui servirait à rien."
 msgstr "%s is restrained: dashing would be pointless."
 
-#: scripts/core/game_state.gd:3397
+#: scripts/core/game_state.gd:3401
 msgid "%s fonce (+%d cases de déplacement)."
 msgstr "%s takes the Dash action (+%d squares of movement)."
 
-#: scripts/core/game_state.gd:3417
+#: scripts/core/game_state.gd:3421
 msgid "%s se désengage : ses déplacements ne provoquent pas d'attaque d'opportunité ce tour-ci."
 msgstr "%s takes the Disengage action: their movement doesn't provoke opportunity attacks this turn."
 
-#: scripts/core/game_state.gd:3427
+#: scripts/core/game_state.gd:3431
 msgid "%s a déjà pris deux fois la forme d'une bête depuis le dernier repos."
 msgstr "%s has already taken beast form twice since the last rest."
 
-#: scripts/core/game_state.gd:3434
+#: scripts/core/game_state.gd:3438
 msgid "[color=%s]%s prend la forme d'une bête : %d PV temporaires, griffes %s.[/color]"
 msgstr "[color=%s]%s takes the form of a beast: %d temporary HP, claws %s.[/color]"
 
-#: scripts/core/game_state.gd:3444
+#: scripts/core/game_state.gd:3448
 msgid "%s n'a plus d'inspiration avant le prochain repos."
 msgstr "%s has no inspiration left until the next rest."
 
-#: scripts/core/game_state.gd:3448
+#: scripts/core/game_state.gd:3452
 msgid "Choisissez un allié conscient à inspirer (pas le barde lui-même)."
 msgstr "Choose a conscious ally to inspire (not the Bard themselves)."
 
-#: scripts/core/game_state.gd:3451
+#: scripts/core/game_state.gd:3455
 msgid "%s est trop loin pour entendre %s (12 cases au plus)."
 msgstr "%s is too far away to hear %s (12 squares max)."
 
-#: scripts/core/game_state.gd:3454
+#: scripts/core/game_state.gd:3458
 msgid "%s a déjà un dé d'inspiration."
 msgstr "%s already has an inspiration die."
 
-#: scripts/core/game_state.gd:3461
+#: scripts/core/game_state.gd:3465
 msgid "[color=%s]%s inspire %s : +1d%d à son prochain jet d'attaque ou de sauvegarde.[/color]"
 msgstr "[color=%s]%s inspires %s: +1d%d to their next attack roll or saving throw.[/color]"
 
-#: scripts/core/game_state.gd:3471
+#: scripts/core/game_state.gd:3475
 msgid "%s n'a plus assez de points de sorcellerie (2 nécessaires)."
 msgstr "%s doesn't have enough sorcery points (2 needed)."
 
-#: scripts/core/game_state.gd:3474
+#: scripts/core/game_state.gd:3478
 msgid "%s accélère son prochain sort : il se lancera en action bonus (2 points de sorcellerie)."
 msgstr "%s quickens their next spell: it will be cast as a bonus action (2 sorcery points)."
 
-#: scripts/core/game_state.gd:3485
+#: scripts/core/game_state.gd:3489
 msgid "%s doit d'abord attaquer avec son action."
 msgstr "%s must first attack with their action."
 
-#: scripts/core/game_state.gd:3488
+#: scripts/core/game_state.gd:3492
 msgid "%s n'a plus de ki pour un déluge de coups."
 msgstr "%s has no ki left for a Flurry of Blows."
 
-#: scripts/core/game_state.gd:3502
+#: scripts/core/game_state.gd:3506
 msgid "Aucun ennemi au contact de %s."
 msgstr "No enemy adjacent to %s."
 
-#: scripts/core/game_state.gd:3507
+#: scripts/core/game_state.gd:3511
 msgid "%s déchaîne un déluge de coups !"
 msgstr "%s unleashes a Flurry of Blows!"
 
-#: scripts/core/game_state.gd:3529
+#: scripts/core/game_state.gd:3533
 msgid "%s n'a plus de ki."
 msgstr "%s has no ki left."
 
-#: scripts/core/game_state.gd:3532
+#: scripts/core/game_state.gd:3536
 msgid "%s se concentre : son prochain coup au contact sera une frappe étourdissante (1 point de ki)."
 msgstr "%s focuses: their next melee hit will be a Stunning Strike (1 ki point)."
 
-#: scripts/core/game_state.gd:3549
+#: scripts/core/game_state.gd:3553
 msgid "%s reprend son souffle : %s"
 msgstr "%s uses Second Wind: %s"
 
-#: scripts/core/game_state.gd:3559
+#: scripts/core/game_state.gd:3563
 msgid "%s n'a pas encore utilisé son action."
 msgstr "%s hasn't used their action yet."
 
-#: scripts/core/game_state.gd:3564
+#: scripts/core/game_state.gd:3568
 msgid "[color=%s]%s puise dans ses réserves : Fougue ! Il peut agir à nouveau.[/color]"
 msgstr "[color=%s]%s digs deep: Action Surge! They can act again.[/color]"
 
-#: scripts/core/game_state.gd:3578
+#: scripts/core/game_state.gd:3582
 msgid "Aucun mort-vivant à 6 cases ou moins."
 msgstr "No undead within 6 squares."
 
-#: scripts/core/game_state.gd:3584
+#: scripts/core/game_state.gd:3588
 msgid "[color=%s]%s brandit son symbole sacré : Renvoi des morts-vivants (DD %d) ![/color]"
 msgstr "[color=%s]%s brandishes their holy symbol: Turn Undead (DC %d)![/color]"
 
-#: scripts/core/game_state.gd:3588
+#: scripts/core/game_state.gd:3592
 msgid "  %s : JS %d — résiste."
 msgstr "  %s: save %d — resists."
 
-#: scripts/core/game_state.gd:3590
+#: scripts/core/game_state.gd:3594
 msgid "  [color=%s]%s : JS %d — détruit ![/color]"
 msgstr "  [color=%s]%s: save %d — destroyed![/color]"
 
-#: scripts/core/game_state.gd:3594
+#: scripts/core/game_state.gd:3598
 msgid "  %s : JS %d — fuit pendant 3 rounds."
 msgstr "  %s: save %d — flees for 3 rounds."
 
-#: scripts/core/game_state.gd:3607
+#: scripts/core/game_state.gd:3611
 msgid "Impossible de se reposer en plein combat !"
 msgstr "You can't rest in the middle of a fight!"
 
-#: scripts/core/game_state.gd:3610
+#: scripts/core/game_state.gd:3614
 msgid "Vous vous êtes déjà reposés à cet étage."
 msgstr "You have already rested on this floor."
 
-#: scripts/core/game_state.gd:3615
+#: scripts/core/game_state.gd:3619
 msgid "le groupe a dressé le camp."
 msgstr "the party made camp."
 
-#: scripts/core/game_state.gd:3622
+#: scripts/core/game_state.gd:3626
 msgid "[color=%s]Le groupe dresse le camp et se repose. PV, réserves de sorts et capacités sont restaurés.[/color]"
 msgstr "[color=%s]The party makes camp and rests. HP, spell pools and abilities are restored.[/color]"
 
-#: scripts/core/game_state.gd:3653
+#: scripts/core/game_state.gd:3657
 msgid "[color=%s]Des bruits de pas dans le noir... Votre repos est interrompu par des monstres errants ![/color]"
 msgstr "[color=%s]Footsteps in the dark... Your rest is interrupted by wandering monsters![/color]"
 
-#: scripts/core/game_state.gd:3669
+#: scripts/core/game_state.gd:3673
 msgid "Il faut se tenir sur l'escalier (>) pour descendre."
 msgstr "You must stand on the stairs (>) to go down."
 
-#: scripts/core/game_state.gd:3672
+#: scripts/core/game_state.gd:3676
 msgid "le groupe a quitté l'étage %d sans libérer le prisonnier."
 msgstr "the party left floor %d without freeing the prisoner."
 
-#: scripts/core/game_state.gd:3674
+#: scripts/core/game_state.gd:3678
 msgid "le groupe a quitté l'étage %d sans la relique."
 msgstr "the party left floor %d without the relic."
 
-#: scripts/core/game_state.gd:3687
+#: scripts/core/game_state.gd:3691
 msgid "[color=%s]Étape franchie : %s gagne %d PX en atteignant l'étage %d.[/color]"
 msgstr "[color=%s]Milestone reached: %s gains %d XP for reaching floor %d.[/color]"
 
-#: scripts/core/game_state.gd:3695
-#: scripts/core/game_state.gd:3720
+#: scripts/core/game_state.gd:3699
+#: scripts/core/game_state.gd:3724
 msgid "Impossible de changer d'équipement pendant un combat."
 msgstr "You can't change equipment during a fight."
 
-#: scripts/core/game_state.gd:3708
+#: scripts/core/game_state.gd:3712
 msgid "%s s'équipe : %s"
 msgstr "%s equips: %s"
 
-#: scripts/core/game_state.gd:3713
+#: scripts/core/game_state.gd:3717
 msgid " (%s retourne dans le sac)"
 msgstr " (%s goes back into the bag)"
 
-#: scripts/core/game_state.gd:3729
+#: scripts/core/game_state.gd:3733
 msgid "[color=%s]%s range %s dans le sac.[/color]"
 msgstr "[color=%s]%s puts %s away in the bag.[/color]"
 
-#: scripts/core/game_state.gd:3741
+#: scripts/core/game_state.gd:3745
 msgid "%s prend la tête du groupe."
 msgstr "%s now leads the party."
 
-#: scripts/core/game_state.gd:3762
+#: scripts/core/game_state.gd:3766
 msgid "[color=%s]%s perd votre trace.[/color]"
 msgstr "[color=%s]%s loses your trail.[/color]"
 
@@ -3822,7 +3822,7 @@ msgid "Thalion"
 msgstr "Thalion"
 
 #: scripts/data/game_data.gd:1091
-#: scripts/ui/main.gd:294
+#: scripts/ui/main.gd:297
 msgid "Lia"
 msgstr "Lia"
 
@@ -3867,7 +3867,7 @@ msgid "Rurik"
 msgstr "Rurik"
 
 #: scripts/data/game_data.gd:1093
-#: scripts/ui/main.gd:294
+#: scripts/ui/main.gd:297
 msgid "Pépin"
 msgstr "Pépin"
 
@@ -4029,65 +4029,67 @@ msgstr " New %s save (DC %d) at the end of each of its turns; %d round(s) at mos
 msgid " Encore %d round(s)."
 msgstr " %d round(s) left."
 
-#: scripts/net/game_session.gd:156
+#: scripts/net/game_session.gd:173
 msgid "%s : %s, niveau %d"
 msgstr "%s: %s, level %d"
 
-#: scripts/net/game_session.gd:156
+#: scripts/net/game_session.gd:173
+#: scripts/net/game_session.gd:178
 msgid "mort"
 msgstr "dead"
 
-#: scripts/net/game_session.gd:156
+#: scripts/net/game_session.gd:173
+#: scripts/net/game_session.gd:178
 msgid "de retour"
 msgstr "back"
 
-#: scripts/net/game_session.gd:162
+#: scripts/net/game_session.gd:185
 msgid "Rapporté au coffre : %d po, %d objet(s), %d potion(s)."
 msgstr "Brought back to the Vault: %d gp, %d item(s), %d potion(s)."
 
-#: scripts/net/game_session.gd:164
+#: scripts/net/game_session.gd:189
 msgid "L'or, le butin et l'équipement du groupe sont perdus dans le donjon."
 msgstr "The party's gold, loot and equipment are lost in the dungeon."
 
-#: scripts/net/game_session.gd:186
+#: scripts/net/game_session.gd:211
 msgid "%s réussi : prime de %d po"
 msgstr "%s completed: bounty of %d gp"
 
-#: scripts/net/game_session.gd:189
-#: scripts/net/game_session.gd:207
+#: scripts/net/game_session.gd:214
+#: scripts/net/game_session.gd:232
 msgid ", renommée de la guilde %d."
 msgstr ", guild renown %d."
 
-#: scripts/net/game_session.gd:191
-#: scripts/net/game_session.gd:209
+#: scripts/net/game_session.gd:216
+#: scripts/net/game_session.gd:234
 msgid " (pas de renommée en difficulté facile)."
 msgstr " (no renown on Easy difficulty)."
 
-#: scripts/net/game_session.gd:195
+#: scripts/net/game_session.gd:220
 msgid "La campagne « %s » est terminée !"
 msgstr "The campaign “%s” is complete!"
 
-#: scripts/net/game_session.gd:198
+#: scripts/net/game_session.gd:223
 msgid "%s non réussi : il reste à faire, vous pourrez le retenter."
 msgstr "%s not completed: it still awaits you, and you can try it again."
 
-#: scripts/net/game_session.gd:204
+#: scripts/net/game_session.gd:229
 msgid "Contrat rempli : prime de %d po"
 msgstr "Contract fulfilled: bounty of %d gp"
 
-#: scripts/net/game_session.gd:214
+#: scripts/net/game_session.gd:239
 msgid " Objet unique en récompense : %s."
 msgstr " Unique item as a reward: %s."
 
-#: scripts/net/game_session.gd:217
+#: scripts/net/game_session.gd:242
 msgid "Contrat non rempli : pas de prime."
 msgstr "Contract not fulfilled: no bounty."
 
-#: scripts/net/game_session.gd:771
+#: scripts/net/game_session.gd:863
 msgid "Sauvegarde automatique"
 msgstr "Autosave"
 
-#: scripts/net/game_session.gd:771
+#: scripts/net/game_session.gd:863
 msgid "Emplacement %s"
 msgstr "Slot %s"
 
@@ -4190,7 +4192,7 @@ msgstr "The guild is full (%d heroes)"
 
 #: scripts/ui/creation_screen.gd:238
 #: scripts/ui/epilogue_screen.gd:60
-#: scripts/ui/lobby_screen.gd:370
+#: scripts/ui/lobby_screen.gd:386
 msgid "%s — %s niv. %d"
 msgstr "%s — %s lvl %d"
 
@@ -5508,19 +5510,19 @@ msgstr ""
 "%s, level %d — XP %d / %d\n"
 
 #: scripts/ui/guild_screen.gd:385
-#: scripts/ui/party_screen.gd:403
+#: scripts/ui/party_screen.gd:410
 msgid ""
 "[b]PV[/b] %d   [b]CA[/b] %d   [b]Vitesse[/b] %d cases\n"
 msgstr ""
 "[b]HP[/b] %d   [b]AC[/b] %d   [b]Speed[/b] %d squares\n"
 
 #: scripts/ui/guild_screen.gd:390
-#: scripts/ui/party_screen.gd:408
+#: scripts/ui/party_screen.gd:415
 msgid "[b]Attaques[/b] : %s"
 msgstr "[b]Attacks[/b]: %s"
 
 #: scripts/ui/guild_screen.gd:395
-#: scripts/ui/party_screen.gd:413
+#: scripts/ui/party_screen.gd:420
 msgid ""
 "\n"
 "[b]Sorts[/b] (réserve %d, DD %d) : %s"
@@ -5783,11 +5785,11 @@ msgstr "[color=#9a9aa8]The bag is empty. Items found in chests end up here.[/col
 msgid "[color=#9a9aa8]Choisissez un objet. En gris : inutilisable par ce héros (parchemin : par tout le groupe).[/color]"
 msgstr "[color=#9a9aa8]Choose an item. Grayed out: unusable by this hero (scrolls: by the whole party).[/color]"
 
-#: scripts/ui/main.gd:294
+#: scripts/ui/main.gd:297
 msgid "Brak"
 msgstr "Brak"
 
-#: scripts/ui/main.gd:294
+#: scripts/ui/main.gd:297
 msgid "Sœur Agathe"
 msgstr "Sister Agathe"
 
@@ -5917,7 +5919,7 @@ msgstr "Free expedition"
 msgid "★ : un objet unique en plus de la prime, s'il en reste à trouver."
 msgstr "★: a unique item on top of the bounty, if any remain to be found."
 
-#: scripts/ui/lobby_screen.gd:147
+#: scripts/ui/lobby_screen.gd:149
 #: scripts/ui/party_screen.gd:194
 msgid "Retour"
 msgstr "Back"
@@ -5934,27 +5936,28 @@ msgstr "No heroes available: recruit at least one."
 msgid "%s · niv. %d"
 msgstr "%s · lvl %d"
 
-#: scripts/ui/party_screen.gd:376
+#: scripts/ui/party_screen.gd:381
 msgid "[color=#9a9aa8]Aucun héros disponible : recrutez-en au moins un.[/color]"
 msgstr "[color=#9a9aa8]No heroes available: recruit at least one.[/color]"
 
-#: scripts/ui/party_screen.gd:386
+#: scripts/ui/party_screen.gd:391
 msgid "[color=#ffd75e]N° 1 du groupe : il mène la marche.[/color] [color=#9a9aa8]Cliquez sa figurine pour le retirer.[/color]"
 msgstr "[color=#ffd75e]Party No. 1: leads the way.[/color] [color=#9a9aa8]Click their figure to remove them.[/color]"
 
-#: scripts/ui/party_screen.gd:388
+#: scripts/ui/party_screen.gd:393
 msgid "[color=#ffd75e]N° %d du groupe.[/color] [color=#9a9aa8]Cliquez sa figurine pour le retirer.[/color]"
 msgstr "[color=#ffd75e]Party No. %d.[/color] [color=#9a9aa8]Click their figure to remove them.[/color]"
 
-#: scripts/ui/party_screen.gd:390
+#: scripts/ui/party_screen.gd:397
 msgid "[color=#ff8a6a]Le groupe est complet (%d héros) : retirez-en un pour lui faire de la place.[/color]"
 msgstr "[color=#ff8a6a]The party is full (%d heroes): remove one to make room.[/color]"
 
-#: scripts/ui/party_screen.gd:392
+#: scripts/ui/party_screen.gd:395
+#: scripts/ui/party_screen.gd:399
 msgid "[color=#9a9aa8]Cliquez sa figurine pour l'ajouter au groupe.[/color]"
 msgstr "[color=#9a9aa8]Click their figure to add them to the party.[/color]"
 
-#: scripts/ui/party_screen.gd:397
+#: scripts/ui/party_screen.gd:404
 msgid ""
 "[font_size=22][b][color=%s]%s[/color][/b][/font_size]\n"
 "%s, niveau %d\n"
@@ -5964,7 +5967,7 @@ msgstr ""
 "%s, level %d\n"
 "[color=#9a9aa8]XP %d / %d[/color]"
 
-#: scripts/ui/party_screen.gd:422
+#: scripts/ui/party_screen.gd:429
 msgid ""
 "\n"
 "[b]Équipement[/b] : %s"
@@ -5972,60 +5975,60 @@ msgstr ""
 "\n"
 "[b]Equipment[/b]: %s"
 
-#: scripts/ui/party_screen.gd:441
+#: scripts/ui/party_screen.gd:448
 msgid "[color=#ffd75e][b]Tutoriel[/b][/color] · "
 msgstr "[color=#ffd75e][b]Tutorial[/b][/color] · "
 
-#: scripts/ui/party_screen.gd:445
+#: scripts/ui/party_screen.gd:452
 msgid "Recruter le groupe conseillé (guerrier, clerc, magicien, roublard)"
 msgstr "Recruit the recommended party (fighter, cleric, wizard, rogue)"
 
-#: scripts/ui/party_screen.gd:472
+#: scripts/ui/party_screen.gd:484
 msgid "Groupe : %d / %d"
 msgstr "Party: %d / %d"
 
-#: scripts/ui/party_screen.gd:475
+#: scripts/ui/party_screen.gd:487
 msgid "Partir à l'aventure ! (%d héros)"
 msgstr "Set out on an adventure! (%d heroes)"
 
-#: scripts/ui/party_screen.gd:476
+#: scripts/ui/party_screen.gd:488
 msgid "Profondeur au 1er étage : %d"
 msgstr "Depth at floor 1: %d"
 
-#: scripts/ui/party_screen.gd:477
+#: scripts/ui/party_screen.gd:489
 msgid "Profondeur du donjon au premier étage avec ce groupe et cette difficulté : elle fixe les monstres rencontrés, l'or et le niveau des objets trouvés."
 msgstr "Dungeon depth at the first floor with this party and this difficulty: it determines the monsters encountered, the gold, and the level of the items found."
 
-#: scripts/ui/party_screen.gd:479
+#: scripts/ui/party_screen.gd:491
 msgid "Partez avec 1 à 4 héros. Le donjon s'adapte à leur niveau selon la difficulté. Les %d potion(s) de la guilde partent avec le groupe. Butin et or ne sont rapportés qu'en cas de victoire ; un groupe vaincu est perdu."
 msgstr "Set out with 1 to 4 heroes. The dungeon adapts to their level according to the difficulty. The guild's %d potion(s) go with the party. Loot and gold are only brought back upon victory; a defeated party is lost."
 
-#: scripts/ui/party_screen.gd:488
+#: scripts/ui/party_screen.gd:502
 msgid "[color=#9a9aa8]Aucun contrat : le groupe explore librement, sans prime. Les contrats du tableau sont renouvelés après chaque expédition.[/color]"
 msgstr "[color=#9a9aa8]No contract: the party explores freely, with no bounty. The contracts on the board are renewed after each expedition.[/color]"
 
-#: scripts/ui/party_screen.gd:497
-#: scripts/ui/party_screen.gd:522
+#: scripts/ui/party_screen.gd:511
+#: scripts/ui/party_screen.gd:536
 msgid " [color=#9a9aa8](Pas de renommée en difficulté %s.)[/color]"
 msgstr " [color=#9a9aa8](No renown on %s difficulty.)[/color]"
 
-#: scripts/ui/party_screen.gd:512
+#: scripts/ui/party_screen.gd:526
 msgid "[b]%s[/b] — %s, %d étages. %s"
 msgstr "[b]%s[/b] — %s, %d floors. %s"
 
-#: scripts/ui/party_screen.gd:515
+#: scripts/ui/party_screen.gd:529
 msgid " [color=#8fd3ff]Vos choix : %s.[/color]"
 msgstr " [color=#8fd3ff]Your choices: %s.[/color]"
 
-#: scripts/ui/party_screen.gd:517
+#: scripts/ui/party_screen.gd:531
 msgid " [color=#ff8a6a]Niveau conseillé : %d (votre groupe : %d).[/color]"
 msgstr " [color=#ff8a6a]Recommended level: %d (your party: %d).[/color]"
 
-#: scripts/ui/party_screen.gd:519
+#: scripts/ui/party_screen.gd:533
 msgid " [color=#9a9aa8]Niveau conseillé : %d.[/color]"
 msgstr " [color=#9a9aa8]Recommended level: %d.[/color]"
 
-#: scripts/ui/party_screen.gd:520
+#: scripts/ui/party_screen.gd:534
 msgid ""
 "\n"
 "[color=#ffd75e]Prime : %d po si le groupe revient victorieux, objectif rempli ; le chapitre suivant s'ouvre alors. Raté, le chapitre peut être retenté.[/color]"
@@ -6478,39 +6481,39 @@ msgstr "Expedition finished: the heroes are back at the guild."
 msgid "Cette expédition est terminée : elle ne peut plus être reprise. Vous pouvez supprimer la sauvegarde."
 msgstr "This expedition is finished: it can no longer be resumed. You can delete the save."
 
-#: scripts/core/game_state.gd:222
+#: scripts/core/game_state.gd:226
 msgid "il reste %d %s à abattre."
 msgstr "%d %s still to slay."
 
-#: scripts/core/game_state.gd:225
+#: scripts/core/game_state.gd:229
 msgid "ramenez %s à la vie avant de rentrer."
 msgstr "bring %s back to life before returning."
 
-#: scripts/core/game_state.gd:241
+#: scripts/core/game_state.gd:245
 msgid "[color=%s][b]Le groupe rentre à la guilde, objectif manqué.[/b] Vous repartez avec %d pièces d'or et %d objet(s).[/color]"
 msgstr "[color=%s][b]The party returns to the guild, objective missed.[/b] You leave with %d gold pieces and %d item(s).[/color]"
 
-#: scripts/core/game_state.gd:252
+#: scripts/core/game_state.gd:256
 msgid "Le prisonnier est toujours retenu à cet étage."
 msgstr "The prisoner is still held on this floor."
 
-#: scripts/core/game_state.gd:254
+#: scripts/core/game_state.gd:258
 msgid "La relique est toujours cachée à cet étage."
 msgstr "The relic is still hidden on this floor."
 
-#: scripts/core/game_state.gd:256
+#: scripts/core/game_state.gd:260
 msgid "La marche forcée interdit de dresser le camp."
 msgstr "The forced march forbids making camp."
 
-#: scripts/core/game_state.gd:259
+#: scripts/core/game_state.gd:263
 msgid "Le chapitre sera manqué."
 msgstr "The chapter will be failed."
 
-#: scripts/core/game_state.gd:259
+#: scripts/core/game_state.gd:263
 msgid "Le contrat sera rompu."
 msgstr "The contract will be broken."
 
-#: scripts/core/game_state.gd:1594
+#: scripts/core/game_state.gd:1598
 msgid "[color=%s][b]Le seigneur du donjon est vaincu, mais l'objectif n'est pas encore rempli[/b] : %s L'expédition continue ; « Rentrer à la guilde » y met fin quand vous le voulez.[/color]"
 msgstr "[color=%s][b]The dungeon lord is defeated, but the objective is not complete yet[/b]: %s The expedition goes on; “Return to the guild” ends it whenever you want.[/color]"
 
@@ -6550,25 +6553,21 @@ msgstr "The lord is defeated: the party returns to the guild with its gold and l
 msgid "Ranger au sac"
 msgstr "Stow"
 
-#: scripts/net/game_session.gd:135
-msgid "Expédition de l'hôte : c'est sa guilde qui accueille les héros à leur retour."
-msgstr "The host's expedition: the heroes return to the host's guild."
-
-#: scripts/net/game_session.gd:429
+#: scripts/net/game_session.gd:475
 msgid "Un joueur a quitté la partie : l'hôte reprend ses héros (%d)."
 msgstr "A player left the game: the host takes over their heroes (%d)."
 
-#: scripts/net/game_session.gd:524
-#: scripts/net/game_session.gd:530
+#: scripts/net/game_session.gd:571
+#: scripts/net/game_session.gd:577
 msgid "Joueur %d"
 msgstr "Player %d"
 
-#: scripts/net/game_session.gd:530
+#: scripts/net/game_session.gd:577
 msgid "Hôte"
 msgstr "Host"
 
-#: scripts/net/game_session.gd:660
-#: scripts/net/game_session.gd:945
+#: scripts/net/game_session.gd:721
+#: scripts/net/game_session.gd:1037
 msgid "Version différente : l'hôte joue la version %s, vous la version %s. Mettez le jeu à jour des deux côtés."
 msgstr "Different version: the host plays version %s, you play version %s. Update the game on both sides."
 
@@ -6578,7 +6577,7 @@ msgstr "Back to the lobby (for all players)"
 
 #: scripts/ui/game_screen.gd:989
 #: scripts/ui/game_screen.gd:1314
-#: scripts/ui/lobby_screen.gd:358
+#: scripts/ui/lobby_screen.gd:369
 msgid "Quitter la partie"
 msgstr "Leave the game"
 
@@ -6598,163 +6597,119 @@ msgstr "%s's turn, played by %s: wait for your turn."
 msgid "La partie est celle de l'hôte : lui seul la sauvegarde ou en charge une autre."
 msgstr "This is the host's game: only the host saves it or loads another one."
 
-#: scripts/ui/lobby_screen.gd:77
+#: scripts/ui/lobby_screen.gd:79
 msgid "Connexion impossible : vérifiez l'adresse, le port, et que l'hôte a bien lancé sa partie."
 msgstr "Cannot connect: check the address, the port, and that the host has started the game."
 
-#: scripts/net/game_session.gd:949
-#: scripts/ui/lobby_screen.gd:89
+#: scripts/net/game_session.gd:1041
+#: scripts/ui/lobby_screen.gd:91
 msgid "L'hôte a fermé la partie."
 msgstr "The host closed the game."
 
-#: scripts/ui/lobby_screen.gd:102
+#: scripts/ui/lobby_screen.gd:104
 #: scripts/ui/menu_screen.gd:92
 msgid "Multijoueur"
 msgstr "Multiplayer"
 
-#: scripts/ui/lobby_screen.gd:119
+#: scripts/ui/lobby_screen.gd:121
 msgid "Votre nom :"
 msgstr "Your name:"
 
 #: scripts/net/online.gd:60
-#: scripts/ui/lobby_screen.gd:122
+#: scripts/ui/lobby_screen.gd:124
 msgid "Aventurier"
 msgstr "Adventurer"
 
-#: scripts/ui/lobby_screen.gd:157
+#: scripts/ui/lobby_screen.gd:159
 msgid "Héberger une partie"
 msgstr "Host a game"
 
-#: scripts/ui/lobby_screen.gd:158
+#: scripts/ui/lobby_screen.gd:160
 msgid "Les autres joueurs se connectent à cet ordinateur. Votre guilde fournit les héros ; l'expédition et le butin sont les vôtres."
 msgstr "The other players connect to this computer. Your guild provides the heroes; the expedition and the loot are yours."
 
-#: scripts/ui/lobby_screen.gd:161
+#: scripts/ui/lobby_screen.gd:163
 msgid "Héberger"
 msgstr "Host"
 
-#: scripts/ui/lobby_screen.gd:164
+#: scripts/ui/lobby_screen.gd:166
 msgid "Rejoindre une partie"
 msgstr "Join a game"
 
-#: scripts/ui/lobby_screen.gd:165
+#: scripts/ui/lobby_screen.gd:167
 msgid "Adresse de l'ordinateur de l'hôte (affichée dans son salon) :"
 msgstr "Address of the host's computer (shown in their lobby):"
 
-#: scripts/ui/lobby_screen.gd:172
-#: scripts/ui/lobby_screen.gd:231
+#: scripts/ui/lobby_screen.gd:174
+#: scripts/ui/lobby_screen.gd:233
 msgid "Rejoindre"
 msgstr "Join"
 
-#: scripts/ui/lobby_screen.gd:266
+#: scripts/ui/lobby_screen.gd:268
 msgid "Impossible d'héberger sur le port %d : il est peut-être déjà utilisé (erreur %d)."
 msgstr "Cannot host on port %d: it may already be in use (error %d)."
 
-#: scripts/ui/lobby_screen.gd:275
+#: scripts/ui/lobby_screen.gd:277
 msgid "Indiquez l'adresse de l'ordinateur de l'hôte."
 msgstr "Enter the address of the host's computer."
 
-#: scripts/ui/lobby_screen.gd:281
+#: scripts/ui/lobby_screen.gd:283
 msgid "Connexion impossible (erreur %d)."
 msgstr "Cannot connect (error %d)."
 
-#: scripts/ui/lobby_screen.gd:295
+#: scripts/ui/lobby_screen.gd:297
 msgid "Connexion à l'hôte..."
 msgstr "Connecting to the host..."
 
-#: scripts/ui/lobby_screen.gd:305
+#: scripts/ui/lobby_screen.gd:307
 msgid "adresse inconnue"
 msgstr "unknown address"
 
-#: scripts/ui/lobby_screen.gd:306
+#: scripts/ui/lobby_screen.gd:308
 msgid "Partie hébergée sur le port %d. Adresse de cet ordinateur : %s"
 msgstr "Game hosted on port %d. Address of this computer: %s"
 
-#: scripts/ui/lobby_screen.gd:308
+#: scripts/ui/lobby_screen.gd:310
 msgid "Connecté à la partie de %s."
 msgstr "Connected to %s's game."
 
-#: scripts/ui/lobby_screen.gd:316
+#: scripts/ui/lobby_screen.gd:318
 msgid " (hôte)"
 msgstr " (host)"
 
-#: scripts/ui/lobby_screen.gd:318
+#: scripts/ui/lobby_screen.gd:320
 msgid " (vous)"
 msgstr " (you)"
 
-#: scripts/ui/lobby_screen.gd:320
+#: scripts/ui/lobby_screen.gd:322
 msgid "Joueurs (%d/%d) : %s"
 msgstr "Players (%d/%d): %s"
 
-#: scripts/ui/lobby_screen.gd:326
-msgid "Groupe : pas encore choisi."
-msgstr "Party: not chosen yet."
-
-#: scripts/ui/lobby_screen.gd:326
-msgid "L'hôte n'a pas encore choisi le groupe."
-msgstr "The host has not chosen the party yet."
-
-#: scripts/ui/lobby_screen.gd:328
+#: scripts/ui/lobby_screen.gd:333
 msgid "Groupe — difficulté : %s"
 msgstr "Party — difficulty: %s"
 
-#: scripts/ui/lobby_screen.gd:330
+#: scripts/ui/lobby_screen.gd:335
 msgid " — contrat : %s"
 msgstr " — contract: %s"
 
-#: scripts/ui/lobby_screen.gd:346
-msgid "Choisir le groupe..."
-msgstr "Choose the party..."
-
-#: scripts/ui/lobby_screen.gd:346
-msgid "Changer le groupe..."
-msgstr "Change the party..."
-
-#: scripts/ui/lobby_screen.gd:347
+#: scripts/ui/lobby_screen.gd:358
 msgid "Partir en expédition !"
 msgstr "Set off on the expedition!"
 
-#: scripts/ui/lobby_screen.gd:351
+#: scripts/ui/lobby_screen.gd:362
 msgid "Reprendre l'expédition en cours"
 msgstr "Resume the current expedition"
 
-#: scripts/ui/lobby_screen.gd:352
-msgid "Reprend votre dernière sauvegarde d'une expédition en cours, avec tous les joueurs ; les héros du groupe choisi ici gardent leur joueur."
-msgstr "Resumes your latest save of an expedition in progress, with all players; the heroes of the party chosen here keep their player."
-
-#: scripts/ui/lobby_screen.gd:357
+#: scripts/ui/lobby_screen.gd:368
 msgid "En attente de l'hôte : il lance l'expédition quand tout le monde est prêt."
 msgstr "Waiting for the host: they start the expedition when everyone is ready."
 
-#: scripts/ui/lobby_screen.gd:358
+#: scripts/ui/lobby_screen.gd:369
 msgid "Fermer la partie"
 msgstr "Close the game"
 
-#: scripts/ui/lobby_screen.gd:381
-msgid "Joueur qui contrôle ce héros pendant l'expédition."
-msgstr "Player who controls this hero during the expedition."
-
-#: scripts/ui/lobby_screen.gd:389
-msgid "joué par %s"
-msgstr "played by %s"
-
-#: scripts/ui/lobby_screen.gd:392
-msgid "Prendre"
-msgstr "Take"
-
-#: scripts/ui/lobby_screen.gd:392
-msgid "Rendre"
-msgstr "Give back"
-
-#: scripts/ui/lobby_screen.gd:394
-msgid "Contrôler ce héros pendant l'expédition."
-msgstr "Control this hero during the expedition."
-
-#: scripts/ui/lobby_screen.gd:394
-msgid "Rendre ce héros à l'hôte."
-msgstr "Give this hero back to the host."
-
-#: scripts/ui/lobby_screen.gd:450
+#: scripts/ui/lobby_screen.gd:461
 msgid "Port :"
 msgstr "Port:"
 
@@ -6762,32 +6717,28 @@ msgstr "Port:"
 msgid "Jouer à plusieurs : héberger une partie avec les héros de votre guilde, ou rejoindre celle d'un autre joueur."
 msgstr "Play together: host a game with the heroes of your guild, or join another player's game."
 
-#: scripts/ui/party_screen.gd:475
-msgid "Choisir ce groupe (%d héros)"
-msgstr "Choose this party (%d heroes)"
-
-#: scripts/net/game_session.gd:941
+#: scripts/net/game_session.gd:1033
 msgid "Cette partie n'existe plus : l'hôte l'a fermée."
 msgstr "This game no longer exists: the host closed it."
 
-#: scripts/net/game_session.gd:943
-#: scripts/ui/lobby_screen.gd:237
+#: scripts/net/game_session.gd:1035
+#: scripts/ui/lobby_screen.gd:239
 msgid "Cette partie est complète."
 msgstr "This game is full."
 
-#: scripts/net/game_session.gd:947
+#: scripts/net/game_session.gd:1039
 msgid "Trop de connexions depuis votre adresse : fermez les autres fenêtres du jeu."
 msgstr "Too many connections from your address: close the game's other windows."
 
-#: scripts/net/game_session.gd:951
+#: scripts/net/game_session.gd:1043
 msgid "L'hôte vous a retiré de la partie."
 msgstr "The host removed you from the game."
 
-#: scripts/net/game_session.gd:953
+#: scripts/net/game_session.gd:1045
 msgid "Connexion au serveur en ligne perdue."
 msgstr "Connection to the online server lost."
 
-#: scripts/net/game_session.gd:954
+#: scripts/net/game_session.gd:1046
 msgid "Serveur en ligne injoignable : vérifiez votre connexion à Internet."
 msgstr "Online server unreachable: check your Internet connection."
 
@@ -6832,7 +6783,7 @@ msgid "Connexion au chat..."
 msgstr "Connecting to the chat..."
 
 #: scripts/ui/chat_panel.gd:125
-#: scripts/ui/lobby_screen.gd:200
+#: scripts/ui/lobby_screen.gd:202
 msgid "Serveur en ligne injoignable : nouvel essai dans quelques secondes."
 msgstr "Online server unreachable: retrying in a few seconds."
 
@@ -6848,73 +6799,73 @@ msgstr "Click a name to hide that player's messages."
 msgid "Message aux autres joueurs (Entrée pour envoyer)"
 msgstr "Message to the other players (Enter to send)"
 
-#: scripts/ui/lobby_screen.gd:115
+#: scripts/ui/lobby_screen.gd:117
 msgid "Un joueur héberge la partie avec les héros de sa guilde ; les autres la rejoignent et contrôlent les héros qu'il leur confie."
 msgstr "One player hosts the game with the heroes of their guild; the others join and control the heroes they are given."
 
-#: scripts/ui/lobby_screen.gd:130
+#: scripts/ui/lobby_screen.gd:132
 msgid "Parties en ligne"
 msgstr "Online games"
 
-#: scripts/ui/lobby_screen.gd:131
+#: scripts/ui/lobby_screen.gd:133
 msgid "Par Internet, sans aucun réglage : les parties ouvertes par les autres joueurs apparaissent ici."
 msgstr "Over the Internet, with no setup: games opened by other players appear here."
 
-#: scripts/ui/lobby_screen.gd:136
+#: scripts/ui/lobby_screen.gd:138
 msgid "Héberger une partie en ligne"
 msgstr "Host an online game"
 
-#: scripts/ui/lobby_screen.gd:139
+#: scripts/ui/lobby_screen.gd:141
 msgid "▾ Réseau local ou adresse IP"
 msgstr "▾ Local network or IP address"
 
-#: scripts/ui/lobby_screen.gd:139
+#: scripts/ui/lobby_screen.gd:141
 msgid "▸ Réseau local ou adresse IP"
 msgstr "▸ Local network or IP address"
 
-#: scripts/ui/lobby_screen.gd:197
+#: scripts/ui/lobby_screen.gd:199
 msgid "Connexion au serveur en ligne..."
 msgstr "Connecting to the online server..."
 
-#: scripts/ui/lobby_screen.gd:206
+#: scripts/ui/lobby_screen.gd:208
 msgid "Aucune partie en attente pour l'instant : hébergez-en une, ou attendez qu'un autre joueur ouvre la sienne."
 msgstr "No game waiting for now: host one, or wait for another player to open theirs."
 
-#: scripts/ui/lobby_screen.gd:216
+#: scripts/ui/lobby_screen.gd:218
 msgid "Partie de %s"
 msgstr "%s's game"
 
-#: scripts/ui/lobby_screen.gd:218
+#: scripts/ui/lobby_screen.gd:220
 msgid "%d/%d joueurs"
 msgstr "%d/%d players"
 
-#: scripts/ui/lobby_screen.gd:219
+#: scripts/ui/lobby_screen.gd:221
 msgid "en expédition"
 msgstr "on an expedition"
 
-#: scripts/ui/lobby_screen.gd:219
+#: scripts/ui/lobby_screen.gd:221
 msgid "au salon"
 msgstr "in the lobby"
 
-#: scripts/ui/lobby_screen.gd:225
+#: scripts/ui/lobby_screen.gd:227
 msgid "version %s"
 msgstr "version %s"
 
-#: scripts/ui/lobby_screen.gd:235
+#: scripts/ui/lobby_screen.gd:237
 msgid "L'hôte joue la version %s, vous la version %s : il faut la même version des deux côtés."
 msgstr "The host plays version %s, you play version %s: both sides need the same version."
 
-#: scripts/ui/lobby_screen.gd:300
+#: scripts/ui/lobby_screen.gd:302
 msgid "Ouverture de la partie en ligne..."
 msgstr "Opening the online game..."
 
-#: scripts/ui/lobby_screen.gd:302
+#: scripts/ui/lobby_screen.gd:304
 msgid "Partie en ligne ouverte : les autres joueurs la trouvent dans la liste des parties en ligne (code %s)."
 msgstr "Online game open: the other players find it in the list of online games (code %s)."
 
-#: scripts/net/game_session.gd:939
+#: scripts/net/game_session.gd:1031
 #: scripts/ui/chat_panel.gd:127
-#: scripts/ui/lobby_screen.gd:203
+#: scripts/ui/lobby_screen.gd:205
 msgid "Accès au serveur en ligne suspendu jusqu'au %s."
 msgstr "Access to the online server suspended until %s."
 
@@ -6922,6 +6873,98 @@ msgstr "Access to the online server suspended until %s."
 msgid "Vous ne pouvez plus écrire dans le chat jusqu'au %s."
 msgstr "You can no longer write in the chat until %s."
 
-#: scripts/ui/lobby_screen.gd:398
-msgid "Contrôler ce héros pendant l'expédition, à la place de %s (un héros par joueur)."
-msgstr "Control this hero during the expedition, instead of %s (one hero per player)."
+#: scripts/net/game_session.gd:151
+msgid "Expédition de l'hôte : votre héros rentre dans votre guilde, avec votre part de l'or, quand l'hôte termine l'expédition."
+msgstr "The host's expedition: your hero returns to your guild, with your share of the gold, when the host ends the expedition."
+
+#: scripts/net/game_session.gd:178
+msgid "%s : %s, niveau %d (guilde de %s)"
+msgstr "%s: %s, level %d (%s's guild)"
+
+#: scripts/net/game_session.gd:187
+msgid "Or partagé : %d po pour chacun des %d autre(s) joueur(s)."
+msgstr "Gold shared: %d gp for each of the %d other player(s)."
+
+#: scripts/net/game_session.gd:732
+msgid "%s est de retour et reprend %s."
+msgstr "%s is back and takes %s again."
+
+#: scripts/net/game_session.gd:769
+msgid "%s est mort (le temple de votre guilde peut le ramener à la vie)."
+msgstr "%s is dead (your guild's temple can bring them back to life)."
+
+#: scripts/net/game_session.gd:769
+msgid "%s est de retour dans votre guilde, niveau %d."
+msgstr "%s is back in your guild, level %d."
+
+#: scripts/net/game_session.gd:771
+msgid "Votre part de l'or : %d po."
+msgstr "Your share of the gold: %d gp."
+
+#: scripts/net/game_session.gd:773
+msgid "Son équipement est perdu dans le donjon."
+msgstr "Their equipment is lost in the dungeon."
+
+#: scripts/ui/lobby_screen.gd:327
+msgid "Chaque joueur amène un héros de sa guilde ; à la fin, il y revient avec sa part de l'or."
+msgstr "Each player brings a hero from their guild; at the end, it goes back there with its share of the gold."
+
+#: scripts/ui/lobby_screen.gd:331
+msgid "Groupe : aucun héros pour l'instant."
+msgstr "Party: no hero yet."
+
+#: scripts/ui/lobby_screen.gd:349
+msgid "Sans héros pour l'instant : %s."
+msgstr "No hero yet: %s."
+
+#: scripts/ui/lobby_screen.gd:357
+msgid "Choisir votre héros..."
+msgstr "Choose your hero..."
+
+#: scripts/ui/lobby_screen.gd:357
+msgid "Changer votre héros..."
+msgstr "Change your hero..."
+
+#: scripts/ui/lobby_screen.gd:363
+msgid "Reprend votre dernière sauvegarde d'une expédition en cours, avec tous les joueurs : chacun retrouve le héros qu'il y avait amené (d'après son nom) ; l'hôte joue ceux des absents."
+msgstr "Resumes your latest save of an ongoing expedition, with all players: each one gets back the hero they brought (by their name); the host plays those of absent players."
+
+#: scripts/ui/lobby_screen.gd:377
+msgid "Votre héros :"
+msgstr "Your hero:"
+
+#: scripts/ui/lobby_screen.gd:380
+msgid "aucun héros vivant dans votre guilde."
+msgstr "no living hero in your guild."
+
+#: scripts/ui/lobby_screen.gd:384
+msgid "— aucun —"
+msgstr "— none —"
+
+#: scripts/ui/lobby_screen.gd:390
+msgid "Héros de votre guilde qui part avec le groupe. Il y revient à la fin de l'expédition, avec votre part de l'or."
+msgstr "Hero of your guild who sets off with the party. They come back at the end of the expedition, with your share of the gold."
+
+#: scripts/ui/lobby_screen.gd:393
+msgid "Recruter un héros..."
+msgstr "Recruit a hero..."
+
+#: scripts/ui/lobby_screen.gd:408
+msgid "amené par %s"
+msgstr "brought by %s"
+
+#: scripts/ui/party_screen.gd:395
+msgid "[color=#9a9aa8]Cliquez sa figurine pour l'amener à la place de votre héros actuel.[/color]"
+msgstr "[color=#9a9aa8]Click their figure to bring them instead of your current hero.[/color]"
+
+#: scripts/ui/party_screen.gd:484
+msgid "Votre héros : %d / %d"
+msgstr "Your hero: %d / %d"
+
+#: scripts/ui/party_screen.gd:487
+msgid "Amener ce héros"
+msgstr "Bring this hero"
+
+#: scripts/ui/party_screen.gd:493
+msgid "Multijoueur : chaque joueur amène un seul héros de sa guilde. Choisissez le vôtre, la difficulté et le contrat. Les %d potion(s) de votre guilde partent avec le groupe ; l'or rapporté est partagé entre les joueurs, le butin revient à votre guilde."
+msgstr "Multiplayer: each player brings a single hero from their guild. Choose yours, the difficulty and the contract. Your guild's %d potion(s) set off with the party; the gold brought back is shared between the players, the loot goes to your guild."

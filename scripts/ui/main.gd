@@ -203,6 +203,8 @@ func _go(screen: String) -> void:
 			show_guild()
 		"lobby_party":
 			show_lobby_party()
+		"lobby":
+			show_lobby()
 		_:
 			show_menu()
 
@@ -213,6 +215,7 @@ func show_lobby(status: String = "") -> void:
 	s.status = status
 	s.back_requested.connect(show_menu)
 	s.party_requested.connect(show_lobby_party)
+	s.recruit_requested.connect(func(): show_creation("lobby"))
 	s.start_requested.connect(_on_lobby_start)
 	_switch(s)
 

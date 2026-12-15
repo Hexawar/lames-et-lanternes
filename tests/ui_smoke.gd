@@ -1174,13 +1174,13 @@ func _run() -> void:
 	lob.controls["party"].pressed.emit()
 	await _frames(3)
 	var pick = main._screen
-	check(pick.get_script().resource_path.ends_with("party_screen.gd") and pick.for_lobby and pick.start_btn.text.begins_with("Choisir ce groupe"), "salon : choix du groupe")
+	check(pick.get_script().resource_path.ends_with("party_screen.gd") and pick.for_lobby and pick.start_btn.text == "Amener ce héros" and pick.selected().size() == 1 and pick.max_party() == 1, "salon : choix d'un seul héros pour l'hôte")
 	var lob_uids: Array = pick.selected()
 	pick._start()
 	await _frames(3)
 	lob = main._screen
 	check(lob.get_script().resource_path.ends_with("lobby_screen.gd") and session.lobby_uids == lob_uids, "salon : groupe retenu, retour au salon")
-	check(lob_uids.all(func(u): return lob.controls.has("owner_%d" % u)) and not lob.controls["start"].disabled, "salon : joueur de chaque héros à choisir, départ possible")
+	check(lob.controls.has("hero_of_1") and lob.controls["party"].text == "Changer votre héros..." and not lob.controls["start"].disabled, "salon : héros de l'hôte affiché, départ possible")
 	lob.controls["start"].pressed.emit()
 	await _frames(5)
 	var net_gs = main._screen
@@ -1219,6 +1219,21 @@ func _run() -> void:
 	lob.controls["leave"].pressed.emit()
 	await _frames(2)
 	check(session.net_role == "" and main._screen.controls.has("host"), "salon : partie fermée")
+	# Salon vu par un joueur qui a rejoint (état injecté, sans connexion) : il choisit son héros.
+	session.net_role = "client"
+	session.local_peer = 7
+	session.lobby = {"players": [[1, "Alice"], [7, "Bob"]], "party": [{"uid": 1, "name": "Brak", "cls": "guerrier", "level": 3, "owner": 1}], "difficulty": "normal", "contract": "", "resume": false}
+	main.show_lobby()
+	await _frames(3)
+	lob = main._screen
+	var mine = lob.controls.get("my_hero")
+	check(mine is OptionButton and mine.item_count == session.guild.living().size() + 1 and lob.controls.has("recruit"), "salon du joueur : choix d'un héros de sa guilde, ou en recruter un")
+	check(lob.find_children("*", "Label", true, false).any(func(l): return l.text.begins_with("Sans héros pour l'instant : Bob")), "salon : joueur sans héros signalé")
+	session.net_role = ""
+	session.local_peer = 1
+	session.lobby = {}
+	main.show_lobby()
+	await _frames(2)
 	main._screen.controls["back"].pressed.emit()
 	await _frames(2)
 	check(main._screen.get_script().resource_path.ends_with("menu_screen.gd"), "salon : retour au menu")
