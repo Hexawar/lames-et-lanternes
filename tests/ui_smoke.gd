@@ -944,6 +944,10 @@ func _run() -> void:
 	gch2.objective_confirm.confirmed.emit()
 	await _frames(3)
 	check(st.floor_num == 4 and st.contract["broken"], "confirmation acceptée : descente, chapitre manqué")
+	# Selon le tirage de l'étage 4, des monstres peuvent repérer le groupe à l'arrivée : le combat
+	# masquerait le bouton (can_return_home exige l'exploration). On retire ces monstres.
+	st.creatures = st.creatures.filter(func(c): return c.is_hero)
+	st.mode = GameState.EXPLORE
 	st.boss_killed = true
 	st.boss_looted = true
 	st.contract["broken"] = false
