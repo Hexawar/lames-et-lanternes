@@ -4,6 +4,15 @@ Notes de chaque version publiée, de la plus récente à la plus ancienne. **Ell
 
 **Pour publier une version** : dans la pull request de version, passer `application/config/version` (project.godot) au nouveau numéro `AAAA.MM.JJ.x` et ajouter ici sa section `## AAAA.MM.JJ.x` (liste des changements pour les joueurs), ainsi que sa traduction dans `data/versions.en.md` (affichée dans le jeu en anglais ; vérifiée à la publication). À la fusion, une fois les tests passés sur `main`, le workflow « Publier » exporte le jeu, construit le zip et crée la release : son texte donne en anglais l'en-tête d'installation et la section de `data/versions.en.md`, puis en français l'en-tête et cette section, puis l'empreinte SHA-256 du zip.
 
+## 2026.12.15.0
+
+**Multijoueur : chaque joueur amène son propre héros.**
+
+- **Au salon**, chaque joueur choisit **un héros de sa propre guilde**, ou en recrute un sur place. L'hôte aussi n'en emmène qu'un. Le salon indique les joueurs qui n'ont pas encore choisi.
+- **À la fin de l'expédition**, chaque héros rentre dans la guilde de son joueur avec son expérience, son niveau et son équipement. S'il est mort, le temple de sa guilde peut le ramener à la vie ; si le groupe est vaincu, son équipement est perdu, comme en solo.
+- **L'or est partagé** à parts égales entre les joueurs. Le butin du sac, les potions et la prime du contrat reviennent à l'hôte.
+- **Si un joueur s'en va**, l'hôte joue son héros jusqu'à son retour : en revenant sous le même nom, il le retrouve, y compris quand l'hôte reprend une expédition sauvegardée.
+
 ## 2026.12.14.0
 
 **Nouveau : le multijoueur, jusqu'à 4 joueurs.**
