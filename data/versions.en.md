@@ -2,6 +2,15 @@
 
 English translation of `data/versions.md`, shown in the game's "What's new" window when the game is in English, and first in the GitHub release text. Same sections `## AAAA.MM.JJ.x`, same rules: written for the players, `**bold**` and `- ` lists are rendered, this preamble is not shown. **Every version published must have its section here too** (checked by `tools/preparer_version.py notes`); a version missing here is shown in French.
 
+## 2026.12.15.0
+
+**Multiplayer: each player brings their own hero.**
+
+- **In the lobby**, each player picks **one hero from their own guild**, or recruits one on the spot. The host also brings just one. The lobby shows the players who have not picked yet.
+- **At the end of the expedition**, each hero goes back to their player's guild with their experience, level and equipment. A dead hero can be brought back to life by their guild's temple; if the party is defeated, their equipment is lost, as in solo play.
+- **Gold is shared** equally between the players. The loot in the bag, the potions and the contract bounty go to the host.
+- **If a player leaves**, the host plays their hero until they come back: rejoining under the same name gives it back, even when the host resumes a saved expedition.
+
 ## 2026.12.14.0
 
 **New: multiplayer, up to 4 players.**
