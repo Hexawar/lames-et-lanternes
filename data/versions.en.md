@@ -2,6 +2,13 @@
 
 English translation of `data/versions.md`, shown in the game's "What's new" window when the game is in English, and first in the GitHub release text. Same sections `## AAAA.MM.JJ.x`, same rules: written for the players, `**bold**` and `- ` lists are rendered, this preamble is not shown. **Every version published must have its section here too** (checked by `tools/preparer_version.py notes`); a version missing here is shown in French.
 
+## 2026.12.18.0
+
+**Fix: a secret door you failed to find can still be found.**
+
+- **Search [X]** can now be repeated after a failure. Before, each hiding spot could only be searched once: if every hero failed their check, the secret room could no longer be found, nor the relic of a Relic contract.
+- **Searching again makes noise**: one time in four, wandering monsters appear. The first search of a spot is still safe.
+
 ## 2026.12.15.0
 
 **Multiplayer: each player brings their own hero.**
