@@ -1167,6 +1167,12 @@ func _free_step(s: GameState) -> Vector2i:
 	return Vector2i.ZERO
 
 
+## Fin forcée d'un combat de test : plus de monstres, retour en exploration.
+func _calm(s: GameState) -> void:
+	s.creatures = s.creatures.filter(func(c): return c.is_hero)
+	s.mode = GameState.EXPLORE
+
+
 func _trap(p: Vector2i, kind: String, dc: int, found: bool) -> Dictionary:
 	return {"pos": p, "kind": kind, "dc": dc, "found": found, "spent": false, "searched": false}
 
@@ -1268,9 +1274,51 @@ func _test_traps_secrets() -> void:
 	s.update_visibility()
 	check(not far_trap["found"], "Perception passive : piège difficile non repéré")
 	check(s.apply_action({"type": "search"}) and far_trap["searched"] and not far_trap["found"], "fouille ratée (DD 60)")
-	far_trap["searched"] = false
 	far_trap["dc"] = -50
-	check(s.apply_action({"type": "search"}) and far_trap["found"], "fouille réussie")
+	check(s.apply_action({"type": "search"}) and far_trap["found"], "on peut refouiller après un échec")
+	_calm(s)
+	# Une première fouille est sans risque ; refouiller fait du bruit et finit par attirer des monstres
+	var quiet := true
+	for i in 20:
+		s.traps = [_trap(lead.pos + _free_step(s), "fosse", 60, false)]
+		s.apply_action({"type": "search"})
+		quiet = quiet and s.mode == GameState.EXPLORE
+	check(quiet, "une première fouille n'attire jamais de monstres")
+	var noisy := _trap(lead.pos + _free_step(s), "fosse", 60, false)
+	noisy["searched"] = true
+	s.traps = [noisy]
+	var ambushed := false
+	for i in 60:
+		s.apply_action({"type": "search"})
+		if s.mode == GameState.COMBAT:
+			ambushed = not s.monsters().is_empty()
+			break
+	check(ambushed, "refouiller le même endroit peut attirer des monstres errants")
+	_calm(s)
+	if not s.dungeon.secrets.is_empty():
+		var sd0: Dictionary = s.dungeon.secrets[0]
+		var saved_pos := lead.pos
+		var spot := Vector2i(-1, -1)
+		for p in s.dungeon.bfs_distances(s.dungeon.start):
+			if GameData.dist(p, sd0["pos"]) <= 3 and s.dungeon.line_clear(p, sd0["pos"]) and not s._occupied().has(p):
+				spot = p
+				break
+		check(spot.x >= 0, "une case d'où fouiller la porte secrète")
+		lead.pos = spot
+		sd0["dc"] = 60
+		s.apply_action({"type": "search"})
+		_calm(s)
+		check(sd0["searched"] and not sd0["found"], "porte secrète : fouille ratée")
+		sd0["dc"] = -50
+		s.apply_action({"type": "search"})
+		check(sd0["found"] and s.dungeon.is_floor(sd0["pos"]), "porte secrète : trouvée en refouillant")
+		_calm(s)
+		lead.pos = saved_pos
+		# referme la porte pour le test de Perception passive qui suit
+		var dp: Vector2i = sd0["pos"]
+		s.dungeon.tiles[dp.y * s.dungeon.width + dp.x] = Dungeon.WALL
+		sd0["found"] = false
+		sd0["searched"] = false
 	if not s.dungeon.secrets.is_empty():
 		var sd: Dictionary = s.dungeon.secrets[0]
 		var door: Vector2i = sd["pos"]

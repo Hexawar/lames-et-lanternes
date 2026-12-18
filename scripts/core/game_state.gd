@@ -853,8 +853,13 @@ func _reveal_secret(sd: Dictionary, who: String) -> void:
 	say(Lang.f("[color=%s]%s une porte secrète dans le mur ![/color]", [C_INFO, who]))
 
 
+## Chance qu'une nouvelle fouille d'un endroit déjà fouillé attire des monstres errants.
+const SEARCH_AGAIN_AMBUSH := 0.25
+
 ## Fouiller (hors combat) : chaque héros conscient fait un jet de Sagesse (Perception) pour chaque
-## piège ou porte secrète à 5 cases et en vue, que le groupe n'a pas encore fouillé.
+## piège ou porte secrète à 5 cases et en vue. On peut refouiller après un échec (sinon une salle
+## secrète, et la relique d'un contrat, deviendraient introuvables), mais ces recherches insistantes
+## font du bruit : une chance sur quatre d'attirer des monstres errants.
 func _act_search() -> bool:
 	if mode != EXPLORE:
 		say(Lang.t("Pas le temps de fouiller en plein combat !"))
@@ -865,22 +870,25 @@ func _act_search() -> bool:
 	say(Lang.t("Le groupe fouille les environs..."))
 	var found := 0
 	var opened := false
+	var again := false
 	for t in traps:
-		if t["found"] or t["spent"] or t["searched"]:
+		if t["found"] or t["spent"]:
 			continue
 		var r := _search_roll(hs, t["pos"], int(t["dc"]))
 		if not r["in_range"]:
 			continue
+		again = again or t["searched"]
 		t["searched"] = true
 		if r["hero"] != null:
 			found += 1
 			_reveal_trap(t, Lang.f("%s découvre un piège", [r["hero"].name]))
 	for sd in dungeon.secrets:
-		if sd["found"] or sd["searched"]:
+		if sd["found"]:
 			continue
 		var r := _search_roll(hs, sd["pos"], int(sd["dc"]))
 		if not r["in_range"]:
 			continue
+		again = again or sd["searched"]
 		sd["searched"] = true
 		if r["hero"] != null:
 			found += 1
@@ -891,6 +899,8 @@ func _act_search() -> bool:
 	if opened:
 		_compute_visibility()
 		check_threats()
+	if again and mode == EXPLORE and dice.rng.randf() < SEARCH_AGAIN_AMBUSH:
+		_ambush(Lang.f("[color=%s]Vos recherches insistantes font du bruit... Des monstres errants surgissent ![/color]", [C_FIGHT]))
 	return true
 
 
