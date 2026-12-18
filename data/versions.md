@@ -4,6 +4,13 @@ Notes de chaque version publiée, de la plus récente à la plus ancienne. **Ell
 
 **Pour publier une version** : dans la pull request de version, passer `application/config/version` (project.godot) au nouveau numéro `AAAA.MM.JJ.x` et ajouter ici sa section `## AAAA.MM.JJ.x` (liste des changements pour les joueurs), ainsi que sa traduction dans `data/versions.en.md` (affichée dans le jeu en anglais ; vérifiée à la publication). À la fusion, une fois les tests passés sur `main`, le workflow « Publier » exporte le jeu, construit le zip et crée la release : son texte donne en anglais l'en-tête d'installation et la section de `data/versions.en.md`, puis en français l'en-tête et cette section, puis l'empreinte SHA-256 du zip.
 
+## 2026.12.18.0
+
+**Correction : une porte secrète ratée à la fouille reste trouvable.**
+
+- **Fouiller [X]** peut maintenant se refaire après un échec. Avant, une cachette ne se fouillait qu'une fois : si tous les héros rataient leur jet, la salle secrète devenait introuvable, et avec elle la relique d'un contrat Relique.
+- **Refouiller fait du bruit** : une fois sur quatre, des monstres errants surgissent. La première fouille d'un endroit reste sans risque.
+
 ## 2026.12.15.0
 
 **Multijoueur : chaque joueur amène son propre héros.**
