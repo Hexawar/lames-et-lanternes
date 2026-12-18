@@ -1770,7 +1770,7 @@ func _fill_actions(s: GameState) -> void:
 		Lang.f("Le groupe descend à l'étage %d. L'étage %d abrite le seigneur du donjon. Sauvegarde automatique à l'arrivée.", [s.floor_num + 1, s.floors]),
 		Lang.t("un héros doit se tenir sur l'escalier."))
 	_btn(Lang.t("Fouiller [X]"), func(): Session.submit({"type": "search"}), true,
-		Lang.t("Chaque héros fait un jet de Sagesse (Perception) pour repérer les pièges et les portes secrètes à 5 cases et en vue. Une même cachette ne se fouille qu'une fois.\nLes héros repèrent aussi d'eux-mêmes ce qui est à leur portée (Perception passive : 10 + bonus)."))
+		Lang.t("Chaque héros fait un jet de Sagesse (Perception) pour repérer les pièges et les portes secrètes à 5 cases et en vue. Après un échec, on peut refouiller, mais une fois sur quatre le bruit attire des monstres errants.\nLes héros repèrent aussi d'eux-mêmes ce qui est à leur portée (Perception passive : 10 + bonus)."))
 	var lead := s.leader()
 	var here = s.event_at(lead.pos) if lead != null else null
 	if here != null and not here["done"]:
